@@ -1,0 +1,514 @@
+{
+ "ACE": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 6.634,
+   "earningsGrowth": 0.823,
+   "marketCap": 159032410112,
+   "profitMargins": 0.14372,
+   "returnOnEquity": 0.25204,
+   "revenueGrowth": 0.191,
+   "sector": "Industrials",
+   "trailingPE": 31.120428
+  }
+ },
+ "ACMESOLAR": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 330.058,
+   "earningsGrowth": 0.995,
+   "marketCap": 302514438144,
+   "profitMargins": 0.27132,
+   "returnOnEquity": 0.11504,
+   "revenueGrowth": 0.896,
+   "sector": "Utilities",
+   "trailingPE": 36.160336
+  }
+ },
+ "AEGISLOG": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 51.01,
+   "earningsGrowth": 0.449,
+   "marketCap": 497740546048,
+   "profitMargins": 0.14986,
+   "returnOnEquity": 0.17274,
+   "revenueGrowth": -0.035,
+   "sector": "Energy",
+   "trailingPE": 34.512646
+  }
+ },
+ "AEGISVOPAK": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 89.715,
+   "earningsGrowth": 0.592,
+   "marketCap": 316109979648,
+   "profitMargins": 0.30662,
+   "returnOnEquity": 0.07043,
+   "revenueGrowth": 0.443,
+   "sector": "Energy",
+   "trailingPE": 108.47908
+  }
+ },
+ "AETHER": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 26.031,
+   "earningsGrowth": 0.256,
+   "marketCap": 238651539456,
+   "profitMargins": 0.19132,
+   "returnOnEquity": 0.10127,
+   "revenueGrowth": 0.262,
+   "sector": "Basic Materials",
+   "trailingPE": 94.46137
+  }
+ },
+ "ANANDRATHI": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 5.337,
+   "earningsGrowth": -0.119,
+   "marketCap": 405887877120,
+   "profitMargins": 0.31349,
+   "returnOnEquity": 0.42988998,
+   "revenueGrowth": 0.161,
+   "sector": "Financial Services",
+   "trailingPE": 90.07001
+  }
+ },
+ "ANTHEM": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 1.255,
+   "earningsGrowth": 0.216,
+   "marketCap": 576517373952,
+   "profitMargins": 0.29947,
+   "returnOnEquity": 0.20352,
+   "revenueGrowth": 0.08,
+   "sector": "Healthcare",
+   "trailingPE": 94.55176
+  }
+ },
+ "ASAHIINDIA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 54.403,
+   "earningsGrowth": 1.955,
+   "marketCap": 298978639872,
+   "profitMargins": 0.09789,
+   "returnOnEquity": 0.1388,
+   "revenueGrowth": 0.378,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 56.00764
+  }
+ },
+ "BEML": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 21.949,
+   "earningsGrowth": -0.306,
+   "marketCap": 200093483008,
+   "profitMargins": 0.03349,
+   "returnOnEquity": 0.057740003,
+   "revenueGrowth": 0.42,
+   "sector": "Industrials",
+   "trailingPE": 34.487507
+  }
+ },
+ "BOSCHLTD": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 2.68,
+   "earningsGrowth": 0.516,
+   "marketCap": 1515067146240,
+   "profitMargins": 0.11091,
+   "returnOnEquity": 0.23295,
+   "revenueGrowth": 0.597,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 54.954636
+  }
+ },
+ "CEMPRO": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 35.173,
+   "earningsGrowth": 0.212,
+   "marketCap": 258284355584,
+   "profitMargins": 0.058029998,
+   "returnOnEquity": 0.26732,
+   "revenueGrowth": 0.263,
+   "sector": "Industrials",
+   "trailingPE": 38.5282
+  }
+ },
+ "COFORGE": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 26.74,
+   "earningsGrowth": 0.192,
+   "marketCap": 887550705664,
+   "profitMargins": 0.09661999,
+   "returnOnEquity": 0.13347,
+   "revenueGrowth": 0.548,
+   "sector": "Technology",
+   "trailingPE": 39.297626
+  }
+ },
+ "CRAFTSMAN": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 70.635,
+   "earningsGrowth": 0.538,
+   "marketCap": 317619437568,
+   "profitMargins": 0.054580003,
+   "returnOnEquity": 0.12347,
+   "revenueGrowth": 0.471,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 55.97087
+  }
+ },
+ "DLF": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 0.69,
+   "earningsGrowth": 0.101,
+   "marketCap": 2003269713920,
+   "profitMargins": 0.71639997,
+   "returnOnEquity": 0.10311,
+   "revenueGrowth": -0.233,
+   "sector": "Real Estate",
+   "trailingPE": 44.007614
+  }
+ },
+ "EMCURE": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 32.875,
+   "earningsGrowth": 0.334,
+   "marketCap": 443695267840,
+   "profitMargins": 0.106850006,
+   "returnOnEquity": 0.21365999,
+   "revenueGrowth": 0.243,
+   "sector": "Healthcare",
+   "trailingPE": 40.94538
+  }
+ },
+ "ENGINERSIN": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 0.468,
+   "earningsGrowth": 1.349,
+   "marketCap": 174148829184,
+   "profitMargins": 0.23733,
+   "returnOnEquity": 0.29681,
+   "revenueGrowth": -0.105,
+   "sector": "Industrials",
+   "trailingPE": 19.414162
+  }
+ },
+ "ETERNAL": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 18.412,
+   "earningsGrowth": 0.857,
+   "marketCap": 3386155204608,
+   "profitMargins": 0.00632,
+   "returnOnEquity": 0.01588,
+   "revenueGrowth": 0.776,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 693.4906
+  }
+ },
+ "GABRIEL": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 59.067,
+   "earningsGrowth": 0.414,
+   "marketCap": 294522650624,
+   "profitMargins": 0.0525,
+   "returnOnEquity": 0.15182,
+   "revenueGrowth": 0.362,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 72.22274
+  }
+ },
+ "INDHOTEL": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 22.018,
+   "earningsGrowth": 0.23,
+   "marketCap": 1264007774208,
+   "profitMargins": 0.20611,
+   "returnOnEquity": 0.16541,
+   "revenueGrowth": 0.208,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 57.179653
+  }
+ },
+ "INOXINDIA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 2.134,
+   "earningsGrowth": 0.094,
+   "marketCap": 200016723968,
+   "profitMargins": 0.1518,
+   "returnOnEquity": 0.23603001,
+   "revenueGrowth": 0.274,
+   "sector": "Industrials",
+   "trailingPE": 76.80056
+  }
+ },
+ "JYOTICNC": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 44.234,
+   "earningsGrowth": -0.152,
+   "marketCap": 242489884672,
+   "profitMargins": 0.13510999,
+   "returnOnEquity": 0.15561,
+   "revenueGrowth": 0.185,
+   "sector": "Industrials",
+   "trailingPE": 78.57406
+  }
+ },
+ "KOTAKBANK": {
+  "fetched": "2026-11-30",
+  "info": {
+   "earningsGrowth": 0.262,
+   "marketCap": 5071454601216,
+   "profitMargins": 0.28743,
+   "returnOnEquity": 0.11835,
+   "revenueGrowth": 0.207,
+   "sector": "Financial Services",
+   "trailingPE": 23.621408
+  }
+ },
+ "LENSKART": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 36.58,
+   "earningsGrowth": 1.131,
+   "marketCap": 1264628662272,
+   "profitMargins": 0.07515,
+   "returnOnEquity": 0.10022,
+   "revenueGrowth": 0.357,
+   "sector": "Healthcare",
+   "trailingPE": 161.85144
+  }
+ },
+ "LTTS": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 7.863,
+   "earningsGrowth": 0.666,
+   "marketCap": 458785587200,
+   "profitMargins": 0.13242,
+   "returnOnEquity": 0.20207001,
+   "revenueGrowth": 0.02,
+   "sector": "Technology",
+   "trailingPE": 34.063015
+  }
+ },
+ "MOTILALOFS": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 172.269,
+   "earningsGrowth": 1.961,
+   "marketCap": 746968186880,
+   "profitMargins": 0.27956,
+   "returnOnEquity": 0.18935,
+   "revenueGrowth": 0.675,
+   "sector": "Financial Services",
+   "trailingPE": 28.14815
+  }
+ },
+ "PAYTM": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 1.589,
+   "earningsGrowth": 9.844,
+   "marketCap": 1133603454976,
+   "profitMargins": 0.089490004,
+   "returnOnEquity": 0.053439997,
+   "revenueGrowth": 0.285,
+   "sector": "Technology",
+   "trailingPE": 133.89226
+  }
+ },
+ "PHOENIXLTD": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 54.31,
+   "earningsGrowth": 0.071,
+   "marketCap": 815417262080,
+   "profitMargins": 0.28408,
+   "returnOnEquity": 0.12944001,
+   "revenueGrowth": 0.034,
+   "sector": "Real Estate",
+   "trailingPE": 61.77778
+  }
+ },
+ "PNB": {
+  "fetched": "2026-11-30",
+  "info": {
+   "earningsGrowth": 0.15,
+   "marketCap": 1717850210304,
+   "profitMargins": 0.38777,
+   "returnOnEquity": 0.15059,
+   "revenueGrowth": 0.074,
+   "sector": "Financial Services",
+   "trailingPE": 7.579615
+  }
+ },
+ "PPLPHARMA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 71.93,
+   "marketCap": 311868522496,
+   "profitMargins": -0.02135,
+   "returnOnEquity": -0.02579,
+   "revenueGrowth": 0.281,
+   "sector": "Healthcare"
+  }
+ },
+ "PTCIL": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 24.825,
+   "earningsGrowth": 0.834,
+   "marketCap": 406803775488,
+   "profitMargins": 0.17655,
+   "returnOnEquity": 0.09413999,
+   "revenueGrowth": 0.8,
+   "sector": "Industrials",
+   "trailingPE": 267.26382
+  }
+ },
+ "REDINGTON": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 58.45,
+   "earningsGrowth": 0.395,
+   "marketCap": 259549102080,
+   "profitMargins": 0.013049999,
+   "returnOnEquity": 0.15549,
+   "revenueGrowth": 0.479,
+   "sector": "Technology",
+   "trailingPE": 13.996628
+  }
+ },
+ "RKFORGE": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 63.959,
+   "marketCap": 147296206848,
+   "profitMargins": 0.03787,
+   "returnOnEquity": 0.05613,
+   "revenueGrowth": 0.549,
+   "sector": "Industrials",
+   "trailingPE": 78.20197
+  }
+ },
+ "SHYAMMETL": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 10.28,
+   "earningsGrowth": 0.961,
+   "marketCap": 365798391808,
+   "profitMargins": 0.06428,
+   "returnOnEquity": 0.10938,
+   "revenueGrowth": 0.337,
+   "sector": "Basic Materials",
+   "trailingPE": 26.89867
+  }
+ },
+ "SONACOMS": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 10.085,
+   "earningsGrowth": 0.288,
+   "marketCap": 562474975232,
+   "profitMargins": 0.14101,
+   "returnOnEquity": 0.11879,
+   "revenueGrowth": 0.349,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 74.924995
+  }
+ },
+ "SUNTV": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 0.802,
+   "earningsGrowth": 0.028,
+   "marketCap": 252884090880,
+   "profitMargins": 0.37150002,
+   "returnOnEquity": 0.11924,
+   "revenueGrowth": -0.277,
+   "sector": "Communication Services",
+   "trailingPE": 16.68053
+  }
+ },
+ "SYRMA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 24.492,
+   "earningsGrowth": 0.773,
+   "marketCap": 302035959808,
+   "profitMargins": 0.0668,
+   "returnOnEquity": 0.14868,
+   "revenueGrowth": 0.736,
+   "sector": "Technology",
+   "trailingPE": 71.66362
+  }
+ },
+ "TECHM": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 7.249,
+   "earningsGrowth": 0.325,
+   "marketCap": 1606192463872,
+   "profitMargins": 0.090059996,
+   "returnOnEquity": 0.19186,
+   "revenueGrowth": 0.156,
+   "sector": "Technology",
+   "trailingPE": 14.561234
+  }
+ },
+ "UNIONBANK": {
+  "fetched": "2026-11-30",
+  "info": {
+   "earningsGrowth": 0.293,
+   "marketCap": 1654889250816,
+   "profitMargins": 0.41458,
+   "returnOnEquity": 0.16291,
+   "revenueGrowth": 0.156,
+   "sector": "Financial Services",
+   "trailingPE": 7.522207
+  }
+ },
+ "URBANCO": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 7.15,
+   "marketCap": 300037111808,
+   "profitMargins": -0.24349001,
+   "returnOnEquity": -0.21533,
+   "revenueGrowth": 0.414,
+   "sector": "Technology"
+  }
+ },
+ "WOCKPHARMA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 40.691,
+   "earningsGrowth": 0.008,
+   "marketCap": 364937347072,
+   "profitMargins": 0.10677,
+   "returnOnEquity": 0.07806,
+   "revenueGrowth": 0.239,
+   "sector": "Healthcare",
+   "trailingPE": 89.04045
+  }
+ }
+}
