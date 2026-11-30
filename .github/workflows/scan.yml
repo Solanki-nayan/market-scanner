@@ -1,0 +1,82 @@
+name: market-scanner
+
+on:
+  schedule:
+    - cron: "0 3 * * 1-5"    # 08:30 IST  -> morning brief
+    - cron: "0 11 * * 1-5"   # 16:30 IST  -> evening scan (market closes 15:30 IST)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "scan (evening) or morning (brief)"
+        type: choice
+        options: [scan, morning]
+        default: scan
+      dry_run:
+        description: "Print only: no Telegram message, no log changes"
+        type: boolean
+        default: false
+      demo:
+        description: "Use synthetic demo data (tests the pipeline, not the market)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-scanner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Decide mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "0 3 * * 1-5" ]; then
+              echo "mode=morning" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=scan" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run scanner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CAPITAL: ${{ vars.CAPITAL }}
+          RISK_PCT: ${{ vars.RISK_PCT }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "${{ inputs.demo }}" = "true" ]; then ARGS="$ARGS --demo"; fi
+          python -m scanner.main ${{ steps.mode.outputs.mode }} $ARGS
+
+      - name: Save signal log back to the repo
+        if: ${{ inputs.dry_run != true && inputs.demo != true }}
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add data reports
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "scanner: update log $(date -u +%F)"
+            git pull --rebase
+            git push
+          fi
