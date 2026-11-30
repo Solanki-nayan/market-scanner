@@ -4,7 +4,9 @@ from scanner import data, main, news, report, telegram
 from scanner.config import Config
 
 
-def test_demo_scan_end_to_end(tmp_path, capsys):
+def test_demo_scan_end_to_end(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)  # never send real messages from tests
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     log = tmp_path / "log.csv"
     assert main.main(["scan", "--demo", "--log", str(log)]) == 0
     out = capsys.readouterr().out
