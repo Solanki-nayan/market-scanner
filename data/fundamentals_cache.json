@@ -77,6 +77,19 @@
    "trailingPE": 90.07001
   }
  },
+ "ANGELONE": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 113.707,
+   "earningsGrowth": 0.572,
+   "marketCap": 352869351424,
+   "profitMargins": 0.22400999,
+   "returnOnEquity": 0.18416001,
+   "revenueGrowth": 0.154,
+   "sector": "Financial Services",
+   "trailingPE": 31.189322
+  }
+ },
  "ANTHEM": {
   "fetched": "2026-11-30",
   "info": {
@@ -101,6 +114,19 @@
    "revenueGrowth": 0.378,
    "sector": "Consumer Cyclical",
    "trailingPE": 56.00764
+  }
+ },
+ "AUROPHARMA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 21.904,
+   "earningsGrowth": 0.339,
+   "marketCap": 1069052198912,
+   "profitMargins": 0.108100004,
+   "returnOnEquity": 0.10712,
+   "revenueGrowth": 0.239,
+   "sector": "Healthcare",
+   "trailingPE": 26.908037
   }
  },
  "BEML": {
@@ -233,6 +259,18 @@
    "trailingPE": 72.22274
   }
  },
+ "ICICIBANK": {
+  "fetched": "2026-11-30",
+  "info": {
+   "earningsGrowth": 0.221,
+   "marketCap": 12108339085312,
+   "profitMargins": 0.27844998,
+   "returnOnEquity": 0.1649,
+   "revenueGrowth": 0.158,
+   "sector": "Financial Services",
+   "trailingPE": 20.693848
+  }
+ },
  "INDHOTEL": {
   "fetched": "2026-11-30",
   "info": {
@@ -323,6 +361,19 @@
    "trailingPE": 28.14815
   }
  },
+ "NYKAA": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 89.469,
+   "earningsGrowth": 1.917,
+   "marketCap": 1037112705024,
+   "profitMargins": 0.02852,
+   "returnOnEquity": 0.20768,
+   "revenueGrowth": 0.281,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 323.16965
+  }
+ },
  "PAYTM": {
   "fetched": "2026-11-30",
   "info": {
@@ -372,6 +423,19 @@
    "sector": "Healthcare"
   }
  },
+ "PRESTIGE": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 98.18,
+   "earningsGrowth": -0.479,
+   "marketCap": 814898544640,
+   "profitMargins": 0.07355,
+   "returnOnEquity": 0.06363,
+   "revenueGrowth": -0.153,
+   "sector": "Real Estate",
+   "trailingPE": 87.34534
+  }
+ },
  "PTCIL": {
   "fetched": "2026-11-30",
   "info": {
@@ -383,6 +447,19 @@
    "revenueGrowth": 0.8,
    "sector": "Industrials",
    "trailingPE": 267.26382
+  }
+ },
+ "RADICO": {
+  "fetched": "2026-11-30",
+  "info": {
+   "debtToEquity": 10.744,
+   "earningsGrowth": 0.663,
+   "marketCap": 644299816960,
+   "profitMargins": 0.122889996,
+   "returnOnEquity": 0.23958999,
+   "revenueGrowth": 0.168,
+   "sector": "Consumer Defensive",
+   "trailingPE": 80.92562
   }
  },
  "REDINGTON": {
