@@ -1,0 +1,5 @@
+# Your own extra stocks, one NSE symbol per line (with or without .NS).
+# They are scanned in addition to the Nifty 500 list. Lines starting with # are ignored.
+# Example:
+# IRCON
+# RVNL
