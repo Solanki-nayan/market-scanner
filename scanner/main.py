@@ -117,7 +117,7 @@ def run_scan(args, cfg: Config) -> int:
         warnings=warnings,
     )
     messages = report.build_scan_messages(run, cfg)
-    telegram.send_messages(messages, cfg, dry_run=args.dry_run or args.demo)
+    telegram.send_messages(messages, cfg, dry_run=args.dry_run)
     if not args.dry_run:
         tracker.save()  # saved only after delivery: if Telegram fails, a rerun can still issue the alerts
     if not args.dry_run and not args.demo:
@@ -175,7 +175,7 @@ def run_morning(args, cfg: Config) -> int:
     if not args.dry_run:
         tracker.save()
     messages = report.build_morning_messages(run, cfg)
-    telegram.send_messages(messages, cfg, dry_run=args.dry_run or args.demo)
+    telegram.send_messages(messages, cfg, dry_run=args.dry_run)
     return 0
 
 
