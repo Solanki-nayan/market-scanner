@@ -2,14 +2,15 @@ name: market-scanner
 
 on:
   schedule:
-    - cron: "0 3 * * 1-5"    # 08:30 IST  -> morning brief
-    - cron: "0 11 * * 1-5"   # 16:30 IST  -> evening scan (market closes 15:30 IST)
+    # Minutes are deliberately not :00 - GitHub delays/drops scheduled runs most at the top of the hour.
+    - cron: "13 3 * * 1-5"   # ~08:43 IST  -> morning brief
+    - cron: "17 11 * * 1-5"  # ~16:47 IST  -> evening scan (market closes 15:30 IST)
   workflow_dispatch:
     inputs:
       mode:
-        description: "scan (evening) or morning (brief)"
+        description: "scan (evening), morning (brief), or resend (send the last saved report to Telegram again)"
         type: choice
-        options: [scan, morning]
+        options: [scan, morning, resend]
         default: scan
       dry_run:
         description: "Print only: no Telegram message, no log changes"
@@ -46,7 +47,7 @@ jobs:
         id: mode
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "${{ github.event.schedule }}" = "0 3 * * 1-5" ]; then
+            if [ "${{ github.event.schedule }}" = "13 3 * * 1-5" ]; then
               echo "mode=morning" >> "$GITHUB_OUTPUT"
             else
               echo "mode=scan" >> "$GITHUB_OUTPUT"
@@ -59,9 +60,11 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           CAPITAL: ${{ vars.CAPITAL }}
           RISK_PCT: ${{ vars.RISK_PCT }}
         run: |
+          echo "event=${{ github.event_name }} schedule='${{ github.event.schedule }}' mode=${{ steps.mode.outputs.mode }} started=$(TZ=Asia/Kolkata date '+%F %T IST')"
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           if [ "${{ inputs.demo }}" = "true" ]; then ARGS="$ARGS --demo"; fi
