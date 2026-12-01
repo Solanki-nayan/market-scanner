@@ -4,9 +4,43 @@ from scanner import data, main, news, report, telegram
 from scanner.config import Config
 
 
-def test_demo_scan_end_to_end(tmp_path, capsys, monkeypatch):
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)  # never send real messages from tests
+def _fake_telegram(monkeypatch):
+    """Dummy credentials + a stand-in for the network call, so tests never message anyone."""
+    sent = []
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+
+    def fake_post(cfg, text, parse_html=True, chat_id=None):
+        sent.append(text)
+        print(telegram.strip_html(text) if parse_html else text)
+
+    monkeypatch.setattr(telegram, "_post", fake_post)
+    monkeypatch.setattr(telegram.time, "sleep", lambda s: None)
+    return sent
+
+
+def test_missing_credentials_fail_loudly(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+    log = tmp_path / "log.csv"
+    assert main.main(["scan", "--demo", "--log", str(log)]) == 1
+    assert "not configured" in capsys.readouterr().out
+    assert not log.exists()
+    assert main.main(["scan", "--demo", "--dry-run", "--log", str(log)]) == 0  # dry-run still works
+
+
+def test_resend_sends_saved_report(tmp_path, monkeypatch):
+    sent = _fake_telegram(monkeypatch)
+    monkeypatch.setattr(main, "REPORTS_DIR", tmp_path)
+    assert main.main(["resend"]) == 1  # no saved report yet
+    (tmp_path / "latest.md").write_text(("block one\n\n" + "x" * 3000 + "\n\n" + "y" * 3000 + "\n"), encoding="utf-8")
+    assert main.main(["resend"]) == 0
+    assert len(sent) == 2 and all(len(m) <= 3800 for m in sent)
+    assert sum(m.count("x") for m in sent) == 3000 and sum(m.count("y") for m in sent) == 3000  # nothing lost
+
+
+def test_demo_scan_end_to_end(tmp_path, capsys, monkeypatch):
+    _fake_telegram(monkeypatch)
     log = tmp_path / "log.csv"
     assert main.main(["scan", "--demo", "--log", str(log)]) == 0
     out = capsys.readouterr().out
@@ -18,7 +52,7 @@ def test_demo_scan_end_to_end(tmp_path, capsys, monkeypatch):
     # second run on the same candle: already issued, nothing new gets logged
     assert main.main(["scan", "--demo", "--log", str(log)]) == 0
     assert len(pd.read_csv(log)) == len(logged)
-    capsys.readouterr()
+    assert "Scan skipped" in capsys.readouterr().out  # not silent: the user is told why nothing new arrived
 
     assert main.main(["morning", "--demo", "--log", str(log)]) == 0
     assert "Morning brief" in capsys.readouterr().out
@@ -97,3 +131,37 @@ def test_telegram_prints_when_unconfigured(capsys, monkeypatch):
     telegram.send_messages(["<b>hello</b> &amp; bye"], Config())
     out = capsys.readouterr().out
     assert "hello & bye" in out and "not set" in out
+
+
+def test_channel_gets_same_message_and_one_failure_does_not_block(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "111")
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "-100222")
+    monkeypatch.setattr(telegram.time, "sleep", lambda s: None)
+    cfg = Config()
+    assert cfg.telegram_targets == ["111", "-100222"]
+
+    got = []
+    monkeypatch.setattr(telegram, "_post", lambda c, text, parse_html=True, chat_id=None: got.append((chat_id, text)))
+    telegram.send_messages(["<b>hi</b>"], cfg)
+    assert got == [("111", "<b>hi</b>"), ("-100222", "<b>hi</b>")]
+
+    got.clear()
+
+    def flaky(c, text, parse_html=True, chat_id=None):
+        if chat_id == "111":
+            raise RuntimeError("boom")
+        got.append(chat_id)
+
+    monkeypatch.setattr(telegram, "_post", flaky)
+    with pytest.raises(RuntimeError, match="111"):
+        telegram.send_messages(["x"], cfg)
+    assert got == ["-100222"]  # channel still received it
+
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "111")  # same id twice is only used once
+    assert Config().telegram_targets == ["111"]
+    monkeypatch.delenv("TELEGRAM_CHAT_ID")
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "@mychannel")  # channel only, public @username form
+    assert Config().telegram_targets == ["@mychannel"] and telegram.is_configured(Config())

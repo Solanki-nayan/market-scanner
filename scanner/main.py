@@ -49,7 +49,31 @@ def _write_latest(messages: list) -> None:
 
 
 # ------------------------------------------------------------------- scan
+NOT_CONFIGURED = (
+    "[error] Telegram is not configured: TELEGRAM_BOT_TOKEN and/or TELEGRAM_CHAT_ID is empty.\n"
+    "In GitHub: Settings > Secrets and variables > Actions > the 'Secrets' tab (not 'Variables'), and the names "
+    "must match exactly. Use --dry-run to print results without Telegram."
+)
+
+
+def run_resend(args, cfg: Config) -> int:
+    """Send reports/latest.md (the last evening report) to Telegram again."""
+    path = REPORTS_DIR / "latest.md"
+    if not path.exists():
+        print("[resend] reports/latest.md not found: run a scan first.")
+        return 1
+    if not telegram.is_configured(cfg):
+        print(NOT_CONFIGURED)
+        return 1
+    n = telegram.send_plain(path.read_text(encoding="utf-8"), cfg)
+    print(f"[resend] sent {n} message(s).")
+    return 0
+
+
 def run_scan(args, cfg: Config) -> int:
+    if not args.dry_run and not telegram.is_configured(cfg):
+        print(NOT_CONFIGURED)
+        return 1
     now = ist_now()
     if args.demo:
         universe, source = demo.universe(), "synthetic demo data, not real"
@@ -61,6 +85,9 @@ def run_scan(args, cfg: Config) -> int:
     names = dict(zip(universe["symbol"], universe["name"]))
     t_of = dict(zip(universe["symbol"], universe["ticker"]))
     data_date = _data_date(prices)
+    last_dates = pd.Series([df.index[-1].date().isoformat() for df in prices.values()]).value_counts().head(3)
+    print(f"[scan] now={now:%Y-%m-%d %H:%M} IST · latest-candle dates across stocks: {last_dates.to_dict()}"
+          f" · Nifty last candle: {bench.index[-1].date() if bench is not None and len(bench) else 'n/a'}")
 
     tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct)
     tracker.update(prices)
@@ -69,6 +96,11 @@ def run_scan(args, cfg: Config) -> int:
     if not args.dry_run and (tracker.df["issue_date"] == data_date).any():
         print(f"[scan] signals for {data_date} were already issued; nothing new to send.")
         tracker.save()
+        telegram.send_messages([
+            f"ℹ️ <b>Scan skipped</b> - the latest daily candle is {report._date(data_date)} and its signals were "
+            "already sent. This happens on a market holiday, before Yahoo publishes the new candle, or when a "
+            "delayed scheduled run repeats an earlier scan. No new signals."
+        ], cfg)
         return 0
 
     regime = strategies.market_regime(bench)
@@ -127,6 +159,9 @@ def run_scan(args, cfg: Config) -> int:
 
 # ---------------------------------------------------------------- morning
 def run_morning(args, cfg: Config) -> int:
+    if not args.dry_run and not telegram.is_configured(cfg):
+        print(NOT_CONFIGURED)
+        return 1
     now = ist_now()
     tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct)
     symbols = tracker.active_symbols()
@@ -198,7 +233,7 @@ def _alert(args, cfg: Config, text: str) -> None:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="scanner", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("scan", "morning", "stats"):
+    for name in ("scan", "morning", "stats", "resend"):
         sp = sub.add_parser(name)
         sp.add_argument("--dry-run", action="store_true", help="print only: no Telegram, no log changes")
         sp.add_argument("--demo", action="store_true", help="use synthetic data (offline test)")
@@ -218,6 +253,8 @@ def main(argv=None) -> int:
             return run_morning(args, cfg)
         if args.cmd == "stats":
             return run_stats(args, cfg)
+        if args.cmd == "resend":
+            return run_resend(args, cfg)
         telegram.print_chat_ids(cfg)
         return 0
     except DataError as exc:

@@ -16,8 +16,8 @@ def strip_html(text: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", text))
 
 
-def _post(cfg: Config, text: str, parse_html: bool = True) -> None:
-    payload = {"chat_id": cfg.telegram_chat_id, "text": text, "disable_web_page_preview": True}
+def _post(cfg: Config, text: str, parse_html: bool = True, chat_id: str = None) -> None:
+    payload = {"chat_id": chat_id or cfg.telegram_chat_id, "text": text, "disable_web_page_preview": True}
     if parse_html:
         payload["parse_mode"] = "HTML"
     for attempt in range(3):
@@ -26,15 +26,49 @@ def _post(cfg: Config, text: str, parse_html: bool = True) -> None:
             time.sleep(int(r.json().get("parameters", {}).get("retry_after", 5)) + 1)
             continue
         if r.status_code == 400 and parse_html:  # markup problem: resend as plain text
-            return _post(cfg, strip_html(text), parse_html=False)
+            return _post(cfg, strip_html(text), parse_html=False, chat_id=chat_id)
         if not r.ok:
             raise RuntimeError(f"Telegram error {r.status_code}: {r.text[:200]}")
         return
     raise RuntimeError("Telegram rate limit: gave up after 3 attempts")
 
 
+def is_configured(cfg: Config) -> bool:
+    return bool(cfg.telegram_token and cfg.telegram_targets)
+
+
+def _broadcast(cfg: Config, text: str, parse_html: bool = True) -> None:
+    """Send to every target. One failing target (e.g. channel without admin rights) does not stop the others."""
+    errors = []
+    for target in cfg.telegram_targets:
+        try:
+            _post(cfg, text, parse_html, chat_id=target)
+        except Exception as exc:
+            errors.append(f"{target}: {exc}")
+    if errors:
+        raise RuntimeError("Telegram delivery failed for: " + "; ".join(errors))
+
+
+def send_plain(text: str, cfg: Config, limit: int = 3800) -> int:
+    """Send already-plain text (e.g. reports/latest.md) in message-sized chunks. Returns chunks sent."""
+    chunks, cur = [], ""
+    for block in text.strip().split("\n\n"):
+        block = block[: limit - 4] + " ..." if len(block) > limit else block
+        if cur and len(cur) + len(block) + 2 > limit:
+            chunks.append(cur)
+            cur = block
+        else:
+            cur = f"{cur}\n\n{block}" if cur else block
+    if cur:
+        chunks.append(cur)
+    for c in chunks:
+        _broadcast(cfg, c, parse_html=False)
+        time.sleep(0.5)
+    return len(chunks)
+
+
 def send_messages(messages: list, cfg: Config, dry_run: bool = False) -> None:
-    if dry_run or not cfg.telegram_token or not cfg.telegram_chat_id:
+    if dry_run or not is_configured(cfg):
         if not dry_run:
             print("[telegram] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set: printing instead of sending")
         for m in messages:
@@ -43,7 +77,7 @@ def send_messages(messages: list, cfg: Config, dry_run: bool = False) -> None:
         print("-" * 64)
         return
     for m in messages:
-        _post(cfg, m)
+        _broadcast(cfg, m)
         time.sleep(0.5)
 
 

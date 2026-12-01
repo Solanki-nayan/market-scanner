@@ -44,7 +44,7 @@ Safety rules built in:
    marked DEMO. That proves the pipeline and Telegram work.
 6. Run it again with `demo` unticked and mode `scan`. This is the first real scan.
 
-After that it runs by itself on weekdays: morning brief at 08:30 IST, evening scan at 16:30 IST.
+After that it runs by itself on weekdays: morning brief at about 08:43 IST, evening scan at about 16:47 IST (GitHub may run them late).
 
 ## Using it
 
@@ -55,11 +55,34 @@ After that it runs by itself on weekdays: morning brief at 08:30 IST, evening sc
 - Add your own stocks, one symbol per line, in `data/watchlist.txt`.
 - Tune rules in `scanner/config.py` (liquidity floor, ATR limit, min R:R, signals per style).
 
+## Nothing arrived in Telegram?
+
+1. The run now **fails (red X)** with "Telegram is not configured" if a secret is empty. Open the failed run to read it.
+2. Secrets must be under **Settings > Secrets and variables > Actions > Secrets** (not the Variables tab), named exactly
+   `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, with no quotes or spaces.
+3. You must have pressed **Start** in your bot's chat before it can message you.
+4. Once fixed, run the workflow with mode **`resend`**: it sends the last saved report (`reports/latest.md`) to
+   Telegram without re-scanning. (Re-running `scan` for the same trading day does nothing on purpose, so it
+   never issues a second, different set of signals.)
+
+## Also post to a Telegram channel (optional)
+
+1. Create the channel in Telegram, then open it > **Administrators** > add your bot as an admin with permission to **post messages**.
+2. Get the channel id. Public channel: use `@yourchannelname`. Private channel: post anything in the channel, then open
+   `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates` and copy the number that starts with `-100` from `"chat":{"id":`.
+3. Add a repository secret named `TELEGRAM_CHANNEL_ID` with that value.
+4. Run the workflow with mode `resend` to test. Every message now goes to your private chat **and** the channel.
+   If one of them fails (for example the bot is not an admin), the other still receives it and the run shows the error.
+
+**Before sharing signals with other people:** in India, giving specific buy/sell levels to an audience can fall under SEBI's
+Research Analyst / Investment Adviser rules, and SEBI has acted against unregistered Telegram channels. A disclaimer line does not
+by itself make it exempt. Check the current SEBI rules, or keep the channel private to yourself.
+
 ## Run locally (optional)
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                              # 36 tests, no internet needed
+python -m pytest                              # 39 tests, no internet needed
 python -m scanner.main scan --demo --dry-run  # offline pipeline test with fake data
 python -m scanner.main scan --dry-run         # real data, print only, no log changes
 python -m scanner.main stats                  # track record so far
@@ -80,6 +103,6 @@ python -m scanner.main stats                  # track record so far
 scanner/        config, universe, data, indicators, strategies, fundamentals, news, tracker, report, telegram, main, demo
 data/           signals_log.csv (created on first run), fundamentals cache, watchlist.txt, fallback stock list
 reports/        latest.md (last evening report)
-tests/          36 unit and pipeline tests
+tests/          39 unit and pipeline tests
 .github/workflows/scan.yml   the schedule
 ```

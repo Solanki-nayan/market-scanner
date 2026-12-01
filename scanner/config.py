@@ -71,3 +71,13 @@ class Config:
     @property
     def telegram_chat_id(self) -> str:
         return os.getenv("TELEGRAM_CHAT_ID", "").strip()
+
+    @property
+    def telegram_channel_id(self) -> str:
+        return os.getenv("TELEGRAM_CHANNEL_ID", "").strip()
+
+    @property
+    def telegram_targets(self) -> list:
+        """Where messages go: your private chat and/or a channel (either may be left empty)."""
+        ids = [self.telegram_chat_id, self.telegram_channel_id]
+        return [i for i in dict.fromkeys(ids) if i]
