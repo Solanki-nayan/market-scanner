@@ -129,6 +129,19 @@
    "trailingPE": 26.908037
   }
  },
+ "BALRAMCHIN": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 32.522,
+   "earningsGrowth": 0.811,
+   "marketCap": 144572497920,
+   "profitMargins": 0.063829996,
+   "returnOnEquity": 0.09678,
+   "revenueGrowth": 0.123,
+   "sector": "Consumer Defensive",
+   "trailingPE": 32.40512
+  }
+ },
  "BEML": {
   "fetched": "2026-11-30",
   "info": {
@@ -259,6 +272,32 @@
    "trailingPE": 72.22274
   }
  },
+ "GESHIP": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 4.399,
+   "earningsGrowth": 1.188,
+   "marketCap": 225254572032,
+   "profitMargins": 0.65258,
+   "returnOnEquity": 0.25966,
+   "revenueGrowth": 0.469,
+   "sector": "Industrials",
+   "trailingPE": 5.4226303
+  }
+ },
+ "HONASA": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 8.662,
+   "earningsGrowth": 0.858,
+   "marketCap": 175473475584,
+   "profitMargins": 0.10297,
+   "returnOnEquity": 0.20555,
+   "revenueGrowth": 0.359,
+   "sector": "Consumer Defensive",
+   "trailingPE": 62.173412
+  }
+ },
  "ICICIBANK": {
   "fetched": "2026-11-30",
   "info": {
@@ -335,6 +374,19 @@
    "trailingPE": 161.85144
   }
  },
+ "LODHA": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 41.126,
+   "earningsGrowth": 0.286,
+   "marketCap": 1276742860800,
+   "profitMargins": 0.23076001,
+   "returnOnEquity": 0.18639,
+   "revenueGrowth": 0.176,
+   "sector": "Real Estate",
+   "trailingPE": 29.406212
+  }
+ },
  "LTTS": {
   "fetched": "2026-11-30",
   "info": {
@@ -346,6 +398,31 @@
    "revenueGrowth": 0.02,
    "sector": "Technology",
    "trailingPE": 34.063015
+  }
+ },
+ "MAHABANK": {
+  "fetched": "2026-12-02",
+  "info": {
+   "earningsGrowth": 0.281,
+   "marketCap": 758233497600,
+   "profitMargins": 0.52651,
+   "returnOnEquity": 0.23286,
+   "revenueGrowth": 0.327,
+   "sector": "Financial Services",
+   "trailingPE": 9.406489
+  }
+ },
+ "MCX": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 0.182,
+   "earningsGrowth": 1.302,
+   "marketCap": 1019125301248,
+   "profitMargins": 0.55929,
+   "returnOnEquity": 0.44389,
+   "revenueGrowth": 1.124,
+   "sector": "Financial Services",
+   "trailingPE": 70.99645
   }
  },
  "MOTILALOFS": {
@@ -387,6 +464,19 @@
    "trailingPE": 133.89226
   }
  },
+ "PETRONET": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 8.733,
+   "earningsGrowth": 0.513,
+   "marketCap": 494775042048,
+   "profitMargins": 0.13888,
+   "returnOnEquity": 0.20446,
+   "revenueGrowth": -0.346,
+   "sector": "Energy",
+   "trailingPE": 10.81121
+  }
+ },
  "PHOENIXLTD": {
   "fetched": "2026-11-30",
   "info": {
@@ -410,6 +500,19 @@
    "revenueGrowth": 0.074,
    "sector": "Financial Services",
    "trailingPE": 7.579615
+  }
+ },
+ "POONAWALLA": {
+  "fetched": "2026-12-02",
+  "info": {
+   "debtToEquity": 431.207,
+   "earningsGrowth": 3.484,
+   "marketCap": 448808845312,
+   "profitMargins": 0.26737,
+   "returnOnEquity": 0.09206,
+   "revenueGrowth": 0.921,
+   "sector": "Financial Services",
+   "trailingPE": 38.755672
   }
  },
  "PPLPHARMA": {
