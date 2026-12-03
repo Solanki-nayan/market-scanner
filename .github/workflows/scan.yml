@@ -2,15 +2,25 @@ name: market-scanner
 
 on:
   schedule:
-    # Minutes are deliberately not :00 - GitHub delays/drops scheduled runs most at the top of the hour.
-    - cron: "13 3 * * 1-5"   # ~08:43 IST  -> morning brief
-    - cron: "17 11 * * 1-5"  # ~16:47 IST  -> evening scan (market closes 15:30 IST)
+    # GitHub cron is best-effort (runs can start late or be skipped), so each session has SEVERAL triggers.
+    # Every run first reads data/state.json and exits within seconds if that session is already done,
+    # and a scan only runs when ALL the day's candles are available. Minutes are deliberately not :00.
+    #
+    # Morning brief - before the 09:15 IST open (catch-up scan runs first if last evening's scan never completed)
+    - cron: "41 2 * * 1-5"    # 08:11 IST
+    - cron: "11 3 * * 1-5"    # 08:41 IST
+    - cron: "31 3 * * 1-5"    # 09:01 IST
+    # Evening scan - after the close; Yahoo can take an hour or two to publish every daily candle
+    - cron: "37 12 * * 1-5"   # 18:07 IST
+    - cron: "37 13 * * 1-5"   # 19:07 IST
+    - cron: "47 14 * * 1-5"   # 20:17 IST
+    - cron: "7 16 * * 1-5"    # 21:37 IST  <- last attempt of the day: tells you on Telegram if there is still no data
   workflow_dispatch:
     inputs:
       mode:
-        description: "scan (evening), morning (brief), or resend (send the last saved report to Telegram again)"
+        description: "scan (evening), morning (brief), resend (last saved report), backtest (historical test of the rules)"
         type: choice
-        options: [scan, morning, resend]
+        options: [scan, morning, resend, backtest]
         default: scan
       dry_run:
         description: "Print only: no Telegram message, no log changes"
@@ -18,6 +28,14 @@ on:
         default: false
       demo:
         description: "Use synthetic demo data (tests the pipeline, not the market)"
+        type: boolean
+        default: false
+      force:
+        description: "Run even if this session was already done (may issue a second, different set of signals)"
+        type: boolean
+        default: false
+      quiet:
+        description: "Behave like a scheduled retry: say nothing if there is nothing to send (for external triggers)"
         type: boolean
         default: false
 
@@ -31,7 +49,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -46,15 +64,25 @@ jobs:
       - name: Decide mode
         id: mode
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "${{ github.event.schedule }}" = "13 3 * * 1-5" ]; then
-              echo "mode=morning" >> "$GITHUB_OUTPUT"
-            else
-              echo "mode=scan" >> "$GITHUB_OUTPUT"
-            fi
+          EVENT="${{ github.event_name }}"
+          SCHED="${{ github.event.schedule }}"
+          FINAL=0
+          MANUAL=0
+          if [ "$EVENT" = "schedule" ]; then
+            case "$SCHED" in
+              "41 2 * * 1-5"|"11 3 * * 1-5"|"31 3 * * 1-5") MODE=morning ;;
+              *) MODE=scan ;;
+            esac
+            if [ "$SCHED" = "7 16 * * 1-5" ]; then FINAL=1; fi
           else
-            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+            MODE="${{ inputs.mode }}"
+            MANUAL=1
+            FINAL=1
+            if [ "${{ inputs.quiet }}" = "true" ]; then MANUAL=0; FINAL=0; fi
           fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "final=$FINAL" >> "$GITHUB_OUTPUT"
+          echo "manual=$MANUAL" >> "$GITHUB_OUTPUT"
 
       - name: Run scanner
         env:
@@ -63,12 +91,27 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           CAPITAL: ${{ vars.CAPITAL }}
           RISK_PCT: ${{ vars.RISK_PCT }}
+          SCAN_FINAL: ${{ steps.mode.outputs.final }}
+          SCAN_MANUAL: ${{ steps.mode.outputs.manual }}
         run: |
-          echo "event=${{ github.event_name }} schedule='${{ github.event.schedule }}' mode=${{ steps.mode.outputs.mode }} started=$(TZ=Asia/Kolkata date '+%F %T IST')"
+          echo "event=${{ github.event_name }} schedule='${{ github.event.schedule }}' mode=${{ steps.mode.outputs.mode }} final=$SCAN_FINAL manual=$SCAN_MANUAL started=$(TZ=Asia/Kolkata date '+%F %T IST')"
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           if [ "${{ inputs.demo }}" = "true" ]; then ARGS="$ARGS --demo"; fi
-          python -m scanner.main ${{ steps.mode.outputs.mode }} $ARGS
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          if [ "${{ steps.mode.outputs.mode }}" = "backtest" ]; then
+            python -m scanner.backtest --years 2 --grid --send $( [ "${{ inputs.demo }}" = "true" ] && echo --demo )
+          else
+            python -m scanner.main ${{ steps.mode.outputs.mode }} $ARGS
+          fi
+
+      - name: Keep backtest trade files
+        if: ${{ steps.mode.outputs.mode == 'backtest' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backtest-trades
+          path: backtest_out/
+          if-no-files-found: ignore
 
       - name: Save signal log back to the repo
         if: ${{ inputs.dry_run != true && inputs.demo != true }}
