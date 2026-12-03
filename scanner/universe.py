@@ -25,8 +25,10 @@ def _parse_nse_csv(text: str) -> pd.DataFrame:
     if "Symbol" not in df.columns:
         raise ValueError("unexpected NSE csv format (no Symbol column)")
     name_col = "Company Name" if "Company Name" in df.columns else "Symbol"
+    sector = df["Industry"].astype(str).str.strip() if "Industry" in df.columns else ""
     out = pd.DataFrame(
-        {"symbol": df["Symbol"].astype(str).str.strip(), "name": df[name_col].astype(str).str.strip()}
+        {"symbol": df["Symbol"].astype(str).str.strip(), "name": df[name_col].astype(str).str.strip(),
+         "sector": sector}
     )
     return out[out["symbol"] != ""].drop_duplicates("symbol").reset_index(drop=True)
 
@@ -61,16 +63,34 @@ def load_universe(cfg: Config) -> tuple[pd.DataFrame, str]:
 
     if uni is None and cfg.universe_cache.exists():
         uni = pd.read_csv(cfg.universe_cache)
+        if "sector" not in uni.columns:
+            uni["sector"] = ""
         source = f"cached Nifty 500 list ({len(uni)} stocks; live download failed)"
     if uni is None:
         uni = pd.read_csv(cfg.universe_fallback)
+        if "sector" not in uni.columns:
+            uni["sector"] = ""
         source = f"built-in fallback list ({len(uni)} large caps; Nifty 500 download failed)"
 
     watch = _read_watchlist(cfg.watchlist)
     if not watch.empty:
-        uni = pd.concat([uni[["symbol", "name"]], watch], ignore_index=True)
+        uni = pd.concat([uni[["symbol", "name", "sector"]], watch.assign(sector="")], ignore_index=True)
         source += f" + {len(watch)} from watchlist"
 
-    uni = uni[["symbol", "name"]].drop_duplicates("symbol").reset_index(drop=True)
+    # Extra index lists: drop any NSE constituents CSV (with a "Symbol" column) into data/ named extra_*.csv
+    before = len(uni[["symbol"]].drop_duplicates())
+    frames = [uni[["symbol", "name", "sector"]]]
+    for path in sorted(cfg.universe_cache.parent.glob("extra_*.csv")):
+        try:
+            frames.append(_parse_nse_csv(path.read_text(encoding="utf-8-sig")))
+        except Exception as exc:
+            print(f"[universe] ignoring {path.name}: {exc}")
+    if len(frames) > 1:
+        uni = pd.concat(frames, ignore_index=True)
+        added = len(uni.drop_duplicates("symbol")) - before
+        source += f" + {added} from extra_*.csv"
+
+    uni = uni[["symbol", "name", "sector"]].drop_duplicates("symbol").reset_index(drop=True)
+    uni["sector"] = uni["sector"].fillna("").astype(str).replace("nan", "")
     uni["ticker"] = uni["symbol"] + ".NS"
     return uni, source

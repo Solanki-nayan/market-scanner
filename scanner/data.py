@@ -5,7 +5,8 @@ yfinance is imported lazily so unit tests and --demo mode work without it instal
 from __future__ import annotations
 
 import time
-from datetime import datetime, time as dtime
+from datetime import date, datetime, time as dtime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -32,6 +33,62 @@ class DataError(RuntimeError):
 
 def ist_now() -> datetime:
     return datetime.now(IST)
+
+
+def load_holidays(path) -> set:
+    """Optional file of NSE trading holidays, one YYYY-MM-DD per line ('#' comments allowed)."""
+    out = set()
+    p = Path(path)
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            tok = line.split("#", 1)[0].strip()
+            try:
+                out.add(date.fromisoformat(tok))
+            except ValueError:
+                continue
+    return out
+
+
+def expected_session(now: datetime | None = None, holidays: set | None = None) -> date:
+    """The latest trading session whose daily candle should be final at `now` (IST).
+
+    Weekday after 15:45 -> today; otherwise the previous weekday (weekends and listed holidays skipped).
+    """
+    now = now or ist_now()
+    holidays = holidays or set()
+    d = now.date()
+    if d.weekday() >= 5 or d in holidays or now.time() < dtime(15, 45):
+        d -= timedelta(days=1)
+    while d.weekday() >= 5 or d in holidays:
+        d -= timedelta(days=1)
+    return d
+
+
+def check_freshness(prices: dict, bench: pd.DataFrame | None, expected: date, min_share: float) -> dict:
+    """Is the downloaded data complete enough to scan? Returns a dict with ok / reason / data_date / stale list.
+
+    Rules: the stocks' most common latest-candle date must be the expected session, Nifty must have that same
+    candle, and at least `min_share` of the downloaded stocks must have it. Stocks lagging behind are returned
+    in `stale` so the scan can exclude them instead of using a day-old price.
+    """
+    if not prices:
+        return {"ok": False, "reason": "no price data downloaded", "data_date": None, "stale": [], "fresh": 0, "total": 0}
+    last = pd.Series({sym: df.index[-1].date() for sym, df in prices.items()})
+    data_date = last.mode().iloc[0]
+    stale = sorted(last.index[last != data_date])
+    fresh, total = int((last == data_date).sum()), len(last)
+    bench_date = bench.index[-1].date() if bench is not None and len(bench) else None
+    out = {"ok": True, "reason": "", "data_date": data_date.isoformat(), "stale": stale, "fresh": fresh,
+           "total": total, "bench_date": bench_date.isoformat() if bench_date else None}
+    if data_date < expected:
+        out.update(ok=False, reason=f"latest candle is {data_date:%d %b} but {expected:%d %b} is expected "
+                                    "(Yahoo has not published it yet, or the market was closed)")
+    elif bench_date is None or bench_date != data_date:
+        out.update(ok=False, reason=f"Nifty's latest candle ({bench_date}) does not match the stocks' ({data_date})")
+    elif fresh / total < min_share:
+        out.update(ok=False, reason=f"only {fresh}/{total} stocks have the {data_date:%d %b} candle "
+                                    f"(need {min_share:.0%})")
+    return out
 
 
 def _clean(df: pd.DataFrame | None) -> pd.DataFrame | None:
@@ -146,6 +203,20 @@ def load_symbols(symbols: list[str], cfg: Config) -> dict[str, pd.DataFrame]:
 def load_bench(cfg: Config) -> pd.DataFrame | None:
     raw = fetch_history([BENCH_TICKER], cfg.history_period, 1)
     return drop_partial_bar(raw.get(BENCH_TICKER))
+
+
+def load_vix() -> float | None:
+    """Latest India VIX close (fail-soft: None if Yahoo has no usable value)."""
+    try:
+        raw = fetch_history(["^INDIAVIX"], "1mo", 1, retries=1)
+        df = raw.get("^INDIAVIX")
+        if df is None or df.empty:
+            return None
+        v = float(df["Close"].iloc[-1])
+        return v if 3.0 < v < 100.0 else None
+    except Exception as exc:
+        print(f"[data] India VIX unavailable: {exc}")
+        return None
 
 
 def global_cues() -> list[tuple[str, float, float]]:

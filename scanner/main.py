@@ -1,25 +1,40 @@
 """Command line entry point.
 
-    python -m scanner.main scan      [--dry-run] [--demo] [--no-news] [--log PATH]
-    python -m scanner.main morning   [--dry-run] [--demo] [--no-news] [--log PATH]
+    python -m scanner.main scan      [--dry-run] [--demo] [--no-news] [--force] [--log PATH]
+    python -m scanner.main morning   [--dry-run] [--demo] [--no-news] [--force] [--log PATH]
     python -m scanner.main stats     [--log PATH]
+    python -m scanner.main resend    (send reports/latest.md to Telegram again)
     python -m scanner.main chatid
+    python -m scanner.backtest       (historical replay of the rules; see README)
+
+How the schedule stays reliable (GitHub cron is best-effort, so nothing here trusts a single run):
+- Several triggers per session. Each one first checks data/state.json and exits quietly if that session is done.
+- A scan only runs on COMPLETE data (see data.check_freshness). Otherwise it exits and a later trigger retries.
+- If the evening scan never completed, the next morning run does a catch-up scan before the market opens.
+- Only the last evening trigger (and manual runs) send a "no data" notice, so you are told without being spammed.
 """
 from __future__ import annotations
 
 import argparse
 import sys
 import traceback
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
 
-from . import data, demo, fundamentals, news, report, strategies, telegram
+from . import data, demo, disclosed, fundamentals, news, report, strategies, telegram
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
+from .state import State
 from .tracker import Tracker
 from .universe import load_universe
+
+NOT_CONFIGURED = (
+    "[error] Telegram is not configured: TELEGRAM_BOT_TOKEN and/or TELEGRAM_CHAT_ID is empty.\n"
+    "In GitHub: Settings > Secrets and variables > Actions > the 'Secrets' tab (not 'Variables'), and the names "
+    "must match exactly. Use --dry-run to print results without Telegram."
+)
 
 
 # ---------------------------------------------------------------- helpers
@@ -28,18 +43,16 @@ def _data_date(prices: dict) -> str:
     return dates.mode().iloc[0].date().isoformat()
 
 
-def _stale_note(data_date: str, now: datetime):
-    d = datetime.fromisoformat(data_date).date()
-    if now.weekday() < 5 and now.hour >= 16 and d < now.date():
-        return (f"Latest candle is {d:%d %b}. Today may be a market holiday, or Yahoo has not published "
-                "today's data yet; treat levels as one session old.")
-    return None
-
-
 def _log_path(args, cfg: Config) -> Path:
     if args.log:
         return Path(args.log)
     return DATA_DIR / "demo_signals_log.csv" if args.demo else cfg.signals_log
+
+
+def _state_path(args, cfg: Config) -> Path:
+    if args.log:  # keep tests / experiments from touching the real state file
+        return Path(args.log).with_suffix(".state.json")
+    return DATA_DIR / "demo_state.json" if args.demo else cfg.state_file
 
 
 def _write_latest(messages: list) -> None:
@@ -48,12 +61,8 @@ def _write_latest(messages: list) -> None:
     (REPORTS_DIR / "latest.md").write_text(text + "\n", encoding="utf-8")
 
 
-# ------------------------------------------------------------------- scan
-NOT_CONFIGURED = (
-    "[error] Telegram is not configured: TELEGRAM_BOT_TOKEN and/or TELEGRAM_CHAT_ID is empty.\n"
-    "In GitHub: Settings > Secrets and variables > Actions > the 'Secrets' tab (not 'Variables'), and the names "
-    "must match exactly. Use --dry-run to print results without Telegram."
-)
+def _notice(args, cfg: Config, text: str) -> None:
+    telegram.send_messages([text], cfg, dry_run=args.dry_run)
 
 
 def run_resend(args, cfg: Config) -> int:
@@ -70,41 +79,79 @@ def run_resend(args, cfg: Config) -> int:
     return 0
 
 
-def run_scan(args, cfg: Config) -> int:
+# ------------------------------------------------------------------- scan
+def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     if not args.dry_run and not telegram.is_configured(cfg):
         print(NOT_CONFIGURED)
         return 1
+    live = not args.demo
     now = ist_now()
+    holidays = data.load_holidays(cfg.holidays_file)
+    expected = data.expected_session(now, holidays)
+    state = State(_state_path(args, cfg))
+    speak = cfg.final_attempt or cfg.manual or catchup   # only these runs may send a "nothing happened" notice
+
+    if live and not args.dry_run and not args.force and state.get("last_scan_data_date") >= expected.isoformat():
+        print(f"[scan] session {expected} is already scanned (state file). Nothing to do.")
+        if cfg.manual:
+            _notice(args, cfg, f"ℹ️ The scan for {report._date(expected.isoformat())} was already completed. "
+                               "Use the 'force' option only if you really want to run it again.")
+        return 0
+
     if args.demo:
         universe, source = demo.universe(), "synthetic demo data, not real"
         prices, bench = demo.load_market(universe)
     else:
         universe, source = load_universe(cfg)
-        prices, bench = data.load_market(universe, cfg)
+        try:
+            prices, bench = data.load_market(universe, cfg)
+        except DataError as exc:
+            if speak:
+                raise
+            print(f"[scan] data download failed ({exc}); a later trigger will retry.")
+            return 0
+
+    # ---- data readiness gate: never scan half-published data
+    if live:
+        gate = data.check_freshness(prices, bench, expected, cfg.min_fresh_share)
+        print(f"[scan] now={now:%Y-%m-%d %H:%M} IST · expected session {expected} · latest-candle date {gate['data_date']}"
+              f" · fresh {gate['fresh']}/{gate['total']} · Nifty last candle {gate.get('bench_date')}")
+        if not gate["ok"]:
+            print(f"[scan] NOT READY: {gate['reason']}")
+            if speak:
+                _notice(args, cfg, f"⚠️ <b>Scan did not run</b> for {report._date(expected.isoformat())}: "
+                                   f"{report.esc(gate['reason'])}.\n"
+                                   + ("This was the last scheduled attempt today. It may be a market holiday; "
+                                      "otherwise run the workflow manually later." if cfg.final_attempt else
+                                      "No further catch-up is attempted today." if catchup else
+                                      "Another attempt follows at the next scheduled time."))
+            return 0
+        data_date, stale = gate["data_date"], set(gate["stale"])
+        fresh_prices = {s: df for s, df in prices.items() if s not in stale}
+    else:
+        data_date, stale, fresh_prices = _data_date(prices), set(), prices
 
     names = dict(zip(universe["symbol"], universe["name"]))
+    sectors = dict(zip(universe["symbol"], universe["sector"])) if "sector" in universe else {}
     t_of = dict(zip(universe["symbol"], universe["ticker"]))
-    data_date = _data_date(prices)
-    last_dates = pd.Series([df.index[-1].date().isoformat() for df in prices.values()]).value_counts().head(3)
-    print(f"[scan] now={now:%Y-%m-%d %H:%M} IST · latest-candle dates across stocks: {last_dates.to_dict()}"
-          f" · Nifty last candle: {bench.index[-1].date() if bench is not None and len(bench) else 'n/a'}")
 
-    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct)
-    tracker.update(prices)
+    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback)
+    tracker.update(prices, bench)
 
-    # Same candle already scanned and logged: do not issue a second, different set of alerts.
-    if not args.dry_run and (tracker.df["issue_date"] == data_date).any():
+    # Same candle already issued (e.g. first run after upgrading, before a state file existed): do not issue a second set.
+    if not args.dry_run and not args.force and (tracker.df["issue_date"] == data_date).any():
         print(f"[scan] signals for {data_date} were already issued; nothing new to send.")
         tracker.save()
-        telegram.send_messages([
-            f"ℹ️ <b>Scan skipped</b> - the latest daily candle is {report._date(data_date)} and its signals were "
-            "already sent. This happens on a market holiday, before Yahoo publishes the new candle, or when a "
-            "delayed scheduled run repeats an earlier scan. No new signals."
-        ], cfg)
+        state.set("last_scan_data_date", data_date)
+        state.save()
+        if cfg.manual:
+            _notice(args, cfg, f"ℹ️ Signals for {report._date(data_date)} were already sent. No new signals.")
         return 0
 
+    vix = None if args.demo else data.load_vix()
     regime = strategies.market_regime(bench)
-    signals, cands, _ctx, n_scanned = strategies.scan_universe(prices, names, bench, regime, cfg)
+    signals, cands, ctx, n_scanned = strategies.scan_universe(fresh_prices, names, bench, regime, cfg, sectors, vix)
+    regime = ctx.regime
 
     # long-term: fundamentals only for the strongest uptrend stocks that are not already logged
     cands = [c for c in cands if not tracker.is_blocked(c["symbol"], "LONG", data_date, cfg.cooldown_days["LONG"])]
@@ -123,7 +170,15 @@ def run_scan(args, cfg: Config) -> int:
 
     fresh = [s for s in signals if not tracker.is_blocked(s.symbol, s.style, data_date, cfg.cooldown_days[s.style])]
     kept, suppressed = strategies.apply_regime(fresh, regime, cfg)
-    picked = strategies.pick_top(kept, cfg)
+    n_regime_kept = len(kept)
+    kept = [s for s in kept if strategies.sector_ok(s, ctx, cfg)]
+    sector_blocked = n_regime_kept - len(kept)
+    picked = strategies.pick_top(kept, cfg, sectors)
+    if picked and not args.demo:   # DISCLOSED data, logged and shown but never scored
+        deliv = disclosed.fetch_delivery(date.fromisoformat(data_date))
+        for s_ in picked:
+            if deliv and s_.symbol in deliv:
+                s_.feat["deliv_pct"] = round(deliv[s_.symbol], 1)
 
     headlines = {}
     if cfg.use_news and not args.no_news and not args.demo:
@@ -132,9 +187,12 @@ def run_scan(args, cfg: Config) -> int:
         headlines = news.market_headlines(6)
 
     warnings = []
-    stale = _stale_note(data_date, now)
+    if catchup:
+        warnings.append("Catch-up scan: the evening scan did not complete earlier, so this is run now, before the "
+                        "open. Entries are valid for today's open.")
     if stale:
-        warnings.append(stale)
+        warnings.append(f"{len(stale)} stock(s) did not have the {report._date(data_date)} candle yet and were left "
+                        "out of this scan.")
     if source.startswith(("built-in", "cached")):
         warnings.append(f"Universe: {source}.")
     if args.demo:
@@ -144,16 +202,22 @@ def run_scan(args, cfg: Config) -> int:
         tracker.add(picked)
 
     run = report.ScanRun(
-        data_date=data_date, regime=regime, signals=picked, suppressed=suppressed, stats=tracker.stats(),
+        data_date=data_date, regime=regime, signals=picked, suppressed=suppressed + sector_blocked,
+        sector_blocked=sector_blocked, stats=tracker.stats(),
         universe_source=source, n_scanned=n_scanned, n_universe=len(universe), headlines=headlines,
         warnings=warnings,
     )
     messages = report.build_scan_messages(run, cfg)
     telegram.send_messages(messages, cfg, dry_run=args.dry_run)
     if not args.dry_run:
-        tracker.save()  # saved only after delivery: if Telegram fails, a rerun can still issue the alerts
-    if not args.dry_run and not args.demo:
-        _write_latest(messages)
+        # saved only after delivery: if Telegram fails, a rerun can still issue the alerts
+        tracker.save()
+        state.set("last_scan_data_date", data_date)
+        state.set("last_scan_at", now.isoformat(timespec="minutes"))
+        state.set("breadth", regime.get("breadth"))
+        state.save()
+        if not args.demo:
+            _write_latest(messages)
     return 0
 
 
@@ -162,8 +226,37 @@ def run_morning(args, cfg: Config) -> int:
     if not args.dry_run and not telegram.is_configured(cfg):
         print(NOT_CONFIGURED)
         return 1
+    live = not args.demo
     now = ist_now()
-    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct)
+    today = now.date().isoformat()
+    state = State(_state_path(args, cfg))
+
+    if live and not args.dry_run and not args.force and state.get("last_morning_date") == today:
+        print(f"[morning] brief for {today} already sent. Nothing to do.")
+        if cfg.manual:
+            _notice(args, cfg, "ℹ️ Today's morning brief was already sent. Use 'force' to send it again.")
+        return 0
+
+    holidays = data.load_holidays(cfg.holidays_file)
+    expected = data.expected_session(now, holidays)
+    warnings = []
+
+    # Catch-up: if the last evening scan never completed, run it now (data for `expected` is final, and the
+    # market has not opened yet, so the entries are still actionable).
+    if live and not args.dry_run and state.get("last_scan_data_date") < expected.isoformat():
+        if state.get("catchup_tried_for") != expected.isoformat():
+            print(f"[morning] no completed scan for {expected}: running a catch-up scan first")
+            state.set("catchup_tried_for", expected.isoformat())
+            state.save()
+            rc = run_scan(args, cfg, catchup=True)
+            if rc != 0:
+                return rc
+            state = State(_state_path(args, cfg))
+        if state.get("last_scan_data_date") < expected.isoformat():
+            warnings.append(f"The evening scan for {report._date(expected.isoformat())} could not be completed "
+                            "(data not available or market holiday). No new signals were issued for that session.")
+
+    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback)
     symbols = tracker.active_symbols()
 
     if args.demo:
@@ -174,8 +267,9 @@ def run_morning(args, cfg: Config) -> int:
         bench = data.load_bench(cfg)
         cues = data.global_cues()
 
-    tracker.update(prices)
-    regime = strategies.market_regime(bench)
+    tracker.update(prices, bench)
+    regime = strategies.market_regime(bench, (State(_state_path(args, cfg)).data.get("breadth")),
+                                      cfg.breadth_min_pct50, None if args.demo else data.load_vix(), cfg.vix_high)
     ref = bench if bench is not None else (next(iter(prices.values())) if prices else None)
     data_date = ref.index[-1].date().isoformat() if ref is not None and len(ref) else "n/a"
 
@@ -202,21 +296,27 @@ def run_morning(args, cfg: Config) -> int:
     if cfg.use_news and not args.no_news and not args.demo:
         headlines = news.market_headlines(6)
 
-    warnings = ["DEMO MODE: synthetic data."] if args.demo else []
+    if args.demo:
+        warnings.append("DEMO MODE: synthetic data.")
+    if live and now.hour * 60 + now.minute >= 9 * 60 + 15:
+        warnings.append("This brief was delayed past the 09:15 open: entries below may already have moved.")
     run = report.MorningRun(
         data_date=data_date, regime=regime, cues=cues, headlines=headlines, pending=pending,
         open_rows=open_rows, stats=tracker.stats(), warnings=warnings,
     )
-    if not args.dry_run:
-        tracker.save()
     messages = report.build_morning_messages(run, cfg)
     telegram.send_messages(messages, cfg, dry_run=args.dry_run)
+    if not args.dry_run:
+        tracker.save()
+        state = State(_state_path(args, cfg))   # re-read: the catch-up scan may have updated it
+        state.set("last_morning_date", today)
+        state.save()
     return 0
 
 
 # ------------------------------------------------------------ small tools
 def run_stats(args, cfg: Config) -> int:
-    t = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct)
+    t = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback)
     print(telegram.strip_html(report._stats_block(t.stats(), cfg)))
     return 0
 
@@ -238,6 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--dry-run", action="store_true", help="print only: no Telegram, no log changes")
         sp.add_argument("--demo", action="store_true", help="use synthetic data (offline test)")
         sp.add_argument("--no-news", action="store_true", help="skip the news layer")
+        sp.add_argument("--force", action="store_true", help="run even if this session was already done")
         sp.add_argument("--log", help="path of the signals log CSV (default: data/signals_log.csv)")
     sub.add_parser("chatid")
     return p

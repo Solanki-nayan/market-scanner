@@ -108,6 +108,7 @@ def universe() -> pd.DataFrame:
     rows += [(f"DEMOFLAT{i:02d}", f"Demo Flat {i:02d}") for i in range(1, 11)]
     rows += [(f"DEMODOWN{i:02d}", f"Demo Downtrend {i:02d}") for i in range(1, 8)]
     df = pd.DataFrame(rows, columns=["symbol", "name"])
+    df["sector"] = [f"Demo Sector {i % 6}" for i in range(len(df))]  # exercises the per-sector cap
     df["ticker"] = df["symbol"] + ".NS"
     return df
 

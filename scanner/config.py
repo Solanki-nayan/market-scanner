@@ -44,11 +44,40 @@ class Config:
     neutral_min_score: float = 75.0         # in a NEUTRAL market only high-score setups pass
     long_candidates: int = 40               # how many uptrend stocks get a fundamentals check
     long_min_fund_score: float = 60.0
-    max_signals: dict = field(default_factory=lambda: {"SWING": 5, "SHORT": 5, "MID": 4, "LONG": 4})
+    # Fewer, better, more spread-out ideas: caps per style, for all tactical styles together, and per sector.
+    max_signals: dict = field(default_factory=lambda: {"SWING": 3, "SHORT": 3, "MID": 2, "LONG": 3})
+    max_tactical_total: int = 8             # SWING + SHORT + MID together
+    max_per_sector: int = 2                 # per sector within tactical ideas, and again within LONG ideas
     max_hold: dict = field(default_factory=lambda: {"SWING": 15, "SHORT": 40, "MID": 120, "LONG": 500})
     cooldown_days: dict = field(default_factory=lambda: {"SWING": 7, "SHORT": 14, "MID": 30, "LONG": 60})
 
-    # ---- news (free: Google News RSS + keyword scoring) ----
+    # ---- exits: multiples of ATR / of the initial risk (scanner.backtest --grid compares variants) ----
+    swing_stop_atr: float = 1.5
+    swing_target_atr: float = 3.0
+    pullback_target_r: float = 2.0
+    short_target_r: float = 2.5
+    mid_target_r: float = 2.5
+    trail_lookback: int = 50                # MID: stop trails the lowest low of the last N sessions (~10 weeks)
+
+    # ---- extra quality filters (each can be switched off; the backtest `no_extra_filters` variant compares) ----
+    use_extra_filters: bool = True
+    min_adx_trend: float = 20.0             # pullback / momentum setups need a real trend (ADX)
+    squeeze_max_ratio: float = 1.0          # breakout: bandwidth must have dipped below its 120d median in the last 10 sessions
+    max_failed_breakouts: int = 0           # breakout: skip if it recently failed above the same level
+    min_sector_rank: float = 30.0           # tactical ideas need a sector ranked above this percentile (0-100)
+    require_beat_sector: bool = True        # ... and the stock's 3m return must beat its sector's median
+
+    # ---- market filter ----
+    vix_high: float = 22.0                  # India VIX above this counts against the market state
+    vix_extreme: float = 28.0               # ... and above this cuts position size further
+    vix_risk_factor: float = 0.75
+    sector_min_stocks: int = 3              # a sector needs this many stocks to be ranked
+    breadth_min_pct50: float = 35.0         # BULL is downgraded to NEUTRAL if fewer % of stocks are above their 50-EMA
+
+    # ---- data readiness gate (a scan only runs on complete data) ----
+    min_fresh_share: float = 0.95           # share of downloaded stocks that must have the expected session's candle
+
+    # ---- news (free: Google News RSS + keyword scoring; warning only, never changes the score) ----
     use_news: bool = True
     news_lookback: str = "3d"
 
@@ -63,6 +92,17 @@ class Config:
     universe_cache: Path = DATA_DIR / "universe_cache.csv"
     universe_fallback: Path = DATA_DIR / "universe_fallback.csv"
     watchlist: Path = DATA_DIR / "watchlist.txt"
+    state_file: Path = DATA_DIR / "state.json"
+    holidays_file: Path = DATA_DIR / "holidays.txt"   # optional: one YYYY-MM-DD per line (NSE trading holidays)
+
+    @property
+    def final_attempt(self) -> bool:
+        """Set by the workflow on the last evening trigger and on manual runs: only then send a 'no data' notice."""
+        return os.getenv("SCAN_FINAL", "").strip() == "1"
+
+    @property
+    def manual(self) -> bool:
+        return os.getenv("SCAN_MANUAL", "").strip() == "1"
 
     @property
     def telegram_token(self) -> str:

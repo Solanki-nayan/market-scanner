@@ -1,0 +1,40 @@
+import pytest
+
+from scanner import telegram
+
+
+@pytest.fixture
+def fake_telegram(monkeypatch):
+    """Dummy credentials + a stand-in for the network call, so tests never message anyone. Returns the sent texts."""
+    sent = []
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+    monkeypatch.delenv("TELEGRAM_CHANNEL_ID", raising=False)
+    for k in ("SCAN_FINAL", "SCAN_MANUAL"):
+        monkeypatch.delenv(k, raising=False)
+
+    def fake_post(cfg, text, parse_html=True, chat_id=None):
+        sent.append(telegram.strip_html(text) if parse_html else text)
+
+    monkeypatch.setattr(telegram, "_post", fake_post)
+    monkeypatch.setattr(telegram.time, "sleep", lambda s: None)
+    return sent
+
+
+@pytest.fixture(autouse=True)
+def isolate_project_files(tmp_path, monkeypatch):
+    """No test may write into the real data/ or reports/ folders (they would be shipped or overwrite real files)."""
+    from scanner import config, main
+
+    monkeypatch.setattr(main, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(main, "REPORTS_DIR", tmp_path / "reports")
+    original = config.Config
+
+    def make():
+        c = original()
+        c.fund_cache = tmp_path / "data" / "fundamentals_cache.json"
+        c.state_file = tmp_path / "data" / "state.json"
+        c.signals_log = tmp_path / "data" / "signals_log.csv"
+        return c
+
+    monkeypatch.setattr(main, "Config", make)

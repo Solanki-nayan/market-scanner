@@ -39,7 +39,23 @@ def _rx(words: list) -> re.Pattern:
     return re.compile(r"\b(?:" + "|".join(re.escape(w) for w in words) + r")\b", re.I)
 
 
-_POS, _NEG, _RED = _rx(POSITIVE), _rx(NEGATIVE), _rx(RED_FLAGS)
+EVENT_WORDS = [
+    "stock split", "bonus issue", "bonus shares", "ex-bonus", "ex-split", "record date", "ex-date", "ex date",
+    "demerger", "rights issue", "merger", "amalgamation", "buyback", "delisting",
+]
+
+_POS, _NEG, _RED, _EVT = _rx(POSITIVE), _rx(NEGATIVE), _rx(RED_FLAGS), _rx(EVENT_WORDS)
+
+
+def find_events(titles: list) -> list:
+    """Corporate-event words (split, bonus, record date...) that make price levels unreliable."""
+    out = []
+    for t in titles:
+        for m in _EVT.findall(t):
+            m = m.lower()
+            if m not in out:
+                out.append(m)
+    return out
 
 
 def score_titles(titles: list) -> tuple[int, list]:
@@ -100,7 +116,10 @@ def google_news(query: str, max_items: int = 8) -> list:
 
 
 def tag_signals(signals: list, cfg: Config) -> None:
-    """Attach headline tone / red flags to each signal in place and nudge its score."""
+    """Attach headline tone, red-flag words and corporate-event words to each signal in place.
+
+    Deliberately WARNING ONLY: the score is not changed, because there is no evidence yet that this crude
+    keyword tone predicts anything. The tone is logged with each signal so that can be checked later."""
     for s in signals:
         try:
             items = _dedupe(google_news(f'"{clean_name(s.name)}" stock when:{cfg.news_lookback}', 8))
@@ -111,13 +130,9 @@ def tag_signals(signals: list, cfg: Config) -> None:
         score, flags = score_titles(titles)
         s.news_tag = tone(score) if titles else "no recent headlines"
         s.news_flags = flags
+        s.news_events = find_events(titles)
         s.headlines = items[:2]
-        if score <= -2:
-            s.score = round(max(0.0, s.score - 10), 1)
-        elif score >= 2:
-            s.score = round(min(100.0, s.score + 3), 1)
-        if flags:
-            s.score = round(max(0.0, s.score - 15), 1)
+        s.feat["news_score"] = score
         time.sleep(0.6)
 
 

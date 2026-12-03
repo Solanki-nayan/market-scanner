@@ -52,7 +52,11 @@ def test_demo_scan_end_to_end(tmp_path, capsys, monkeypatch):
     # second run on the same candle: already issued, nothing new gets logged
     assert main.main(["scan", "--demo", "--log", str(log)]) == 0
     assert len(pd.read_csv(log)) == len(logged)
-    assert "Scan skipped" in capsys.readouterr().out  # not silent: the user is told why nothing new arrived
+    assert "already issued" in capsys.readouterr().out  # scheduled retries stay quiet in Telegram...
+    monkeypatch.setenv("SCAN_MANUAL", "1")             # ...but a manual run is told why nothing new arrived
+    assert main.main(["scan", "--demo", "--log", str(log)]) == 0
+    assert "already sent" in capsys.readouterr().out
+    monkeypatch.delenv("SCAN_MANUAL")
 
     assert main.main(["morning", "--demo", "--log", str(log)]) == 0
     assert "Morning brief" in capsys.readouterr().out
@@ -165,3 +169,25 @@ def test_channel_gets_same_message_and_one_failure_does_not_block(monkeypatch):
     monkeypatch.delenv("TELEGRAM_CHAT_ID")
     monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "@mychannel")  # channel only, public @username form
     assert Config().telegram_targets == ["@mychannel"] and telegram.is_configured(Config())
+
+
+def test_extra_index_csv_is_added_to_universe(tmp_path, monkeypatch):
+    from scanner import universe
+
+    def no_network(*a, **k):
+        raise RuntimeError("offline")
+
+    monkeypatch.setattr(universe.requests, "get", no_network)
+    (tmp_path / "fb.csv").write_text("symbol,name\nAAA,Alpha\nBBB,Beta\n", encoding="utf-8")
+    (tmp_path / "extra_microcap.csv").write_text(
+        "Company Name,Industry,Symbol,Series,ISIN Code\nBeta Ltd,X,BBB,EQ,1\nGamma Ltd,Y,GGG,EQ,2\nDelta Ltd,Z,DDD,EQ,3\n",
+        encoding="utf-8-sig")
+    (tmp_path / "extra_broken.csv").write_text("nothing,useful\n1,2\n", encoding="utf-8")
+    cfg = Config()
+    cfg.universe_cache = tmp_path / "cache.csv"
+    cfg.universe_fallback = tmp_path / "fb.csv"
+    cfg.watchlist = tmp_path / "none.txt"
+    uni, source = universe.load_universe(cfg)
+    assert sorted(uni["symbol"]) == ["AAA", "BBB", "DDD", "GGG"]  # BBB not duplicated, broken file ignored
+    assert "2 from extra_*.csv" in source
+    assert uni.loc[uni.symbol == "GGG", "ticker"].iloc[0] == "GGG.NS"

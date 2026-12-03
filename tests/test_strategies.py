@@ -29,14 +29,14 @@ def _check_levels(sig):
 
 
 def test_breakout_fires_with_valid_levels():
-    d, w = _prep(demo.breakout_series(2))
+    d, w = _prep(demo.breakout_series(5))
     sig = S.swing_breakout("X", "X Ltd", d, w, _ctx(), CFG)
     _check_levels(sig)
     assert sig.style == "SWING" and sig.rr == 2.0 or abs(sig.rr - 2.0) < 0.05
 
 
 def test_breakout_rejects_low_volume():
-    df = demo.breakout_series(2)
+    df = demo.breakout_series(5)
     df.iloc[-1, df.columns.get_loc("Volume")] = df["Volume"].iloc[-21:-1].mean() * 0.8
     d, w = _prep(df)
     assert S.swing_breakout("X", "X", d, w, _ctx(), CFG) is None
@@ -65,20 +65,20 @@ def test_nothing_fires_on_downtrend_or_illiquid():
     d, w = _prep(down)
     for fn in S.SIGNAL_FUNCS:
         assert fn("X", "X", d, w, _ctx(), CFG) is None
-    thin = demo.breakout_series(2)
+    thin = demo.breakout_series(5)
     thin["Volume"] = 1_000.0  # turnover far below the liquidity floor
     d, w = _prep(thin)
     assert S.swing_breakout("X", "X", d, w, _ctx(), CFG) is None
 
 
 def test_short_history_is_skipped():
-    df = demo.breakout_series(2).iloc[-150:]
+    df = demo.breakout_series(5).iloc[-150:]
     d, w = _prep(df)
     assert S.swing_breakout("X", "X", d, w, _ctx(), CFG) is None
 
 
 def test_regime_filter():
-    d, w = _prep(demo.breakout_series(2))
+    d, w = _prep(demo.breakout_series(5))
     sig = S.swing_breakout("X", "X", d, w, _ctx(), CFG)
     long_sig = S.Signal(**{**sig.__dict__, "style": "LONG"})
     kept, dropped = S.apply_regime([sig, long_sig], {"state": "BEAR"}, CFG)
@@ -101,7 +101,7 @@ def test_market_regime_states():
 
 
 def test_pick_top_dedupes_and_limits():
-    d, w = _prep(demo.breakout_series(2))
+    d, w = _prep(demo.breakout_series(5))
     base = S.swing_breakout("X", "X", d, w, _ctx(), CFG)
     sigs = []
     for i in range(8):

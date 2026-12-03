@@ -39,6 +39,7 @@ class ScanRun:
     n_universe: int
     headlines: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
+    sector_blocked: int = 0
 
 
 @dataclass
@@ -68,28 +69,55 @@ def _date(iso: str) -> str:
         return iso
 
 
-def size_position(s, cfg: Config, state: str) -> tuple:
+def size_position(s, cfg: Config, state: str, vix=None) -> tuple:
     risk_ps = s.entry - s.stop
     if risk_ps <= 0:
         return 0, 0.0, 0.0
     factor = cfg.neutral_regime_risk_factor if state in ("NEUTRAL", "UNKNOWN") and s.style != "LONG" else 1.0
+    if vix is not None and vix > cfg.vix_extreme and s.style != "LONG":
+        factor *= cfg.vix_risk_factor
     budget = cfg.capital * cfg.risk_pct_per_trade / 100.0 * factor
     qty = int(budget // risk_ps)
     qty = max(0, min(qty, int((cfg.capital * cfg.max_position_pct / 100.0) // s.entry)))
     return qty, qty * s.entry, qty * risk_ps
 
 
+LEVEL_TEXT = {"STRONG_BULL": "strong bullish", "BULL": "bullish", "SIDEWAYS": "sideways", "BEAR": "bearish",
+              "STRONG_BEAR": "strong bearish"}
+
+
 def _regime_line(regime: dict) -> str:
     line = REGIME_TEXT.get(regime["state"], REGIME_TEXT["UNKNOWN"])
+    if regime.get("level") in LEVEL_TEXT:
+        line += f"\nMarket condition: <b>{LEVEL_TEXT[regime['level']]}</b> (Nifty trend + breadth + India VIX)"
     if regime.get("close"):
         line += f"\nNifty {regime['close']:,.0f} · 50-EMA {regime['ema50']:,.0f} · 200-EMA {regime['ema200']:,.0f}"
+    b = regime.get("breadth")
+    if b:
+        line += (f"\nBreadth: {b['pct50']:.0f}% of stocks above their 50-EMA, {b['pct200']:.0f}% above their 200-EMA · "
+                 f"{b['highs']} new 52-week highs vs {b['lows']} lows")
+        if b.get("adv") is not None and (b["adv"] + b["dec"]) > 0:
+            line += f"\nAdvancers/decliners today: {b['adv']}/{b['dec']}"
+        if regime["state"] == "NEUTRAL" and regime.get("close") and regime["close"] > regime["ema50"] > regime["ema200"]:
+            line += "\n⚠️ Nifty looks strong but breadth is weak, so the filter is held at NEUTRAL."
+    vix = regime.get("vix")
+    if vix is not None:
+        line += f"\nIndia VIX {vix:.1f}" + (" · elevated, position size cut further" if vix > 28 else
+                                            " · elevated" if vix > 22 else "")
+    if regime.get("sector_breadth") is not None:
+        line += f"\nSector breadth: {regime['sector_breadth']:.0f}% of sectors have a positive 3-month return"
+    sec = regime.get("sectors") or {}
+    if sec:
+        line += ("\nLeading sectors: " + esc(", ".join(f"{n} ({v:.0f})" for n, v in sec["leading"]))
+                 + "\nWeakening sectors: " + esc(", ".join(f"{n} ({v:.0f})" for n, v in sec["weakening"])))
     return line
 
 
-def _fmt_signal(i: int, s, cfg: Config, state: str) -> str:
-    qty, cap, risk_amt = size_position(s, cfg, state)
+def _fmt_signal(i: int, s, cfg: Config, state: str, vix=None) -> str:
+    qty, cap, risk_amt = size_position(s, cfg, state, vix)
     lines = [
-        f"<b>{i}. {esc(s.symbol)}</b> · {esc(s.setup)} · score {s.score:.0f}",
+        f"<b>{i}. {esc(s.symbol)}</b> · {esc(s.setup)} · score {s.score:.0f}"
+        + (f" · {esc(s.sector)}" if s.sector else ""),
         f"Entry ≈ {inr(s.entry)} (skip if it opens above {inr(s.chase_limit)})",
         f"Stop {inr(s.stop)} (-{s.risk / s.entry * 100:.1f}%) · Target {inr(s.target)} "
         f"(+{(s.target / s.entry - 1) * 100:.1f}%) · R:R {s.rr:.1f}",
@@ -97,6 +125,21 @@ def _fmt_signal(i: int, s, cfg: Config, state: str) -> str:
          else "Size: stop is too wide for your per-trade risk setting"),
     ]
     lines += [f"• {esc(r)}" for r in s.reasons]
+    extra = []
+    if s.feat.get("adx") is not None:
+        extra.append(f"ADX {s.feat['adx']:.0f}")
+    if s.feat.get("sector_rank") is not None:
+        extra.append(f"sector strength {s.feat['sector_rank']:.0f}/100" + (", beating its sector" if s.feat.get("beats_sector") else ""))
+    if s.feat.get("room_r") is not None:
+        extra.append(f"{s.feat['room_r']:.1f}R to next resistance")
+    if extra:
+        lines.append("Context (inferred from price): " + " · ".join(extra))
+    if s.feat.get("deliv_pct") is not None:
+        lines.append(f"Delivery (NSE, disclosed): {s.feat['deliv_pct']:.0f}% of traded shares")
+    if s.feat.get("bear_div"):
+        lines.append("⚠️ Bearish RSI divergence: price at a 20-day high while RSI is lower than 20 sessions ago")
+    if s.also:
+        lines.append(f"Also qualifies as: {esc(', '.join(s.also))} (same stock, counted once - do not double the position)")
     if s.news_tag:
         icon = {"positive": "🟢", "negative": "🔴"}.get(s.news_tag, "⚪")
         lines.append(f"News: {icon} {esc(s.news_tag)}")
@@ -104,6 +147,9 @@ def _fmt_signal(i: int, s, cfg: Config, state: str) -> str:
             lines.append(f"  “{esc(h['title'][:110])}”")
     if s.news_flags:
         lines.append(f"⚠️ <b>News risk words:</b> {esc(', '.join(s.news_flags))} - read the headlines before acting")
+    if s.news_events:
+        lines.append(f"ℹ️ <b>Corporate event in headlines:</b> {esc(', '.join(s.news_events))} - price levels may jump or "
+                     "be re-adjusted; check the ex-date before entering")
     return "\n".join(lines)
 
 
@@ -119,6 +165,10 @@ def _stats_block(stats: dict, cfg: Config) -> str:
     if any_closed:
         lines.append(f"<b>All: {tot['closed']} closed · win {tot['win_rate']:.0f}% · avg {tot['avg_r']:+.2f}R · "
                      f"total {tot['total_r']:+.1f}R</b>")
+        al = stats.get("alpha")
+        if al and al["n"]:
+            lines.append(f"vs Nifty over the same holding days: avg {al['avg']:+.1f}% · beat the index in "
+                         f"{al['beat_pct']:.0f}% of trades")
         if tot["closed"] < 30:
             lines.append("<i>Fewer than 30 closed signals: far too few to judge the system. Keep logging.</i>")
     else:
@@ -155,7 +205,7 @@ def build_scan_messages(run: ScanRun, cfg: Config) -> list:
             sigs = sorted((s for s in run.signals if s.style == style), key=lambda x: x.score, reverse=True)
             if not sigs:
                 continue
-            body = "\n\n".join(_fmt_signal(i, s, cfg, state) for i, s in enumerate(sigs, 1))
+            body = "\n\n".join(_fmt_signal(i, s, cfg, state, run.regime.get('vix')) for i, s in enumerate(sigs, 1))
             blocks.append(f"{icon} <b>{label}</b> ({hold})\n\n{body}")
     else:
         blocks.append("No setups passed the filters today. That is normal: most days have very few, "
