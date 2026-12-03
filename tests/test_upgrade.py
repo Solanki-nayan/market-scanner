@@ -9,6 +9,8 @@ from scanner.tracker import Tracker
 
 CFG = Config()
 OFF = dataclasses.replace(CFG, use_extra_filters=False)
+PB = dataclasses.replace(CFG, enable_pullback=True)
+PB_OFF = dataclasses.replace(PB, use_extra_filters=False)
 BENCH = demo.bench_series()
 
 
@@ -73,10 +75,11 @@ def test_breakout_needs_a_prior_squeeze():
 
 def test_pullback_and_momentum_need_real_trend_adx():
     d = _prep(demo.pullback_series(5)).copy()
-    assert S.swing_pullback("X", "X", d, None, _ctx(), CFG) is not None
+    assert S.swing_pullback("X", "X", d, None, _ctx(), PB) is not None
+    assert S.swing_pullback("X", "X", d, None, _ctx(), CFG) is None            # switched off by default
     d.iloc[-1, d.columns.get_loc("adx")] = 12.0
-    assert S.swing_pullback("X", "X", d, None, _ctx(), CFG) is None
-    assert S.swing_pullback("X", "X", d, None, _ctx(), OFF) is not None
+    assert S.swing_pullback("X", "X", d, None, _ctx(), PB) is None
+    assert S.swing_pullback("X", "X", d, None, _ctx(), PB_OFF) is not None
     m = _prep(demo.momentum_series(4)).copy()
     m.iloc[-1, m.columns.get_loc("adx")] = 12.0
     assert S.short_term_momentum("X", "X", m, None, _ctx(rs=90), CFG) is None
@@ -291,3 +294,15 @@ def test_backtest_with_sectors_filters_and_variant_comparison():
     if len(on):
         an = bt.analyse(on)
         assert isinstance(an["features"], dict)
+
+
+def test_regime_rules_from_the_backtest():
+    assert S.regime_blocks("SWING", 90, "BEAR", CFG) and not S.regime_blocks("LONG", 10, "BEAR", CFG)
+    assert S.regime_blocks("SWING", 70, "NEUTRAL", CFG) and not S.regime_blocks("SWING", 80, "NEUTRAL", CFG)
+    assert S.regime_blocks("SHORT", 95, "NEUTRAL", CFG)                       # momentum leaders only in BULL markets
+    assert not S.regime_blocks("SHORT", 95, "NEUTRAL", dataclasses.replace(CFG, short_only_in_bull=False))
+    assert not S.regime_blocks("SHORT", 50, "BULL", CFG)
+    sigs = [S.Signal(symbol=x, name=x, style=st, setup="t", issue_date="2026-01-01", entry=10, stop=9, target=13,
+                     chase_limit=10.2, max_hold=5, score=90) for x, st in (("A", "SHORT"), ("B", "SWING"), ("C", "MID"))]
+    kept, dropped = S.apply_regime(sigs, {"state": "NEUTRAL"}, CFG)
+    assert sorted(s.symbol for s in kept) == ["B", "C"] and dropped == 1

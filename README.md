@@ -140,6 +140,17 @@ python -m scanner.main scan --dry-run             # real data, print only
 python -m scanner.backtest --demo --years 1       # offline backtest smoke test
 ```
 
+## What the first real backtest said (2 years, Nifty 500, net of 0.30% costs)
+
+No setup showed a reliable edge. A random uptrend stock with the same stop/target lost -0.13R per trade; momentum leaders -0.06R;
+the filtered 20-day breakout -0.06R (only 56 trades, too few to judge); weekly Stage-2 breakout +0.01R (noise); pullback -0.15R
+(negative in both halves, worse than random). Decisions taken from it: **pullback is switched off** (`enable_pullback`), and
+**momentum leaders only fire in BULL markets** (`short_only_in_bull`; NEUTRAL was -0.14R over 564 trades). The extra filters cut
+breakouts from 678 trades at -0.15R to 56 at -0.06R and lifted the overall average from -0.114R to -0.088R, but did not beat
+`no_extra_filters` in both halves, so they are unproven. Higher ADX and higher sector rank were the only features that looked
+better in the high bucket. Treat signals as a shortlist to study, not as trades to size up, until the live log says otherwise. The
+`old_rules` variant in the backtest reproduces the rules before these decisions.
+
 ## Not included (on purpose)
 
 MACD / extra SMAs / Supertrend / MFI (they repeat what the trend and momentum rules already measure), VWAP (needs intraday data),

@@ -1,3 +1,5 @@
+import dataclasses
+
 import numpy as np
 import pandas as pd
 
@@ -5,6 +7,7 @@ from scanner import demo, fundamentals, indicators as ind, strategies as S
 from scanner.config import Config
 
 CFG = Config()
+CFG_PB = dataclasses.replace(CFG, enable_pullback=True)   # pullback is off by default (backtest result)
 BENCH = demo.bench_series()
 B63 = float(BENCH["Close"].pct_change(63).iloc[-1])
 B126 = float(BENCH["Close"].pct_change(126).iloc[-1])
@@ -44,7 +47,7 @@ def test_breakout_rejects_low_volume():
 
 def test_pullback_fires():
     d, w = _prep(demo.pullback_series(5))
-    _check_levels(S.swing_pullback("X", "X", d, w, _ctx(), CFG))
+    _check_levels(S.swing_pullback("X", "X", d, w, _ctx(), CFG_PB))
 
 
 def test_momentum_needs_high_relative_strength():

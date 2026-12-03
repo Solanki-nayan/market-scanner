@@ -267,15 +267,25 @@ def sector_summary(ctx: "Context", top: int = 3) -> dict:
     return {"leading": items[:top], "weakening": list(reversed(items[-top:]))}
 
 
+def regime_blocks(style: str, score: float, state: str, cfg: Config) -> bool:
+    """True if the market filter switches this signal off. One rule, used live and in the backtest."""
+    if style == "LONG":
+        return False
+    if state == "BEAR":
+        return True
+    if state in ("NEUTRAL", "UNKNOWN"):
+        if score < cfg.neutral_min_score:
+            return True
+        if style == "SHORT" and cfg.short_only_in_bull:
+            return True
+    return False
+
+
 def apply_regime(signals: list, regime: dict, cfg: Config) -> tuple[list, int]:
-    """Market filter: BEAR switches off SWING/SHORT/MID; NEUTRAL keeps only high-score ones."""
-    state, kept, dropped = regime["state"], [], 0
+    """Market filter: BEAR switches off SWING/SHORT/MID; NEUTRAL keeps only high-score ones (and no SHORT)."""
+    kept, dropped = [], 0
     for s in signals:
-        if s.style == "LONG":
-            kept.append(s)
-        elif state == "BEAR":
-            dropped += 1
-        elif state in ("NEUTRAL", "UNKNOWN") and s.score < cfg.neutral_min_score:
+        if regime_blocks(s.style, s.score, regime["state"], cfg):
             dropped += 1
         else:
             kept.append(s)
@@ -337,7 +347,7 @@ def swing_breakout(sym, name, d, w, ctx: Context, cfg: Config) -> Optional[Signa
 
 
 def swing_pullback(sym, name, d, w, ctx: Context, cfg: Config) -> Optional[Signal]:
-    if len(d) < cfg.min_bars:
+    if not cfg.enable_pullback or len(d) < cfg.min_bars:
         return None
     r, p = d.iloc[-1], d.iloc[-2]
     if not _basic_ok(r, cfg) or pd.isna(r["sma200_slope"]) or pd.isna(p["rsi"]) or r["vol_avg20"] <= 0:

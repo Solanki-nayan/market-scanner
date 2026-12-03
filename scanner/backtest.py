@@ -43,6 +43,8 @@ VARIANTS = {
     "wide_stop": dict(swing_stop_atr=2.0, min_rr=1.2),
     # the same rules WITHOUT the ADX / squeeze / failed-breakout / resistance / sector filters: shows what they add
     "no_extra_filters": dict(use_extra_filters=False),
+    # the rules as they were before the Dec 2026 backtest decisions (pullback on, SHORT allowed in NEUTRAL markets)
+    "old_rules": dict(enable_pullback=True, short_only_in_bull=False),
 }
 FEATURES = ("adx", "acc20", "bbw_ratio", "obv_trend", "room_r", "sector_rank", "ret63")
 
@@ -168,7 +170,7 @@ def collect(prep: Prepared, cfg: Config, window_days: int | None = None, prefilt
         sig = fn(sym, sym, d, w, ctx_cache[t], cfg)
         if sig is None:
             continue
-        if state == "BEAR" or (state in ("NEUTRAL", "UNKNOWN") and sig.score < cfg.neutral_min_score):
+        if S.regime_blocks(style, sig.score, state, cfg):
             counters["regime_blocked"] += 1      # a real signal that the market filter switched off
             continue
         if not S.sector_ok(sig, ctx_cache[t], cfg):

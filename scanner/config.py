@@ -67,6 +67,10 @@ class Config:
     min_sector_rank: float = 30.0           # tactical ideas need a sector ranked above this percentile (0-100)
     require_beat_sector: bool = True        # ... and the stock's 3m return must beat its sector's median
 
+    # ---- decided from the real 2-year backtest (reports/backtest.md, Dec 2026) ----
+    enable_pullback: bool = False           # pullback-to-20-EMA lost money in BOTH halves (-0.15R, 816 trades), worse than a random uptrend stock
+    short_only_in_bull: bool = True         # momentum leaders: -0.14R in NEUTRAL markets vs 0.00R in BULL (confirm on live log)
+
     # ---- market filter ----
     vix_high: float = 22.0                  # India VIX above this counts against the market state
     vix_extreme: float = 28.0               # ... and above this cuts position size further
