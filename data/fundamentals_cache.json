@@ -194,6 +194,29 @@
    "trailingPE": 39.297626
   }
  },
+ "COHANCE": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 11.247,
+   "earningsGrowth": -0.803,
+   "freeCashflow": 1351275008,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 6.976905311778291,
+   "marketCap": 195233349632,
+   "operatingCashflow": 2952399872,
+   "pegRatio": 122.97,
+   "priceToBook": 4.962701,
+   "profitMargins": 0.022969998,
+   "profit_cagr": -0.2418516662446516,
+   "returnOnAssets": 0.00382,
+   "returnOnEquity": -0.00141,
+   "revenueGrowth": -0.142,
+   "revenue_cagr": 0.18300539052445042,
+   "roce": 0.047540083915093505,
+   "sector": "Healthcare",
+   "trailingPE": 428.7815
+  }
+ },
  "CRAFTSMAN": {
   "fetched": "2026-11-30",
   "info": {
@@ -259,6 +282,51 @@
    "trailingPE": 693.4906
   }
  },
+ "FLUOROCHEM": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 26.223,
+   "earningsGrowth": 0.356,
+   "freeCashflow": -8021262336,
+   "industry": "Specialty Chemicals",
+   "interest_cover": 9.781841933376878,
+   "marketCap": 568836227072,
+   "operatingCashflow": 10845500416,
+   "pegRatio": 3.1,
+   "priceToBook": 6.781714,
+   "profitMargins": 0.1188,
+   "profit_cagr": -0.24259586223071694,
+   "returnOnAssets": 0.05491,
+   "returnOnEquity": 0.08299,
+   "revenueGrowth": 0.455,
+   "revenue_cagr": -0.04480620323730233,
+   "roce": 0.09637882231549005,
+   "sector": "Basic Materials",
+   "trailingPE": 84.213684
+  }
+ },
+ "FORCEMOT": {
+  "fetched": "2026-12-04",
+  "info": {
+   "earningsGrowth": -0.162,
+   "freeCashflow": 3376075008,
+   "industry": "Auto Manufacturers",
+   "interest_cover": 493.1136363636364,
+   "marketCap": 303251685376,
+   "operatingCashflow": 17870899200,
+   "pegRatio": 0.42,
+   "priceToBook": 6.5388722,
+   "profitMargins": 0.118990004,
+   "profit_cagr": 1.085184639270651,
+   "returnOnAssets": 0.12476,
+   "returnOnEquity": 0.29333,
+   "revenueGrowth": 0.405,
+   "revenue_cagr": 0.21707060741879713,
+   "roce": 0.338009894666094,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 25.375422
+  }
+ },
  "GABRIEL": {
   "fetched": "2026-11-30",
   "info": {
@@ -283,6 +351,118 @@
    "revenueGrowth": 0.469,
    "sector": "Industrials",
    "trailingPE": 5.4226303
+  }
+ },
+ "GLAXO": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 2.087,
+   "earningsGrowth": 0.305,
+   "freeCashflow": 8820151296,
+   "industry": "Drug Manufacturers - General",
+   "interest_cover": 515.5895399480291,
+   "marketCap": 491192778752,
+   "operatingCashflow": 10309995520,
+   "pegRatio": 2.02,
+   "priceToBook": 26.108685,
+   "profitMargins": 0.27571,
+   "profit_cagr": 0.19264524638602687,
+   "returnOnAssets": 0.22275,
+   "returnOnEquity": 0.63896,
+   "revenueGrowth": 0.208,
+   "revenue_cagr": 0.05676127654745189,
+   "roce": 0.553586029285005,
+   "sector": "Healthcare",
+   "trailingPE": 42.841312
+  }
+ },
+ "GLENMARK": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 12.553,
+   "earningsGrowth": -0.568,
+   "freeCashflow": -16178270208,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 10.508904060366511,
+   "marketCap": 846589329408,
+   "operatingCashflow": 4061430016,
+   "pegRatio": 8.4,
+   "priceToBook": 7.550442,
+   "profitMargins": 0.09072,
+   "profit_cagr": 0.6608803438303426,
+   "returnOnAssets": 0.08369,
+   "returnOnEquity": 0.13958,
+   "revenueGrowth": -0.298,
+   "revenue_cagr": 0.13491765145167456,
+   "roce": 0.16210169641834393,
+   "sector": "Healthcare",
+   "trailingPE": 58.348568
+  }
+ },
+ "GRAPHITE": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 4.576,
+   "earningsGrowth": 0.251,
+   "freeCashflow": -1561774976,
+   "industry": "Electrical Equipment & Parts",
+   "interest_cover": 10.908279220779221,
+   "marketCap": 161497464832,
+   "operatingCashflow": 2825400064,
+   "pegRatio": 43.24,
+   "priceToBook": 2.7073321,
+   "profitMargins": 0.07433,
+   "profit_cagr": -0.041894505079349775,
+   "returnOnAssets": 0.02034,
+   "returnOnEquity": 0.038259998,
+   "revenueGrowth": 0.133,
+   "revenue_cagr": -0.031328626686158545,
+   "roce": 0.044465399440832463,
+   "sector": "Industrials",
+   "trailingPE": 68.25764
+  }
+ },
+ "GROWW": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 0.661,
+   "earningsGrowth": 0.494,
+   "industry": "Capital Markets",
+   "interest_cover": 65.8242578807095,
+   "marketCap": 1495164911616,
+   "operatingCashflow": -6955729920,
+   "pegRatio": 0.8,
+   "priceToBook": 12.90639,
+   "profitMargins": 0.46,
+   "returnOnAssets": 0.16093001,
+   "returnOnEquity": 0.28331,
+   "revenueGrowth": 0.449,
+   "roce": 0.2930906780727393,
+   "sector": "Financial Services",
+   "trailingPE": 55.34023
+  }
+ },
+ "HAL": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 0.023,
+   "earningsGrowth": 0.159,
+   "freeCashflow": -170654957568,
+   "industry": "Aerospace & Defense",
+   "interest_cover": 2099.7789291882555,
+   "marketCap": 3655858388992,
+   "operatingCashflow": 51020201984,
+   "pegRatio": 1.72,
+   "priceToBook": 8.309885,
+   "profitMargins": 0.27576,
+   "profit_cagr": 0.16081148758206698,
+   "returnOnAssets": 0.03339,
+   "returnOnEquity": 0.23639,
+   "revenueGrowth": 0.149,
+   "revenue_cagr": 0.06443681948723912,
+   "roce": 0.13798778352103266,
+   "sector": "Industrials",
+   "trailingPE": 38.06225
   }
  },
  "HONASA": {
@@ -655,6 +835,29 @@
    "trailingPE": 14.561234
   }
  },
+ "TRENT": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 29.486,
+   "earningsGrowth": 0.231,
+   "freeCashflow": 11094962176,
+   "industry": "Apparel Retail",
+   "interest_cover": 14.284704484704484,
+   "marketCap": 1780089356288,
+   "operatingCashflow": 26208100352,
+   "pegRatio": 1.03,
+   "priceToBook": 22.90429,
+   "profitMargins": 0.086169995,
+   "profit_cagr": 0.5696895511670528,
+   "returnOnAssets": 0.14195,
+   "returnOnEquity": 0.27062,
+   "revenueGrowth": 0.219,
+   "revenue_cagr": 0.3475320487739142,
+   "roce": 0.28233690515744475,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 93.904366
+  }
+ },
  "UNIONBANK": {
   "fetched": "2026-11-30",
   "info": {
@@ -665,6 +868,29 @@
    "revenueGrowth": 0.156,
    "sector": "Financial Services",
    "trailingPE": 7.522207
+  }
+ },
+ "UNOMINDA": {
+  "fetched": "2026-12-04",
+  "info": {
+   "debtToEquity": 37.171,
+   "earningsGrowth": 0.378,
+   "freeCashflow": -2778925056,
+   "industry": "Auto Parts",
+   "interest_cover": 10.503086601211123,
+   "marketCap": 817404837888,
+   "operatingCashflow": 17537800192,
+   "pegRatio": 2.13,
+   "priceToBook": 10.984193,
+   "profitMargins": 0.0584,
+   "profit_cagr": 0.22354749375497462,
+   "returnOnAssets": 0.07748,
+   "returnOnEquity": 0.19396,
+   "revenueGrowth": 0.383,
+   "revenue_cagr": 0.20480792609291898,
+   "roce": 0.20524960678501222,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 62.056118
   }
  },
  "URBANCO": {

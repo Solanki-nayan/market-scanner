@@ -1,4 +1,15 @@
 {
+ "breadth": {
+  "adv": 243,
+  "dec": 243,
+  "highs": 20,
+  "lows": 2,
+  "n": 486,
+  "pct200": 48.148148148148145,
+  "pct50": 54.11522633744856
+ },
  "catchup_tried_for": "2026-12-03",
- "last_morning_date": "2026-12-04"
+ "last_morning_date": "2026-12-04",
+ "last_scan_at": "2026-12-04T14:25+05:30",
+ "last_scan_data_date": "2026-12-03"
 }
