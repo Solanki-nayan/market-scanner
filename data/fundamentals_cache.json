@@ -142,6 +142,25 @@
    "trailingPE": 32.40512
   }
  },
+ "BANKINDIA": {
+  "fetched": "2026-12-07",
+  "info": {
+   "earningsGrowth": 0.284,
+   "industry": "Banks - Regional",
+   "marketCap": 784652304384,
+   "operatingCashflow": -1500829712384,
+   "pegRatio": 0.2,
+   "priceToBook": 0.8341198,
+   "profitMargins": 0.35739,
+   "profit_cagr": 0.38995585977119385,
+   "returnOnAssets": 0.0105,
+   "returnOnEquity": 0.1407,
+   "revenueGrowth": 0.174,
+   "revenue_cagr": 0.0733642950449469,
+   "sector": "Financial Services",
+   "trailingPE": 6.2718344
+  }
+ },
  "BEML": {
   "fetched": "2026-11-30",
   "info": {
@@ -215,6 +234,29 @@
    "roce": 0.047540083915093505,
    "sector": "Healthcare",
    "trailingPE": 428.7815
+  }
+ },
+ "CPPLUS": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 11.377,
+   "earningsGrowth": 1.511,
+   "freeCashflow": -4061167616,
+   "industry": "Building Products & Equipment",
+   "interest_cover": 18.156331604052784,
+   "marketCap": 515112501248,
+   "operatingCashflow": -1019230016,
+   "pegRatio": 1.62,
+   "priceToBook": 13.551763,
+   "profitMargins": 0.10383,
+   "profit_cagr": 0.5032910607905121,
+   "returnOnAssets": 0.104540005,
+   "returnOnEquity": 0.22564,
+   "revenueGrowth": 0.899,
+   "revenue_cagr": 0.22673760548993238,
+   "roce": 0.25904296750810707,
+   "sector": "Industrials",
+   "trailingPE": 83.51234
   }
  },
  "CRAFTSMAN": {
@@ -516,6 +558,27 @@
    "trailingPE": 76.80056
   }
  },
+ "ITCHOTELS": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 0.711,
+   "earningsGrowth": 0.5,
+   "freeCashflow": 6420375040,
+   "industry": "Resorts & Casinos",
+   "interest_cover": 142.61160151324086,
+   "marketCap": 417390395392,
+   "operatingCashflow": 13627700224,
+   "pegRatio": 1.68,
+   "priceToBook": 3.5369406,
+   "profitMargins": 0.20834999,
+   "returnOnAssets": 0.05404,
+   "returnOnEquity": 0.08214,
+   "revenueGrowth": 0.256,
+   "roce": 0.09189175573536318,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 44.522224
+  }
+ },
  "JYOTICNC": {
   "fetched": "2026-11-30",
   "info": {
@@ -730,6 +793,27 @@
    "revenueGrowth": 0.8,
    "sector": "Industrials",
    "trailingPE": 267.26382
+  }
+ },
+ "PWL": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 21.246,
+   "earningsGrowth": 0.778,
+   "freeCashflow": -20229529600,
+   "industry": "Education & Training Services",
+   "interest_cover": 1.1156177156177156,
+   "marketCap": 400581230592,
+   "operatingCashflow": 7332599808,
+   "priceToBook": 8.721409,
+   "profitMargins": 0.02181,
+   "returnOnAssets": 0.0063899998,
+   "returnOnEquity": 0.02871,
+   "revenueGrowth": 0.182,
+   "revenue_cagr": 0.7360638620483442,
+   "roce": 0.01647356863069054,
+   "sector": "Consumer Defensive",
+   "trailingPE": 474.65515
   }
  },
  "RADICO": {
