@@ -1,15 +1,15 @@
 {
  "breadth": {
-  "adv": 186,
-  "dec": 303,
-  "highs": 25,
-  "lows": 7,
-  "n": 490,
-  "pct200": 47.3469387755102,
-  "pct50": 53.265306122448976
+  "adv": 266,
+  "dec": 218,
+  "highs": 32,
+  "lows": 4,
+  "n": 489,
+  "pct200": 49.284253578732105,
+  "pct50": 54.805725971370144
  },
- "catchup_tried_for": "2026-12-03",
- "last_morning_date": "2026-12-04",
- "last_scan_at": "2026-12-07T10:10+05:30",
- "last_scan_data_date": "2026-12-04"
+ "catchup_tried_for": "2026-12-07",
+ "last_morning_date": "2026-12-07",
+ "last_scan_at": "2026-12-07T18:39+05:30",
+ "last_scan_data_date": "2026-12-07"
 }

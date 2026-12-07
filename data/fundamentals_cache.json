@@ -64,6 +64,28 @@
    "trailingPE": 94.46137
   }
  },
+ "AIIL": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 18.222,
+   "earningsGrowth": -0.456,
+   "industry": "Capital Markets",
+   "interest_cover": 12.775025052889433,
+   "marketCap": 479048073216,
+   "operatingCashflow": 1456099968,
+   "pegRatio": 1.18,
+   "priceToBook": 2.5552518,
+   "profitMargins": 0.80374,
+   "profit_cagr": -0.23467615771993056,
+   "returnOnAssets": 0.08076,
+   "returnOnEquity": 0.09967,
+   "revenueGrowth": -0.011,
+   "revenue_cagr": 0.44395321353768713,
+   "roce": 0.15235394530754628,
+   "sector": "Financial Services",
+   "trailingPE": 27.277561
+  }
+ },
  "ANANDRATHI": {
   "fetched": "2026-11-30",
   "info": {
@@ -283,6 +305,52 @@
    "revenueGrowth": -0.233,
    "sector": "Real Estate",
    "trailingPE": 44.007614
+  }
+ },
+ "DRREDDY": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 18.565,
+   "earningsGrowth": -0.357,
+   "freeCashflow": -6592000000,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 15.664794007490636,
+   "marketCap": 1197985497088,
+   "operatingCashflow": 30909999104,
+   "pegRatio": 5.49,
+   "priceToBook": 3.0999224,
+   "profitMargins": 0.08485,
+   "profit_cagr": -0.016674294475082507,
+   "returnOnAssets": 0.03366,
+   "returnOnEquity": 0.07342,
+   "revenueGrowth": -0.015,
+   "revenue_cagr": 0.10962715603768824,
+   "roce": 0.14219971829617756,
+   "sector": "Healthcare",
+   "trailingPE": 42.78059
+  }
+ },
+ "EIHOTEL": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 5.276,
+   "earningsGrowth": 0.198,
+   "freeCashflow": -482956256,
+   "industry": "Lodging",
+   "interest_cover": 45.905381739006955,
+   "marketCap": 221034971136,
+   "operatingCashflow": 10392609792,
+   "pegRatio": 0.15,
+   "priceToBook": 4.0710196,
+   "profitMargins": 0.23154,
+   "profit_cagr": 0.25933336268785245,
+   "returnOnAssets": 0.09716,
+   "returnOnEquity": 0.14716,
+   "revenueGrowth": 0.161,
+   "revenue_cagr": 0.13344248314458484,
+   "roce": 0.16228770336100368,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 28.689125
   }
  },
  "EMCURE": {
@@ -545,6 +613,25 @@
    "trailingPE": 57.179653
   }
  },
+ "INDIGO": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 1738.69,
+   "freeCashflow": 92514746368,
+   "industry": "Airlines",
+   "interest_cover": 0.6671929109798329,
+   "marketCap": 2157605158912,
+   "operatingCashflow": 222974001152,
+   "priceToBook": 43.196545,
+   "profitMargins": -0.043709997,
+   "returnOnAssets": 0.03215,
+   "returnOnEquity": -0.6012,
+   "revenueGrowth": 0.259,
+   "revenue_cagr": 0.15551373629828658,
+   "roce": 0.040215448306629105,
+   "sector": "Industrials"
+  }
+ },
  "INOXINDIA": {
   "fetched": "2026-11-30",
   "info": {
@@ -707,6 +794,29 @@
    "trailingPE": 133.89226
   }
  },
+ "PERSISTENT": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 6.696,
+   "earningsGrowth": -0.263,
+   "freeCashflow": 18411606016,
+   "industry": "Information Technology Services",
+   "interest_cover": 34.17481632316117,
+   "marketCap": 1053558505472,
+   "operatingCashflow": 17369120768,
+   "pegRatio": 2.15,
+   "priceToBook": 11.755804,
+   "profitMargins": 0.107329994,
+   "profit_cagr": 0.26512789723849517,
+   "returnOnAssets": 0.13587,
+   "returnOnEquity": 0.22918,
+   "revenueGrowth": 0.303,
+   "revenue_cagr": 0.20876820665406126,
+   "roce": 0.2938723810641568,
+   "sector": "Technology",
+   "trailingPE": 55.99195
+  }
+ },
  "PETRONET": {
   "fetched": "2026-12-02",
   "info": {
@@ -780,6 +890,29 @@
    "revenueGrowth": -0.153,
    "sector": "Real Estate",
    "trailingPE": 87.34534
+  }
+ },
+ "PRIVISCL": {
+  "fetched": "2026-12-07",
+  "info": {
+   "debtToEquity": 61.888,
+   "earningsGrowth": 0.246,
+   "freeCashflow": 1148752384,
+   "industry": "Specialty Chemicals",
+   "interest_cover": 6.365262008333994,
+   "marketCap": 152129699840,
+   "operatingCashflow": 6754634752,
+   "pegRatio": 1.55,
+   "priceToBook": 9.657732,
+   "profitMargins": 0.13547,
+   "profit_cagr": 1.4521071989417376,
+   "returnOnAssets": 0.10614,
+   "returnOnEquity": 0.25929,
+   "revenueGrowth": 0.12,
+   "revenue_cagr": 0.1655148370009476,
+   "roce": 0.25114255055210577,
+   "sector": "Basic Materials",
+   "trailingPE": 40.788647
   }
  },
  "PTCIL": {
