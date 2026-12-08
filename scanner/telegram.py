@@ -20,17 +20,28 @@ def _post(cfg: Config, text: str, parse_html: bool = True, chat_id: str = None) 
     payload = {"chat_id": chat_id or cfg.telegram_chat_id, "text": text, "disable_web_page_preview": True}
     if parse_html:
         payload["parse_mode"] = "HTML"
-    for attempt in range(3):
-        r = requests.post(API.format(token=cfg.telegram_token, method="sendMessage"), json=payload, timeout=30)
+    last = "no attempt made"
+    for attempt in range(5):
+        try:
+            r = requests.post(API.format(token=cfg.telegram_token, method="sendMessage"), json=payload, timeout=30)
+        except requests.RequestException as exc:      # connection reset / timeout: transient, wait and retry
+            last = f"network error: {exc}"
+            time.sleep(min(2 ** attempt * 2, 20))
+            continue
         if r.status_code == 429:
+            last = "rate limited"
             time.sleep(int(r.json().get("parameters", {}).get("retry_after", 5)) + 1)
+            continue
+        if r.status_code >= 500:
+            last = f"Telegram server error {r.status_code}"
+            time.sleep(min(2 ** attempt * 2, 20))
             continue
         if r.status_code == 400 and parse_html:  # markup problem: resend as plain text
             return _post(cfg, strip_html(text), parse_html=False, chat_id=chat_id)
         if not r.ok:
             raise RuntimeError(f"Telegram error {r.status_code}: {r.text[:200]}")
         return
-    raise RuntimeError("Telegram rate limit: gave up after 3 attempts")
+    raise RuntimeError(f"Telegram delivery gave up after 5 attempts ({last})")
 
 
 def is_configured(cfg: Config) -> bool:
