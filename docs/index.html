@@ -1,91 +1,375 @@
-// Cloudflare Worker: tiny free relay so the dashboard (a web page) can read delayed Yahoo Finance quotes.
-// GET https://<your-worker>.workers.dev/?symbols=RELIANCE.NS,^NSEI,TCS.NS
-// -> {"asof": "...", "quotes": {"RELIANCE.NS": {"price":..,"prev":..,"high":..,"low":..,"t":epochSeconds,"state":".."}}, "errors": [...]}
-// GET ?history=RELIANCE.NS -> {"symbol":..., "candles": [[date,o,h,l,c,v], ...]} (6 months of daily candles, cached 15 min)
-// Only NSE symbols (ABC.NS) and index symbols (^ABC) are allowed, at most 40 per request; answers are cached 60 s.
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1419">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Market Scanner</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16202a;--mut:#667685;--line:#e1e6ea;--up:#0f9d58;--dn:#d93025;--acc:#1a73e8;--warn:#b26a00;--chip:#eaf0f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#18202a;--ink:#e8edf2;--mut:#8b9bab;--line:#27323e;--up:#35c27a;--dn:#ef5b50;--acc:#6ea8fe;--warn:#e0a030;--chip:#223040}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:70px}
+header{padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+h1{font-size:19px;margin:0}.sub{color:var(--mut);font-size:12px}
+.wrap{padding:0 16px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.03em}.v{font-weight:600;font-variant-numeric:tabular-nums}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.warn{color:var(--warn)}
+.sym{font-weight:700;font-size:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:12px 4px;font:600 13px system-ui;cursor:pointer}
+nav button.on{color:var(--acc);box-shadow:inset 0 2px 0 var(--acc)}
+button.sm{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 10px;font:600 12px system-ui;cursor:pointer}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.filters button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+canvas{width:100%;height:230px;display:block;margin-top:8px;border-radius:8px;background:var(--bg)}
+ul{margin:6px 0 0;padding-left:18px}li{margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mut);cursor:pointer;font-size:11px;text-transform:uppercase}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--acc)}
+.track{position:relative;height:8px;background:linear-gradient(90deg,var(--dn),var(--line) 50%,var(--up));border-radius:4px;margin:10px 0 4px}
+.track b{position:absolute;top:-4px;width:4px;height:16px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+.note{font-size:12px;color:var(--mut);margin:6px 0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px;color:#fff}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:4px}.dot.live{background:var(--up)}.dot.err{background:var(--dn)}
+</style>
+</head>
+<body>
+<header><div><h1>Market Scanner</h1><div class="sub" id="asof">loading…</div></div><div class="sub" id="live"></div></header>
+<div class="wrap" id="app"></div>
+<nav id="nav">
+  <button data-t="signals" class="on">Signals</button><button data-t="positions">Positions</button>
+  <button data-t="market">Market</button><button data-t="record">Record</button><button data-t="run">Run</button>
+</nav>
+<script src="config.js"></script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const num = (x, d = 2) => (x === null || x === undefined || isNaN(x)) ? "–" : Number(x).toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (x) => (x === null || x === undefined || isNaN(x)) ? "–" : (x >= 0 ? "+" : "") + num(x, 2) + "%";
+const cls = (x) => x > 0 ? "up" : x < 0 ? "dn" : "mut";
+const LEVEL = {STRONG_BULL: ["Strong bullish", "#0f9d58"], BULL: ["Bullish", "#34a853"], SIDEWAYS: ["Sideways", "#b26a00"],
+               BEAR: ["Bearish", "#d93025"], STRONG_BEAR: ["Strong bearish", "#a50e0e"]};
+const CFG = window.SCANNER_CONFIG || {};
+let D = null, Q = {}, QSTATE = "off", QTIME = null, tab = "signals", style = "ALL", openCharts = new Set(), secSort = "strength";
 
-const ALLOWED = /^(\^[A-Z0-9]{2,15}|[A-Z0-9&-]{1,20}\.NS)$/;
-const MAX_SYMBOLS = 40;
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Content-Type": "application/json; charset=utf-8",
-};
-
-export function parseChart(json) {
-  const r = json && json.chart && json.chart.result && json.chart.result[0];
-  const m = r && r.meta;
-  if (!m || typeof m.regularMarketPrice !== "number") return null;
-  const prev = typeof m.chartPreviousClose === "number" ? m.chartPreviousClose
-    : typeof m.previousClose === "number" ? m.previousClose : null;
-  return {
-    price: m.regularMarketPrice, prev,
-    high: typeof m.regularMarketDayHigh === "number" ? m.regularMarketDayHigh : null,
-    low: typeof m.regularMarketDayLow === "number" ? m.regularMarketDayLow : null,
-    t: m.regularMarketTime || null, state: m.marketState || null,
-  };
-}
-
-async function fetchOne(sym) {
-  const url = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=1d&range=5d";
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; scanner-dashboard)", Accept: "application/json" } });
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const q = parseChart(await res.json());
-  if (!q) throw new Error("no data");
-  return q;
-}
-
-export function parseHistory(json) {
-  const r = json && json.chart && json.chart.result && json.chart.result[0];
-  const q = r && r.indicators && r.indicators.quote && r.indicators.quote[0];
-  if (!r || !q || !r.timestamp) return null;
-  const out = [];
-  r.timestamp.forEach((t, i) => {
-    if ([q.open[i], q.high[i], q.low[i], q.close[i]].some((v) => typeof v !== "number")) return;
-    const d = new Date((t + 19800) * 1000).toISOString().slice(0, 10);       // IST trading date
-    out.push([d, +q.open[i].toFixed(2), +q.high[i].toFixed(2), +q.low[i].toFixed(2), +q.close[i].toFixed(2), q.volume[i] || 0]);
-  });
-  return out;
-}
-
-async function history(sym, ctx) {
-  if (!ALLOWED.test(sym)) return new Response(JSON.stringify({ error: "symbol not allowed" }), { status: 400, headers: CORS });
-  const cache = typeof caches !== "undefined" ? caches.default : null;
-  const key = new Request("https://history.local/" + sym);
-  if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
-  const url = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=1d&range=6mo";
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; scanner-dashboard)", Accept: "application/json" } });
-  const candles = res.ok ? parseHistory(await res.json()) : null;
-  if (!candles || !candles.length) return new Response(JSON.stringify({ error: "no data" }), { status: 502, headers: CORS });
-  const resp = new Response(JSON.stringify({ symbol: sym, candles }), { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=900" } });
-  if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, resp.clone()));
-  return resp;
-}
-
-export async function handle(request, ctx) {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  const url = new URL(request.url);
-  if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx);
-  const symbols = [...new Set((url.searchParams.get("symbols") || "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean))];
-  if (!symbols.length) return new Response(JSON.stringify({ error: "pass ?symbols=A.NS,B.NS" }), { status: 400, headers: CORS });
-  if (symbols.length > MAX_SYMBOLS) return new Response(JSON.stringify({ error: "too many symbols" }), { status: 400, headers: CORS });
-  const bad = symbols.filter((s) => !ALLOWED.test(s));
-  if (bad.length) return new Response(JSON.stringify({ error: "symbol not allowed", symbols: bad }), { status: 400, headers: CORS });
-
-  const cache = typeof caches !== "undefined" ? caches.default : null;
-  const key = new Request(url.origin + "/?symbols=" + symbols.slice().sort().join(","));
-  if (cache) {
-    const hit = await cache.match(key);
-    if (hit) return new Response(hit.body, { status: 200, headers: CORS });
+// ------------------------------------------------------------------ data
+const INDICES = {"^NSEI": "Nifty 50", "^INDIAVIX": "India VIX", "^NSEBANK": "Bank Nifty", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto",
+                 "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
+const NUMCOLS = ["entry", "stop", "target", "chase_limit", "max_hold", "score", "fill_price", "exit_price", "r_net", "alpha_pct"];
+function parseCSV(t) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
   }
-  const quotes = {}, errors = [];
-  await Promise.all(symbols.map(async (s) => {
-    try { quotes[s] = await fetchOne(s); } catch (e) { errors.push(s + ": " + e.message); }
-  }));
-  const body = JSON.stringify({ asof: new Date().toISOString(), quotes, errors });
-  const resp = new Response(body, { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=60" } });
-  if (cache && Object.keys(quotes).length && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, resp.clone()));
-  return resp;
+  if (f.length || row.length) { row.push(f); rows.push(row); }
+  const head = rows.shift() || [];
+  return rows.filter((r) => r.length > 1).map((r) => Object.fromEntries(head.map((h, i) => [h, NUMCOLS.includes(h) ? (r[i] === "" || r[i] == null ? null : Number(r[i])) : (r[i] ?? "")])));
+}
+function summarize(list) {
+  const n = list.length;
+  if (!n) return {closed: 0, win_rate: null, avg_r: null};
+  const r = list.map((x) => x.r_net || 0);
+  return {closed: n, win_rate: r.filter((v) => v > 0).length / n * 100, avg_r: r.reduce((a, b) => a + b, 0) / n};
+}
+async function loadFromLog() {
+  const base = "https://raw.githubusercontent.com/" + (CFG.repo || "") + "/" + (CFG.branch || "main") + "/data/";
+  const get = async (f) => { const r = await fetch(base + f + "?ts=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw new Error(f + " " + r.status); return r; };
+  const rows = parseCSV(await (await get("signals_log.csv")).text());
+  let state = {};
+  try { state = await (await get("state.json")).json(); } catch (e) {}
+  const closed = rows.filter((r) => String(r.status).startsWith("CLOSED")).sort((a, b) => String(a.exit_date).localeCompare(String(b.exit_date)));
+  const alpha = closed.map((r) => r.alpha_pct).filter((v) => v != null);
+  const latest = rows.map((r) => r.issue_date).sort().pop();
+  const syms = [...new Set(rows.filter((r) => ["PENDING", "OPEN"].includes(r.status) || r.issue_date === latest).map((r) => r.symbol))];
+  return {fallback: true, data_date: state.last_scan_data_date || latest || "?", generated_at: state.last_scan_at || "",
+    regime: {breadth: state.breadth || null}, sector_summary: {}, sectors: [], candles: {},
+    signals: rows.filter((r) => r.issue_date === latest && ["PENDING", "OPEN"].includes(r.status) || r.issue_date === latest).map((r) => ({...r, reasons: [], feat: {}, flags: [], also: String(r.also || "").split(",").filter(Boolean)})),
+    positions: rows.filter((r) => ["PENDING", "OPEN"].includes(r.status)), closed,
+    stats: {total: summarize(closed), alpha: {avg: alpha.length ? alpha.reduce((a, b) => a + b, 0) / alpha.length : null},
+            by_style: Object.fromEntries(["SWING", "SHORT", "MID", "LONG"].map((st) => [st, summarize(closed.filter((r) => r.style === st))])),
+            open: rows.filter((r) => r.status === "OPEN").length, pending: rows.filter((r) => r.status === "PENDING").length, invalid: rows.filter((r) => r.status === "INVALID").length},
+    quote_symbols: Object.fromEntries(syms.map((x) => [x, x + ".NS"])), indices: INDICES};
+}
+async function loadData() {
+  try {
+    const r = await fetch("data.json?ts=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    D = await r.json();
+  } catch (e) {
+    try { D = await loadFromLog(); }
+    catch (e2) {
+      $("#app").innerHTML = '<div class="card">No scan data found yet (neither docs/data.json nor data/signals_log.csv). Run the scanner once from the <b>Run</b> tab or from GitHub Actions.</div>';
+      $("#asof").textContent = "no data";
+      return false;
+    }
+  }
+  $("#asof").textContent = (D.fallback ? "From scan log: " : "Scan: ") + D.data_date + " close" + (D.generated_at ? " · updated " + String(D.generated_at).replace("T", " ") : "");
+  return true;
+}
+function liveSymbols() {
+  const s = new Set(Object.keys(D.indices || {}));
+  Object.values(D.quote_symbols || {}).forEach((t) => s.add(t));
+  return [...s];
+}
+function marketOpen() {            // NSE session 09:15-15:30 IST, Mon-Fri
+  const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000);
+  const m = ist.getHours() * 60 + ist.getMinutes(), d = ist.getDay();
+  return d >= 1 && d <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 40;
+}
+async function loadQuotes() {
+  if (!D) return;
+  if (!CFG.workerUrl) { QSTATE = "off"; paintLive(); return; }
+  const syms = liveSymbols();
+  try {
+    const out = {};
+    for (let i = 0; i < syms.length; i += 40) {
+      const r = await fetch(CFG.workerUrl.replace(/\/$/, "") + "/?symbols=" + encodeURIComponent(syms.slice(i, i + 40).join(",")));
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      Object.assign(out, (await r.json()).quotes || {});
+    }
+    if (!Object.keys(out).length) throw new Error("empty");
+    Q = out; QSTATE = "live"; QTIME = new Date();
+  } catch (e) { QSTATE = "err"; }
+  paintLive();
+  render();
+}
+function paintLive() {
+  const t = QTIME ? QTIME.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}) : "";
+  const txt = {off: "live prices off", live: "live (≈15 min delayed) " + t, err: "live feed down, showing scan data"}[QSTATE];
+  $("#live").innerHTML = '<span class="dot ' + (QSTATE === "live" ? "live" : QSTATE === "err" ? "err" : "") + '"></span>' + esc(txt);
+}
+const quote = (sym) => Q[(D.quote_symbols || {})[sym]] || null;
+
+// ------------------------------------------------------------------ chart
+function drawCandles(cv, candles, lines, live) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const up = css.getPropertyValue("--up"), dn = css.getPropertyValue("--dn"), mut = css.getPropertyValue("--mut"), ink = css.getPropertyValue("--ink");
+  const c = candles.slice(-90);
+  if (!c.length) { g.fillStyle = mut; g.fillText(CFG.workerUrl ? "loading candles…" : "no candles stored yet", 10, 20); return; }
+  const vals = c.flatMap((x) => [x[2], x[3]]).concat(lines.map((l) => l.y)).concat(live ? [live] : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const left = 4, right = 84, top = 6, bot = 6, cw = (W - left - right) / c.length;
+  const y = (p) => top + (hi - p) / (hi - lo) * (H - top - bot);
+  c.forEach((k, i) => {
+    const x = left + i * cw + cw / 2, col = k[4] >= k[1] ? up : dn;
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y(k[2])); g.lineTo(x, y(k[3])); g.stroke();
+    const bh = Math.max(1, Math.abs(y(k[1]) - y(k[4])));
+    g.fillRect(x - Math.max(1, cw * 0.32), Math.min(y(k[1]), y(k[4])), Math.max(2, cw * 0.64), bh);
+  });
+  g.font = "11px system-ui"; g.textBaseline = "middle";
+  const draw = (p, color, label, dash) => {
+    g.strokeStyle = color; g.fillStyle = color; g.setLineDash(dash ? [5, 4] : []); g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(left, y(p)); g.lineTo(W - right, y(p)); g.stroke(); g.setLineDash([]);
+    g.fillText(label + " " + num(p, 1), W - right + 3, Math.max(8, Math.min(H - 8, y(p))));
+  };
+  lines.forEach((l) => draw(l.y, l.color, l.label, true));
+  if (live) draw(live, ink, "now", false);
+}
+function mountCharts() {
+  document.querySelectorAll("canvas[data-sym]").forEach((cv) => {
+    const sym = cv.dataset.sym, lv = quote(sym);
+    const lines = JSON.parse(cv.dataset.lines || "[]");
+    drawCandles(cv, (D.candles || {})[sym] || [], lines, lv ? lv.price : null);
+  });
 }
 
-export default { fetch: (request, env, ctx) => handle(request, ctx) };
+// ------------------------------------------------------------------ views
+function levelLines(o) {
+  return JSON.stringify([{y: o.entry, color: "#1a73e8", label: "entry"}, {y: o.stop, color: "#d93025", label: "stop"},
+                         {y: o.target, color: "#0f9d58", label: "target"}]);
+}
+function liveRow(sym, o) {
+  const q = quote(sym);
+  if (!q) return '<div class="note">No live price yet' + (CFG.workerUrl ? "" : " (set workerUrl in config.js)") + "</div>";
+  const chg = q.prev ? (q.price / q.prev - 1) * 100 : null;
+  const toStop = (q.price / o.stop - 1) * 100, toTgt = (o.target / q.price - 1) * 100, vsEntry = (q.price / o.entry - 1) * 100;
+  const warn = q.price > o.chase_limit ? '<span class="warn">⚠ Price is above the skip level: do not chase</span>' : "";
+  return '<div class="grid" style="margin-top:8px"><div><div class="k">Live</div><div class="v">₹' + num(q.price) + ' <span class="' + cls(chg) + '">' + pct(chg) + "</span></div></div>" +
+    '<div><div class="k">vs entry</div><div class="v ' + cls(vsEntry) + '">' + pct(vsEntry) + "</div></div>" +
+    '<div><div class="k">to stop</div><div class="v dn">' + num(toStop, 1) + "%</div></div>" +
+    '<div><div class="k">to target</div><div class="v up">+' + num(toTgt, 1) + "%</div></div></div>" + (warn ? '<div class="note">' + warn + "</div>" : "");
+}
+const banner = () => D.fallback ? '<div class="card note">Showing the saved scan log. Reasons, candles, sectors and the market condition appear after the next scan with the updated scanner' + (CFG.workerUrl ? "" : "; chart history also needs workerUrl in config.js") + ".</div>" : "";
+async function ensureHistory(sym) {
+  if (((D.candles || {})[sym] || []).length || !CFG.workerUrl) return;
+  try {
+    const r = await fetch(CFG.workerUrl.replace(/\/$/, "") + "/?history=" + encodeURIComponent(sym + ".NS"));
+    if (r.ok) { D.candles[sym] = (await r.json()).candles || []; render(); }
+  } catch (e) {}
+}
+function signalsView() {
+  const sigs = (D.signals || []).filter((s) => style === "ALL" || s.style === style);
+  const styles = ["ALL", ...new Set((D.signals || []).map((s) => s.style))];
+  let h = banner() + '<div class="filters">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s) + "</button>").join("") + "</div>";
+  if (!sigs.length) h += '<div class="card">No signals for this scan. That is normal: the filters are strict and the market state can switch setups off.</div>';
+  sigs.forEach((s) => {
+    const f = s.feat || {}, id = "s-" + s.symbol + s.style, open = openCharts.has(id);
+    const risk = s.entry - s.stop, rr = risk > 0 ? (s.target - s.entry) / risk : null;
+    h += '<div class="card"><div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge">' + esc(s.style) + '</span></div><div class="k">score ' + num(s.score, 0) + "</div></div>" +
+      '<div class="mut">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
+      '<div class="grid" style="margin-top:8px"><div><div class="k">Entry</div><div class="v">₹' + num(s.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">₹' + num(s.stop) + '</div></div><div><div class="k">Target</div><div class="v up">₹' + num(s.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
+      '<div class="note">Skip if it opens above ₹' + num(s.chase_limit) + " · hold up to ~" + esc(s.max_hold) + " sessions</div>" +
+      liveRow(s.symbol, s) +
+      '<ul class="mut">' + (s.reasons || []).map((r) => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
+      (f.adx != null || f.sector_rank != null || f.room_r != null ? '<div class="note">Context (inferred from price): ' + [f.adx != null ? "ADX " + num(f.adx, 0) : "", f.sector_rank != null ? "sector strength " + num(f.sector_rank, 0) + "/100" : "", f.room_r != null ? num(f.room_r, 1) + "R to next resistance" : ""].filter(Boolean).join(" · ") + "</div>" : "") +
+      (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
+      ((s.flags || []).length ? '<div class="note warn">⚠ ' + (s.flags || []).map(esc).join("; ") + "</div>" : "") +
+      ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "") +
+      '<button class="sm" data-chart="' + esc(id) + '" data-sym="' + esc(s.symbol) + '">' + (open ? "Hide chart" : "Show chart") + "</button>" +
+      (open ? '<canvas data-sym="' + esc(s.symbol) + "\" data-lines='" + esc(levelLines(s)) + "'></canvas>" : "") + "</div>";
+  });
+  h += '<div class="note">A rules-based screen, not advice. The backtest showed no proven edge yet: treat these as a shortlist, and paper trade first.</div>';
+  return h;
+}
+function positionsView() {
+  const P = D.positions || [];
+  if (!P.length) return banner() + '<div class="card">No open or pending signals.</div>';
+  let h = banner();
+  P.forEach((p) => {
+    const q = quote(p.symbol), isOpen = p.status === "OPEN";
+    const base = isOpen && p.fill_price ? p.fill_price : p.entry, risk = base - p.stop;
+    let body = '<div class="note">' + (isOpen ? "Filled at ₹" + num(p.fill_price) + " on " + esc(p.fill_date) : "Pending: fills at the next open (issued " + esc(p.issue_date) + ")") + "</div>";
+    if (q && risk > 0) {
+      const r = (q.price - base) / risk, pos = Math.max(0, Math.min(100, (q.price - p.stop) / (p.target - p.stop) * 100));
+      body += '<div class="row"><div class="v">₹' + num(q.price) + '</div><div class="v ' + cls(r) + '">' + (r >= 0 ? "+" : "") + num(r, 2) + "R · " + pct((q.price / base - 1) * 100) + "</div></div>" +
+        '<div class="track"><b style="left:' + pos + '%"></b></div><div class="row note"><span class="dn">stop ₹' + num(p.stop) + '</span><span class="up">target ₹' + num(p.target) + "</span></div>";
+    } else body += '<div class="note">Stop ₹' + num(p.stop) + " · target ₹" + num(p.target) + (q ? "" : " · no live price") + "</div>";
+    h += '<div class="card"><div class="row"><div><span class="sym">' + esc(p.symbol) + '</span> <span class="badge">' + esc(p.style) + '</span> <span class="badge">' + esc(p.status) + "</span></div></div>" + '<div class="mut">' + esc(p.name) + " · " + esc(p.setup) + "</div>" + body + "</div>";
+  });
+  return h;
+}
+function marketView() {
+  const R = D.regime || {}, lv = LEVEL[R.level] || ["Unknown", "#667685"], b = R.breadth || null;
+  let h = banner() + '<div class="card"><div class="row">' + (R.level ? '<span class="pill" style="background:' + lv[1] + '">' + lv[0] + '</span><span class="k">filter: ' + esc(R.state || "?") + "</span>" : '<span class="k">Market condition appears after the next scan</span>') + "</div>" +
+    '<div class="grid" style="margin-top:8px">' +
+    (R.close != null ? '<div><div class="k">Nifty (scan)</div><div class="v">' + num(R.close, 0) + '</div></div><div><div class="k">50-EMA</div><div class="v">' + num(R.ema50, 0) + '</div></div><div><div class="k">200-EMA</div><div class="v">' + num(R.ema200, 0) + "</div></div>" : "") +
+    (R.vix != null ? '<div><div class="k">India VIX</div><div class="v">' + num(R.vix, 1) + "</div></div>" : "") + "</div>" +
+    (b ? '<div class="note">' + num(b.pct50, 0) + "% of stocks above 50-EMA · " + num(b.pct200, 0) + "% above 200-EMA · new highs/lows " + b.highs + "/" + b.lows + (b.adv != null ? " · advancers/decliners " + b.adv + "/" + b.dec : "") + "</div>" : "") +
+    (R.sector_breadth != null ? '<div class="note">Sector breadth: ' + num(R.sector_breadth, 0) + "% of sectors up over 3 months</div>" : "") + "</div>";
+  const idx = Object.entries(D.indices || {}).map(([sym, name]) => {
+    const q = Q[sym]; if (!q) return "";
+    const chg = q.prev ? (q.price / q.prev - 1) * 100 : null;
+    return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -chg : chg) + '">' + pct(chg) + "</span></div></div>";
+  }).join("");
+  h += '<div class="card"><div class="k">Live indices (≈15 min delayed)</div>' + (idx ? '<div class="grid" style="margin-top:8px">' + idx + "</div>" : '<div class="note">' + (CFG.workerUrl ? "No live index data right now." : "Turn on live prices: set workerUrl in config.js.") + "</div>") + "</div>";
+  const S = (D.sectors || []).slice().sort((a, c) => secSort === "ret" ? (c.ret63_pct ?? -1e9) - (a.ret63_pct ?? -1e9) : c.strength - a.strength);
+  h += '<div class="card"><div class="k">Sector strength (1w/1m/3m/6m blend, 0-100)</div>' +
+    (S.length ? '<table><tr><th data-sort="strength">Sector ▾</th><th data-sort="strength">Strength</th><th data-sort="ret">3m median</th></tr>' +
+      S.map((x) => "<tr><td>" + esc(x.sector) + '</td><td style="width:36%"><div class="bar"><i style="width:' + x.strength + '%"></i></div></td><td class="' + cls(x.ret63_pct) + '">' + pct(x.ret63_pct) + "</td></tr>").join("") + "</table>" : '<div class="note">Sector ranking needs the Nifty 500 list with industries (it is built in the scan).</div>') + "</div>";
+  return h;
+}
+function recordView() {
+  const st = D.stats || {}, t = st.total || {}, al = st.alpha || {}, C = D.closed || [];
+  let h = banner() + '<div class="card"><div class="grid"><div><div class="k">Closed</div><div class="v">' + (t.closed ?? 0) + '</div></div><div><div class="k">Win rate</div><div class="v">' + (t.win_rate != null ? num(t.win_rate, 0) + "%" : "–") + '</div></div><div><div class="k">Avg R (net)</div><div class="v ' + cls(t.avg_r) + '">' + (t.avg_r != null ? num(t.avg_r, 2) : "–") + '</div></div><div><div class="k">Alpha vs Nifty</div><div class="v ' + cls(al.avg) + '">' + (al.avg != null ? pct(al.avg) : "–") + "</div></div></div>" +
+    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not taken " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals.</div></div>";
+  const by = st.by_style || {};
+  h += '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th></tr>' +
+    Object.entries(by).map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
+  h += '<div class="card"><div class="k">Cumulative R (closed trades)</div>' + (C.length ? '<canvas id="eq"></canvas>' : '<div class="note">No closed trades yet.</div>') + "</div>";
+  if (C.length) h += '<div class="card"><div class="k">Closed trades (latest first)</div><table><tr><th>Stock</th><th>Style</th><th>Exit</th><th>R</th></tr>' +
+    C.slice().reverse().slice(0, 60).map((c) => "<tr><td>" + esc(c.symbol) + "</td><td>" + esc(c.style) + "</td><td>" + esc(c.exit_reason) + " " + esc(c.exit_date) + '</td><td class="' + cls(c.r_net) + '">' + num(c.r_net, 2) + "</td></tr>").join("") + "</table></div>";
+  return h;
+}
+function drawEquity() {
+  const cv = $("#eq"); if (!cv || !(D.closed || []).length) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  let s = 0; const pts = [0].concat(D.closed.map((c) => (s += c.r_net || 0)));
+  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 0.5), x = (i) => 8 + i / Math.max(1, pts.length - 1) * (W - 16), y = (v) => 10 + (hi - v) / (hi - lo || 1) * (H - 20);
+  g.strokeStyle = css.getPropertyValue("--line"); g.beginPath(); g.moveTo(8, y(0)); g.lineTo(W - 8, y(0)); g.stroke();
+  g.strokeStyle = css.getPropertyValue("--acc"); g.lineWidth = 2; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.stroke();
+  g.fillStyle = css.getPropertyValue("--ink"); g.font = "11px system-ui"; g.fillText((s >= 0 ? "+" : "") + s.toFixed(1) + "R", W - 50, 14);
+}
+
+// ------------------------------------------------------------------ run a scan from the page
+let RUN = {text: "", cls: "mut", busy: false};
+const tok = () => { try { return localStorage.getItem("gh_token") || ""; } catch (e) { return ""; } };
+function runView() {
+  const has = !!tok(), open = marketOpen();
+  return '<div class="card"><div class="k">Start a scan from this page</div>' +
+    '<div class="note">This asks GitHub to run the scanner now (about 1-3 minutes). The result goes to Telegram as usual and this page refreshes when it finishes.</div>' +
+    (open ? '<div class="note warn">⚠ The market is open. A scan uses the last COMPLETED session and Yahoo data is incomplete mid-session, so it will likely say "not ready". Evening scans run automatically after 18:07 IST.</div>' : "") +
+    (has ? '<div class="row" style="margin-top:8px"><button class="sm" data-run="scan"' + (RUN.busy ? " disabled" : "") + '>Run evening scan</button><button class="sm" data-run="morning"' + (RUN.busy ? " disabled" : "") + '>Run morning brief</button></div>' +
+           '<div class="note ' + RUN.cls + '" id="runstat">' + esc(RUN.text) + '</div><button class="sm" data-cleartoken="1">Remove saved token</button>'
+         : '<div class="note">One-time setup: create a GitHub <b>fine-grained personal access token</b> limited to this repository with <b>Actions: Read and write</b> permission and a short expiry, then paste it below. It is stored only in this browser on this phone (never in the repository or on the page).</div>' +
+           '<input id="tok" type="password" placeholder="github_pat_..." style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:6px 0"><button class="sm" data-savetoken="1">Save token</button>') +
+    "</div>";
+}
+function setRun(text, c, busy) { RUN = {text, cls: c || "mut", busy: !!busy}; if (tab === "run") render(); }
+async function gh(path, opts) {
+  return fetch("https://api.github.com/repos/" + CFG.repo + path, Object.assign({headers: {Authorization: "Bearer " + tok(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}}, opts || {}));
+}
+async function runWorkflow(mode) {
+  if (RUN.busy) return;
+  setRun("Starting…", "mut", true);
+  try {
+    const since = Date.now() - 5000;
+    const r = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/dispatches", {method: "POST", body: JSON.stringify({ref: CFG.branch || "main", inputs: {mode, quiet: "false"}})});
+    if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("GitHub refused the token (" + r.status + "). Check it covers this repository with Actions: Read and write, and has not expired.");
+    if (r.status !== 204) throw new Error("GitHub answered " + r.status);
+    setRun("Started. Waiting for GitHub to pick it up…", "mut", true);
+    let runId = null;
+    for (let i = 0; i < 80; i++) {                       // poll up to ~6 minutes
+      await new Promise((ok) => setTimeout(ok, 5000));
+      const lr = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/runs?event=workflow_dispatch&per_page=5");
+      if (!lr.ok) continue;
+      const run = ((await lr.json()).workflow_runs || []).find((x) => new Date(x.created_at).getTime() >= since);
+      if (!run) continue;
+      runId = run.id;
+      if (run.status === "completed") {
+        if (run.conclusion !== "success") { setRun("The run finished with: " + run.conclusion + ". Open the run on GitHub Actions for details (a 'not ready' result also shows here).", "dn", false); return; }
+        setRun("Done. Refreshing data (the page publishes about a minute after the scan)…", "up", true);
+        const before = D && D.generated_at;
+        for (let k = 0; k < 12; k++) { await loadData(); if (!D.fallback && D.generated_at !== before) break; await new Promise((ok) => setTimeout(ok, 15000)); }
+        setRun("Updated.", "up", false); render(); loadQuotes(); return;
+      }
+      setRun("GitHub is running it (" + run.status + ")…", "mut", true);
+    }
+    setRun("Still running after 6 minutes. Check GitHub Actions.", "warn", false);
+  } catch (e) { setRun(String(e.message || e), "dn", false); }
+}
+
+// ------------------------------------------------------------------ shell
+function render() {
+  if (!D) return;
+  const y = window.scrollY;
+  $("#app").innerHTML = {signals: signalsView, positions: positionsView, market: marketView, record: recordView, run: runView}[tab]();
+  mountCharts(); drawEquity();
+  window.scrollTo(0, y);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button,th"); if (!t) return;
+  if (t.dataset.t) { tab = t.dataset.t; document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); }
+  else if (t.dataset.style) { style = t.dataset.style; render(); }
+  else if (t.dataset.chart) { const id = t.dataset.chart; openCharts.has(id) ? openCharts.delete(id) : openCharts.add(id); render(); ensureHistory(t.dataset.sym); }
+  else if (t.dataset.run) { runWorkflow(t.dataset.run); }
+  else if (t.dataset.savetoken) { try { localStorage.setItem("gh_token", $("#tok").value.trim()); } catch (e) {} render(); }
+  else if (t.dataset.cleartoken) { try { localStorage.removeItem("gh_token"); } catch (e) {} render(); }
+  else if (t.dataset.sort) { secSort = t.dataset.sort; render(); }
+});
+window.addEventListener("resize", () => { mountCharts(); drawEquity(); });
+(async function init() {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (await loadData()) { render(); paintLive(); await loadQuotes(); }
+  setInterval(() => { if (!document.hidden && marketOpen()) loadQuotes(); }, 60000);
+  setInterval(() => { if (!document.hidden) loadData().then(render); }, 10 * 60000);
+})();
+</script>
+</body>
+</html>
