@@ -75,6 +75,7 @@ def build(cfg, data_date: str, generated_at: str, regime: dict, signals: list, t
     out = {
         "schema": 1, "generated_at": generated_at, "data_date": data_date,
         "capital": cfg.capital, "risk_pct": cfg.risk_pct_per_trade,
+        "max_open_positions": getattr(cfg, "max_open_positions", None),
         "regime": r, "sector_summary": regime.get("sectors") or {}, "sectors": sectors,
         "signals": [_signal(s) for s in signals],
         "positions": _rows(open_df, OPEN_COLS), "closed": _rows(closed, CLOSED_COLS),

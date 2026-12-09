@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,7 +19,8 @@ def _env_float(name: str, default: float) -> float:
     if not raw:
         return default
     try:
-        return float(raw)
+        value = float(raw)
+        return value if math.isfinite(value) else default
     except ValueError:
         return default
 
@@ -37,7 +39,9 @@ class Config:
     min_turnover_cr: float = 5.0            # 20-day average traded value, in INR crore
     min_bars: int = 230                     # need ~1 year of candles (200-DMA etc.)
     max_atr_pct: float = 6.0                # skip stocks whose daily range is wilder than this
-    min_data_coverage: float = 0.60         # abort if less than 60% of the universe downloads
+    # A scan should not silently treat a heavily incomplete universe as representative.
+    # Override with MIN_DATA_COVERAGE (0.0-1.0) for environments with known Yahoo limits.
+    min_data_coverage: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_DATA_COVERAGE", 0.80))))
 
     # ---- signal rules ----
     min_rr: float = 1.8
@@ -47,6 +51,9 @@ class Config:
     # Fewer, better, more spread-out ideas: caps per style, for all tactical styles together, and per sector.
     max_signals: dict = field(default_factory=lambda: {"SWING": 3, "SHORT": 3, "MID": 2, "LONG": 3})
     max_tactical_total: int = 8             # SWING + SHORT + MID together
+    max_open_positions: int = 10            # open + pending ideas in total; new ideas only fill the remaining slots
+    breakeven_r: float | None = None        # exit rule to TEST in the backtest (variants): stop moves to entry after +this many R
+    earnings_warn_days: int = 7             # warn when results are due within this many days
     max_per_sector: int = 2                 # per sector within tactical ideas, and again within LONG ideas
     max_hold: dict = field(default_factory=lambda: {"SWING": 15, "SHORT": 40, "MID": 120, "LONG": 500})
     cooldown_days: dict = field(default_factory=lambda: {"SWING": 7, "SHORT": 14, "MID": 30, "LONG": 60})
@@ -79,7 +86,8 @@ class Config:
     breadth_min_pct50: float = 35.0         # BULL is downgraded to NEUTRAL if fewer % of stocks are above their 50-EMA
 
     # ---- data readiness gate (a scan only runs on complete data) ----
-    min_fresh_share: float = 0.95           # share of downloaded stocks that must have the expected session's candle
+    # Among successfully downloaded symbols, this share must have the same latest session.
+    min_fresh_share: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_FRESH_SHARE", 0.95))))
 
     # ---- news (free: Google News RSS + keyword scoring; warning only, never changes the score) ----
     use_news: bool = True

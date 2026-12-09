@@ -3,48 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1419">
+<meta name="theme-color" content="#0b0f17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Market Scanner</title>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#16202a;--mut:#667685;--line:#e1e6ea;--up:#0f9d58;--dn:#d93025;--acc:#1a73e8;--warn:#b26a00;--chip:#eaf0f6}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#18202a;--ink:#e8edf2;--mut:#8b9bab;--line:#27323e;--up:#35c27a;--dn:#ef5b50;--acc:#6ea8fe;--warn:#e0a030;--chip:#223040}}
-*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:70px}
-header{padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
-h1{font-size:19px;margin:0}.sub{color:var(--mut);font-size:12px}
-.wrap{padding:0 16px;max-width:760px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+:root{--bg:#f2f4f9;--bg2:#e8ecf4;--card:#ffffff;--ink:#101828;--mut:#667085;--line:#e4e8f0;--up:#0e9f6e;--dn:#e5484d;--acc:#4f6bff;--acc2:#8b5cf6;--warn:#c27803;--chip:#eef1f8;--glass:rgba(255,255,255,.78);--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06)}
+:root[data-theme=dark]{--bg:#0b0f17;--bg2:#121826;--card:#141a26;--ink:#e9eef7;--mut:#8a97ad;--line:#232c3d;--up:#2dd48f;--dn:#ff6b70;--acc:#7b93ff;--acc2:#a78bfa;--warn:#f0b13a;--chip:#1c2434;--glass:rgba(11,15,23,.78);--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0f17;--bg2:#121826;--card:#141a26;--ink:#e9eef7;--mut:#8a97ad;--line:#232c3d;--up:#2dd48f;--dn:#ff6b70;--acc:#7b93ff;--acc2:#a78bfa;--warn:#f0b13a;--chip:#1c2434;--glass:rgba(11,15,23,.78);--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom));overscroll-behavior-y:contain}
+button{font:inherit;color:inherit}
+.mut{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}.warn{color:var(--warn)}.num{font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 8px}
+.hrow{display:flex;align-items:center;gap:10px;max-width:820px;margin:0 auto}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+h1{font-size:17px;margin:0;line-height:1.1}.sub{font-size:11.5px;color:var(--mut)}
+.grow{flex:1;min-width:0}.grow .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ticker{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:820px;margin:8px auto 0;padding-bottom:2px}.ticker::-webkit-scrollbar{display:none}
+.tk{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px;min-width:104px}
+.tk b{display:block;font-size:11px;color:var(--mut);font-weight:600}.tk span{font-size:13px;font-weight:700}
+.wrap{padding:6px 14px 0;max-width:820px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:var(--shadow);animation:in .28s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
-.k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.03em}.v{font-weight:600;font-variant-numeric:tabular-nums}
-.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
-.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.warn{color:var(--warn)}
-.sym{font-weight:700;font-size:16px}
-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;color:var(--mut);padding:12px 4px;font:600 13px system-ui;cursor:pointer}
-nav button.on{color:var(--acc);box-shadow:inset 0 2px 0 var(--acc)}
-button.sm{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 10px;font:600 12px system-ui;cursor:pointer}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.filters button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-canvas{width:100%;height:230px;display:block;margin-top:8px;border-radius:8px;background:var(--bg)}
-ul{margin:6px 0 0;padding-left:18px}li{margin:2px 0}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mut);cursor:pointer;font-size:11px;text-transform:uppercase}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--acc)}
-.track{position:relative;height:8px;background:linear-gradient(90deg,var(--dn),var(--line) 50%,var(--up));border-radius:4px;margin:10px 0 4px}
-.track b{position:absolute;top:-4px;width:4px;height:16px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
-.note{font-size:12px;color:var(--mut);margin:6px 0}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px;color:#fff}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:4px}.dot.live{background:var(--up)}.dot.err{background:var(--dn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin-top:10px}
+.k{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}.v{font-weight:700;font-variant-numeric:tabular-nums}
+.sym{font-weight:800;font-size:17px;letter-spacing:-.01em}
+.badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.badge.SWING{background:#4f6bff22;color:var(--acc)}.badge.SHORT{background:#e5484d22;color:var(--dn)}.badge.MID{background:#8b5cf622;color:var(--acc2)}.badge.LONG{background:#0e9f6e22;color:var(--up)}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:12px;color:#fff}
+.note{font-size:12.5px;color:var(--mut);margin:7px 0 0}
+.sm{border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer}
+.sm.on,.sm.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+.sm:disabled{opacity:.5}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px 0}.chips::-webkit-scrollbar{display:none}.chips .sm{flex:0 0 auto}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:5px}.dot.live{background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 2s infinite}.dot.err{background:var(--dn)}
+@keyframes pulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.flash-up{animation:fu .9s}.flash-dn{animation:fd .9s}
+@keyframes fu{from{background:#0e9f6e55}to{background:transparent}}@keyframes fd{from{background:#e5484d55}to{background:transparent}}
+.spark{width:84px;height:30px;display:block}
+.sigcard{cursor:pointer;transition:transform .12s}.sigcard:active{transform:scale(.985)}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;text-align:left}.lv .v{font-size:13.5px}
+.lv>div{background:var(--bg2);border-radius:10px;padding:7px 9px}
+.track{position:relative;height:8px;background:linear-gradient(90deg,var(--dn),var(--line) 50%,var(--up));border-radius:4px;margin:12px 0 4px}
+.track b{position:absolute;top:-4px;width:6px;height:16px;background:var(--ink);border-radius:3px;transform:translateX(-3px);transition:left .5s}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:3px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.tile{border-radius:12px;padding:10px;color:#fff;min-height:64px;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:12px;line-height:1.2}.tile span{font-size:12px;opacity:.92;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+ul{margin:8px 0 0;padding-left:18px}li{margin:3px 0}
+canvas{width:100%;display:block;border-radius:12px;background:var(--bg2);touch-action:pan-y}
+input.q{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;outline:none}
+input.q:focus{border-color:var(--acc)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex;width:100%;max-width:820px}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 2px 8px;font-size:10.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}nav button.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+#sheet{position:fixed;inset:0;z-index:50;display:none}#sheet.on{display:block}
+#sheet .bg{position:absolute;inset:0;background:rgba(5,8,15,.55);animation:fade .2s}
+#sheet .pane{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom));max-width:820px;margin:0 auto;animation:up .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}@keyframes fade{from{opacity:0}}
+.grab{width:42px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--chip) 25%,var(--bg2) 50%,var(--chip) 75%);background-size:200% 100%;animation:sh 1.2s infinite;height:120px;margin:12px 0}
+@keyframes sh{to{background-position:-200% 0}}
+#ptr{text-align:center;font-size:12px;color:var(--mut);height:0;overflow:hidden;transition:height .15s}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
 </style>
 </head>
 <body>
-<header><div><h1>Market Scanner</h1><div class="sub" id="asof">loading…</div></div><div class="sub" id="live"></div></header>
-<div class="wrap" id="app"></div>
-<nav id="nav">
-  <button data-t="signals" class="on">Signals</button><button data-t="positions">Positions</button>
-  <button data-t="market">Market</button><button data-t="record">Record</button><button data-t="run">Run</button>
-</nav>
+<header>
+  <div class="hrow">
+    <div class="logo">M</div>
+    <div class="grow"><h1>Market Scanner</h1><div class="sub" id="asof">loading…</div></div>
+    <button class="ib" data-act="theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button>
+    <button class="ib" data-act="run" aria-label="Run a scan"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg></button>
+  </div>
+  <div class="ticker" id="ticker"></div>
+  <div class="hrow"><div class="sub" id="live" style="margin-top:6px"></div></div>
+</header>
+<div id="ptr">Release to refresh</div>
+<div class="wrap" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+<nav><div class="in" id="nav">
+  <button data-t="signals" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Signals</button>
+  <button data-t="positions"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Positions</button>
+  <button data-t="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Explore</button>
+  <button data-t="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
+  <button data-t="record"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Record</button>
+</div></nav>
+<div id="sheet"><div class="bg" data-act="close"></div><div class="pane" id="pane"></div></div>
+<div id="toast"></div>
 <script src="config.js"></script>
 <script>
 "use strict";
@@ -53,14 +106,27 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<
 const num = (x, d = 2) => (x === null || x === undefined || isNaN(x)) ? "–" : Number(x).toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x) => (x === null || x === undefined || isNaN(x)) ? "–" : (x >= 0 ? "+" : "") + num(x, 2) + "%";
 const cls = (x) => x > 0 ? "up" : x < 0 ? "dn" : "mut";
-const LEVEL = {STRONG_BULL: ["Strong bullish", "#0f9d58"], BULL: ["Bullish", "#34a853"], SIDEWAYS: ["Sideways", "#b26a00"],
-               BEAR: ["Bearish", "#d93025"], STRONG_BEAR: ["Strong bearish", "#a50e0e"]};
+const LEVEL = {STRONG_BULL: ["Strong bullish", "#0e9f6e"], BULL: ["Bullish", "#31b27d"], SIDEWAYS: ["Sideways", "#c27803"], BEAR: ["Bearish", "#e5484d"], STRONG_BEAR: ["Strong bearish", "#b42318"]};
 const CFG = window.SCANNER_CONFIG || {};
-let D = null, Q = {}, QSTATE = "off", QTIME = null, tab = "signals", style = "ALL", openCharts = new Set(), secSort = "strength";
+const W = () => (CFG.workerUrl || "").replace(/\/$/, "");
+let D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, tab = "signals", style = "ALL", secSort = "strength";
+let EXTRA = {};           // candles / quotes for symbols searched on the Explore tab
+let WATCH = [];           // localStorage watchlist (symbols without .NS)
+let SEARCH = "", SHEET = null;
+const store = {get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} }};
+try { WATCH = JSON.parse(store.get("watch", "[]")) || []; } catch (e) { WATCH = []; }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
+
+// ------------------------------------------------------------------ theme
+function applyTheme() { const t = store.get("theme", ""); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+function toggleTheme() {
+  const dark = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark";
+  store.set("theme", dark ? "light" : "dark"); applyTheme(); render(); if (SHEET) drawSheetChart();
+}
+applyTheme();
 
 // ------------------------------------------------------------------ data
-const INDICES = {"^NSEI": "Nifty 50", "^INDIAVIX": "India VIX", "^NSEBANK": "Bank Nifty", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto",
-                 "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
+const INDICES = {"^NSEI": "Nifty 50", "^INDIAVIX": "India VIX", "^NSEBANK": "Bank Nifty", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
 const NUMCOLS = ["entry", "stop", "target", "chase_limit", "max_hold", "score", "fill_price", "exit_price", "r_net", "alpha_pct"];
 function parseCSV(t) {
   const rows = []; let row = [], f = "", q = false;
@@ -77,8 +143,7 @@ function parseCSV(t) {
   return rows.filter((r) => r.length > 1).map((r) => Object.fromEntries(head.map((h, i) => [h, NUMCOLS.includes(h) ? (r[i] === "" || r[i] == null ? null : Number(r[i])) : (r[i] ?? "")])));
 }
 function summarize(list) {
-  const n = list.length;
-  if (!n) return {closed: 0, win_rate: null, avg_r: null};
+  const n = list.length; if (!n) return {closed: 0, win_rate: null, avg_r: null};
   const r = list.map((x) => x.r_net || 0);
   return {closed: n, win_rate: r.filter((v) => v > 0).length / n * 100, avg_r: r.reduce((a, b) => a + b, 0) / n};
 }
@@ -86,19 +151,17 @@ async function loadFromLog() {
   const base = "https://raw.githubusercontent.com/" + (CFG.repo || "") + "/" + (CFG.branch || "main") + "/data/";
   const get = async (f) => { const r = await fetch(base + f + "?ts=" + Date.now(), {cache: "no-store"}); if (!r.ok) throw new Error(f + " " + r.status); return r; };
   const rows = parseCSV(await (await get("signals_log.csv")).text());
-  let state = {};
-  try { state = await (await get("state.json")).json(); } catch (e) {}
+  let state = {}; try { state = await (await get("state.json")).json(); } catch (e) {}
   const closed = rows.filter((r) => String(r.status).startsWith("CLOSED")).sort((a, b) => String(a.exit_date).localeCompare(String(b.exit_date)));
   const alpha = closed.map((r) => r.alpha_pct).filter((v) => v != null);
   const latest = rows.map((r) => r.issue_date).sort().pop();
   const syms = [...new Set(rows.filter((r) => ["PENDING", "OPEN"].includes(r.status) || r.issue_date === latest).map((r) => r.symbol))];
-  return {fallback: true, data_date: state.last_scan_data_date || latest || "?", generated_at: state.last_scan_at || "",
-    regime: {breadth: state.breadth || null}, sector_summary: {}, sectors: [], candles: {},
-    signals: rows.filter((r) => r.issue_date === latest && ["PENDING", "OPEN"].includes(r.status) || r.issue_date === latest).map((r) => ({...r, reasons: [], feat: {}, flags: [], also: String(r.also || "").split(",").filter(Boolean)})),
+  return {fallback: true, data_date: state.last_scan_data_date || latest || "?", generated_at: state.last_scan_at || "", regime: {breadth: state.breadth || null}, sector_summary: {}, sectors: [], candles: {},
+    signals: rows.filter((r) => r.issue_date === latest).map((r) => ({...r, reasons: [], feat: {}, flags: [], also: String(r.also || "").split(",").filter(Boolean)})),
     positions: rows.filter((r) => ["PENDING", "OPEN"].includes(r.status)), closed,
     stats: {total: summarize(closed), alpha: {avg: alpha.length ? alpha.reduce((a, b) => a + b, 0) / alpha.length : null},
-            by_style: Object.fromEntries(["SWING", "SHORT", "MID", "LONG"].map((st) => [st, summarize(closed.filter((r) => r.style === st))])),
-            open: rows.filter((r) => r.status === "OPEN").length, pending: rows.filter((r) => r.status === "PENDING").length, invalid: rows.filter((r) => r.status === "INVALID").length},
+      by_style: Object.fromEntries(["SWING", "SHORT", "MID", "LONG"].map((st) => [st, summarize(closed.filter((r) => r.style === st))])),
+      open: rows.filter((r) => r.status === "OPEN").length, pending: rows.filter((r) => r.status === "PENDING").length, invalid: rows.filter((r) => r.status === "INVALID").length},
     quote_symbols: Object.fromEntries(syms.map((x) => [x, x + ".NS"])), indices: INDICES};
 }
 async function loadData() {
@@ -109,229 +172,334 @@ async function loadData() {
   } catch (e) {
     try { D = await loadFromLog(); }
     catch (e2) {
-      $("#app").innerHTML = '<div class="card">No scan data found yet (neither docs/data.json nor data/signals_log.csv). Run the scanner once from the <b>Run</b> tab or from GitHub Actions.</div>';
-      $("#asof").textContent = "no data";
-      return false;
+      // still usable: Explore and the watchlist need no scan data
+      D = {fallback: true, empty: true, data_date: "?", regime: {}, sectors: [], signals: [], positions: [], closed: [], stats: {}, candles: {}, quote_symbols: {}, indices: INDICES};
     }
   }
-  $("#asof").textContent = (D.fallback ? "From scan log: " : "Scan: ") + D.data_date + " close" + (D.generated_at ? " · updated " + String(D.generated_at).replace("T", " ") : "");
+  $("#asof").textContent = D.empty ? "no scan data yet" : (D.fallback ? "Scan log " : "Scan ") + D.data_date + " close" + (D.generated_at ? " · " + String(D.generated_at).replace("T", " ").slice(0, 16) : "");
   return true;
 }
 function liveSymbols() {
   const s = new Set(Object.keys(D.indices || {}));
   Object.values(D.quote_symbols || {}).forEach((t) => s.add(t));
+  WATCH.forEach((w) => s.add(w + ".NS"));
+  if (SHEET && SHEET.ns) s.add(SHEET.ns);
+  Object.keys(EXTRA).forEach((k) => s.add(k + ".NS"));
   return [...s];
 }
-function marketOpen() {            // NSE session 09:15-15:30 IST, Mon-Fri
+function marketOpen() {
   const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000);
   const m = ist.getHours() * 60 + ist.getMinutes(), d = ist.getDay();
   return d >= 1 && d <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 40;
 }
 async function loadQuotes() {
   if (!D) return;
-  if (!CFG.workerUrl) { QSTATE = "off"; paintLive(); return; }
+  if (!W()) { QSTATE = "off"; paintLive(); return; }
   const syms = liveSymbols();
   try {
     const out = {};
     for (let i = 0; i < syms.length; i += 40) {
-      const r = await fetch(CFG.workerUrl.replace(/\/$/, "") + "/?symbols=" + encodeURIComponent(syms.slice(i, i + 40).join(",")));
+      const r = await fetch(W() + "/?symbols=" + encodeURIComponent(syms.slice(i, i + 40).join(",")));
       if (!r.ok) throw new Error("HTTP " + r.status);
       Object.assign(out, (await r.json()).quotes || {});
     }
     if (!Object.keys(out).length) throw new Error("empty");
-    Q = out; QSTATE = "live"; QTIME = new Date();
+    PREV = Q; Q = out; QSTATE = "live"; QTIME = new Date();
   } catch (e) { QSTATE = "err"; }
-  paintLive();
-  render();
+  paintLive(); paintTicker(); render(true);
 }
 function paintLive() {
   const t = QTIME ? QTIME.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}) : "";
-  const txt = {off: "live prices off", live: "live (≈15 min delayed) " + t, err: "live feed down, showing scan data"}[QSTATE];
+  const txt = {off: "Live prices off · set workerUrl in config.js", live: (marketOpen() ? "Market open" : "Market closed") + " · quotes ≈15 min delayed · " + t, err: "Live feed unavailable · showing scan data"}[QSTATE];
   $("#live").innerHTML = '<span class="dot ' + (QSTATE === "live" ? "live" : QSTATE === "err" ? "err" : "") + '"></span>' + esc(txt);
 }
-const quote = (sym) => Q[(D.quote_symbols || {})[sym]] || null;
+function paintTicker() {
+  $("#ticker").innerHTML = Object.entries(D.indices || {}).map(([sym, name]) => {
+    const q = Q[sym]; if (!q) return "";
+    const chg = q.prev ? (q.price / q.prev - 1) * 100 : null, c = sym === "^INDIAVIX" ? -chg : chg;
+    return '<div class="tk"><b>' + esc(name) + '</b><span class="num">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(c) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
+  }).join("");
+}
+const quote = (sym) => Q[sym + ".NS"] || null;
+const chgOf = (q) => q && q.prev ? (q.price / q.prev - 1) * 100 : null;
+const flashCls = (sym) => { const a = Q[sym + ".NS"], b = PREV[sym + ".NS"]; return a && b && a.price !== b.price ? (a.price > b.price ? " flash-up" : " flash-dn") : ""; };
+const candlesOf = (sym) => (D.candles || {})[sym] || (EXTRA[sym] || {}).candles || [];
+async function ensureHistory(sym) {
+  if (candlesOf(sym).length || !W()) return;
+  try {
+    const r = await fetch(W() + "/?history=" + encodeURIComponent(sym + ".NS"));
+    if (r.ok) { const c = (await r.json()).candles || []; (D.candles = D.candles || {})[sym] = c; }
+  } catch (e) {}
+}
 
-// ------------------------------------------------------------------ chart
-function drawCandles(cv, candles, lines, live) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
+// ------------------------------------------------------------------ small graphics
+function spark(candles, up) {
+  const c = candles.slice(-30).map((k) => k[4]); if (c.length < 2) return "";
+  const lo = Math.min(...c), hi = Math.max(...c), w = 84, h = 30;
+  const pts = c.map((v, i) => (i / (c.length - 1) * w).toFixed(1) + "," + (h - 3 - (v - lo) / ((hi - lo) || 1) * (h - 6)).toFixed(1)).join(" ");
+  const col = up ? "var(--up)" : "var(--dn)";
+  return '<svg class="spark" viewBox="0 0 84 30"><polyline fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/></svg>';
+}
+function drawCandles(cv, candles, lines, live, cur) {
+  const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight;
+  cv.width = Wd * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.scale(dpr, dpr);
-  const css = getComputedStyle(document.documentElement);
-  const up = css.getPropertyValue("--up"), dn = css.getPropertyValue("--dn"), mut = css.getPropertyValue("--mut"), ink = css.getPropertyValue("--ink");
+  const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
+  const up = col("--up"), dn = col("--dn"), mut = col("--mut"), ink = col("--ink");
   const c = candles.slice(-90);
-  if (!c.length) { g.fillStyle = mut; g.fillText(CFG.workerUrl ? "loading candles…" : "no candles stored yet", 10, 20); return; }
+  if (!c.length) { g.fillStyle = mut; g.font = "12px system-ui"; g.fillText(W() ? "loading candles…" : "no candles yet (needs workerUrl)", 12, 22); return null; }
   const vals = c.flatMap((x) => [x[2], x[3]]).concat(lines.map((l) => l.y)).concat(live ? [live] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
-  const left = 4, right = 84, top = 6, bot = 6, cw = (W - left - right) / c.length;
+  const left = 4, right = 76, top = 8, bot = 8, cw = (Wd - left - right) / c.length;
   const y = (p) => top + (hi - p) / (hi - lo) * (H - top - bot);
   c.forEach((k, i) => {
-    const x = left + i * cw + cw / 2, col = k[4] >= k[1] ? up : dn;
-    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+    const x = left + i * cw + cw / 2, cc = k[4] >= k[1] ? up : dn;
+    g.strokeStyle = cc; g.fillStyle = cc; g.lineWidth = 1;
     g.beginPath(); g.moveTo(x, y(k[2])); g.lineTo(x, y(k[3])); g.stroke();
-    const bh = Math.max(1, Math.abs(y(k[1]) - y(k[4])));
-    g.fillRect(x - Math.max(1, cw * 0.32), Math.min(y(k[1]), y(k[4])), Math.max(2, cw * 0.64), bh);
+    g.fillRect(x - Math.max(1, cw * 0.32), Math.min(y(k[1]), y(k[4])), Math.max(2, cw * 0.64), Math.max(1, Math.abs(y(k[1]) - y(k[4]))));
   });
   g.font = "11px system-ui"; g.textBaseline = "middle";
   const draw = (p, color, label, dash) => {
     g.strokeStyle = color; g.fillStyle = color; g.setLineDash(dash ? [5, 4] : []); g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(left, y(p)); g.lineTo(W - right, y(p)); g.stroke(); g.setLineDash([]);
-    g.fillText(label + " " + num(p, 1), W - right + 3, Math.max(8, Math.min(H - 8, y(p))));
+    g.beginPath(); g.moveTo(left, y(p)); g.lineTo(Wd - right, y(p)); g.stroke(); g.setLineDash([]);
+    g.fillText(label + " " + num(p, 1), Wd - right + 3, Math.max(8, Math.min(H - 8, y(p))));
   };
   lines.forEach((l) => draw(l.y, l.color, l.label, true));
   if (live) draw(live, ink, "now", false);
+  if (cur != null) {                               // touch crosshair
+    const i = Math.max(0, Math.min(c.length - 1, Math.floor((cur - left) / cw))), k = c[i], x = left + i * cw + cw / 2;
+    g.strokeStyle = mut; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.setLineDash([]);
+    const t = k[0] + "  O " + num(k[1], 1) + "  H " + num(k[2], 1) + "  L " + num(k[3], 1) + "  C " + num(k[4], 1);
+    g.fillStyle = col("--card"); g.fillRect(4, 4, g.measureText(t).width + 12, 20); g.fillStyle = ink; g.fillText(t, 10, 14);
+  }
+  return {n: c.length, left, cw};
 }
-function mountCharts() {
-  document.querySelectorAll("canvas[data-sym]").forEach((cv) => {
-    const sym = cv.dataset.sym, lv = quote(sym);
-    const lines = JSON.parse(cv.dataset.lines || "[]");
-    drawCandles(cv, (D.candles || {})[sym] || [], lines, lv ? lv.price : null);
-  });
+function drawIntraday(cv, data, lines) {
+  const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight; cv.width = Wd * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
+  g.font = "12px system-ui"; g.fillStyle = col("--mut");
+  const P = (data && data.points) || [];
+  if (P.length < 2) { g.fillText(data ? "No intraday bars yet (market closed or no data)." : "loading…", 12, 22); return; }
+  const last0 = P[P.length - 1][1]; lines = lines.filter((l) => Math.abs(l.y / last0 - 1) < 0.12);   // far-away levels would flatten the day's move
+  const vals = P.map((p) => p[1]).concat(lines.map((l) => l.y)); let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const left = 6, right = 76, x = (i) => left + i / (P.length - 1) * (Wd - left - right), y = (v) => 8 + (hi - v) / (hi - lo) * (H - 16);
+  const last = P[P.length - 1][1], base = data.prev || P[0][1], c = last >= base ? col("--up") : col("--dn");
+  g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(x(i), y(p[1])) : g.moveTo(x(i), y(p[1]))); g.stroke();
+  g.lineTo(x(P.length - 1), H); g.lineTo(x(0), H); g.closePath(); g.globalAlpha = .12; g.fillStyle = c; g.fill(); g.globalAlpha = 1;
+  lines.forEach((l) => { g.strokeStyle = l.color; g.fillStyle = l.color; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(left, y(l.y)); g.lineTo(Wd - right, y(l.y)); g.stroke(); g.setLineDash([]); g.fillText(l.label + " " + num(l.y, 1), Wd - right + 3, Math.max(8, Math.min(H - 8, y(l.y)))); });
+  g.fillStyle = col("--ink"); g.fillText(num(last, 2), Wd - right + 3, Math.max(8, Math.min(H - 8, y(last))));
+}
+
+// ------------------------------------------------------------------ shared pieces
+const levels = (o) => [{y: o.entry, color: "#4f6bff", label: "entry"}, {y: o.stop, color: "#e5484d", label: "stop"}, {y: o.target, color: "#0e9f6e", label: "target"}].filter((l) => l.y != null);
+const banner = () => D.fallback && !D.empty ? '<div class="card note" style="margin-top:6px">Showing the saved scan log. Reasons, candles, sectors and market condition appear after the next scan with the updated scanner.</div>' : "";
+function livePrice(sym) {
+  const q = quote(sym); if (!q) return "";
+  const c = chgOf(q);
+  return '<span class="num' + flashCls(sym) + '" style="border-radius:6px;padding:0 3px">₹' + num(q.price) + '</span> <span class="num ' + cls(c) + '" style="font-size:12.5px;font-weight:700">' + pct(c) + "</span>";
+}
+function qtyFor(entry, stop) {
+  const cap = D.capital || 100000, rp = D.risk_pct || 1, risk = entry - stop;
+  if (!(risk > 0)) return null;
+  let q = Math.floor((cap * rp / 100) / risk); const maxq = Math.floor(cap * 0.2 / entry); q = Math.min(q, maxq);
+  return {qty: q, cost: q * entry, risk: q * risk};
 }
 
 // ------------------------------------------------------------------ views
-function levelLines(o) {
-  return JSON.stringify([{y: o.entry, color: "#1a73e8", label: "entry"}, {y: o.stop, color: "#d93025", label: "stop"},
-                         {y: o.target, color: "#0f9d58", label: "target"}]);
-}
-function liveRow(sym, o) {
-  const q = quote(sym);
-  if (!q) return '<div class="note">No live price yet' + (CFG.workerUrl ? "" : " (set workerUrl in config.js)") + "</div>";
-  const chg = q.prev ? (q.price / q.prev - 1) * 100 : null;
-  const toStop = (q.price / o.stop - 1) * 100, toTgt = (o.target / q.price - 1) * 100, vsEntry = (q.price / o.entry - 1) * 100;
-  const warn = q.price > o.chase_limit ? '<span class="warn">⚠ Price is above the skip level: do not chase</span>' : "";
-  return '<div class="grid" style="margin-top:8px"><div><div class="k">Live</div><div class="v">₹' + num(q.price) + ' <span class="' + cls(chg) + '">' + pct(chg) + "</span></div></div>" +
-    '<div><div class="k">vs entry</div><div class="v ' + cls(vsEntry) + '">' + pct(vsEntry) + "</div></div>" +
-    '<div><div class="k">to stop</div><div class="v dn">' + num(toStop, 1) + "%</div></div>" +
-    '<div><div class="k">to target</div><div class="v up">+' + num(toTgt, 1) + "%</div></div></div>" + (warn ? '<div class="note">' + warn + "</div>" : "");
-}
-const banner = () => D.fallback ? '<div class="card note">Showing the saved scan log. Reasons, candles, sectors and the market condition appear after the next scan with the updated scanner' + (CFG.workerUrl ? "" : "; chart history also needs workerUrl in config.js") + ".</div>" : "";
-async function ensureHistory(sym) {
-  if (((D.candles || {})[sym] || []).length || !CFG.workerUrl) return;
-  try {
-    const r = await fetch(CFG.workerUrl.replace(/\/$/, "") + "/?history=" + encodeURIComponent(sym + ".NS"));
-    if (r.ok) { D.candles[sym] = (await r.json()).candles || []; render(); }
-  } catch (e) {}
-}
 function signalsView() {
-  const sigs = (D.signals || []).filter((s) => style === "ALL" || s.style === style);
-  const styles = ["ALL", ...new Set((D.signals || []).map((s) => s.style))];
-  let h = banner() + '<div class="filters">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s) + "</button>").join("") + "</div>";
+  const all = D.signals || [], sigs = all.filter((s) => style === "ALL" || s.style === style);
+  const styles = ["ALL", ...new Set(all.map((s) => s.style))];
+  let h = banner() + '<div class="chips">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
+  if (D.empty) return h + '<div class="card">No scan data yet. Tap ▶ (top right) to run a scan, or open <b>Explore</b> to look up any stock live.</div>';
   if (!sigs.length) h += '<div class="card">No signals for this scan. That is normal: the filters are strict and the market state can switch setups off.</div>';
   sigs.forEach((s) => {
-    const f = s.feat || {}, id = "s-" + s.symbol + s.style, open = openCharts.has(id);
-    const risk = s.entry - s.stop, rr = risk > 0 ? (s.target - s.entry) / risk : null;
-    h += '<div class="card"><div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge">' + esc(s.style) + '</span></div><div class="k">score ' + num(s.score, 0) + "</div></div>" +
-      '<div class="mut">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
-      '<div class="grid" style="margin-top:8px"><div><div class="k">Entry</div><div class="v">₹' + num(s.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">₹' + num(s.stop) + '</div></div><div><div class="k">Target</div><div class="v up">₹' + num(s.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
-      '<div class="note">Skip if it opens above ₹' + num(s.chase_limit) + " · hold up to ~" + esc(s.max_hold) + " sessions</div>" +
-      liveRow(s.symbol, s) +
-      '<ul class="mut">' + (s.reasons || []).map((r) => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
-      (f.adx != null || f.sector_rank != null || f.room_r != null ? '<div class="note">Context (inferred from price): ' + [f.adx != null ? "ADX " + num(f.adx, 0) : "", f.sector_rank != null ? "sector strength " + num(f.sector_rank, 0) + "/100" : "", f.room_r != null ? num(f.room_r, 1) + "R to next resistance" : ""].filter(Boolean).join(" · ") + "</div>" : "") +
-      (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
-      ((s.flags || []).length ? '<div class="note warn">⚠ ' + (s.flags || []).map(esc).join("; ") + "</div>" : "") +
-      ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "") +
-      '<button class="sm" data-chart="' + esc(id) + '" data-sym="' + esc(s.symbol) + '">' + (open ? "Hide chart" : "Show chart") + "</button>" +
-      (open ? '<canvas data-sym="' + esc(s.symbol) + "\" data-lines='" + esc(levelLines(s)) + "'></canvas>" : "") + "</div>";
+    const risk = s.entry - s.stop, rr = risk > 0 ? (s.target - s.entry) / risk : null, cs = candlesOf(s.symbol);
+    const upT = cs.length > 1 ? cs[cs.length - 1][4] >= cs[0][4] : true, q = quote(s.symbol);
+    const warn = q && q.price > s.chase_limit;
+    h += '<div class="card sigcard" data-open="' + esc(s.symbol) + '" data-sty="' + esc(s.style) + '">' +
+      '<div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(s.style) + '</span></div>' + spark(cs, upT) + "</div>" +
+      '<div class="mut" style="font-size:12.5px">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
+      '<div class="row" style="margin-top:8px"><div class="v" style="font-size:16px">' + (livePrice(s.symbol) || '<span class="mut">no live price</span>') + '</div><div class="k">score ' + num(s.score, 0) + " · R:R " + num(rr, 1) + "</div></div>" +
+      '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(s.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(s.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(s.target) + '</div></div><div><div class="k">Skip &gt;</div><div class="v warn">' + num(s.chase_limit) + "</div></div></div>" +
+      (warn ? '<div class="note warn">⚠ Trading above the skip level: do not chase.</div>' : "") +
+      ((s.flags || []).length ? '<div class="note warn">⚠ ' + (s.flags || []).map(esc).join("; ") + "</div>" : "") + "</div>";
   });
-  h += '<div class="note">A rules-based screen, not advice. The backtest showed no proven edge yet: treat these as a shortlist, and paper trade first.</div>';
-  return h;
+  return h + '<div class="note" style="text-align:center;margin:14px 0">A rules-based screen, not advice. The backtest showed no proven edge yet: use it as a shortlist and paper trade first.</div>';
 }
 function positionsView() {
   const P = D.positions || [];
-  if (!P.length) return banner() + '<div class="card">No open or pending signals.</div>';
-  let h = banner();
+  let h = banner() + exposureCard();
+  if (!P.length) return h + '<div class="card">No open or pending signals.</div>';
   P.forEach((p) => {
-    const q = quote(p.symbol), isOpen = p.status === "OPEN";
-    const base = isOpen && p.fill_price ? p.fill_price : p.entry, risk = base - p.stop;
+    const q = quote(p.symbol), isOpen = p.status === "OPEN", base = isOpen && p.fill_price ? p.fill_price : p.entry, risk = base - p.stop;
     let body = '<div class="note">' + (isOpen ? "Filled at ₹" + num(p.fill_price) + " on " + esc(p.fill_date) : "Pending: fills at the next open (issued " + esc(p.issue_date) + ")") + "</div>";
     if (q && risk > 0) {
       const r = (q.price - base) / risk, pos = Math.max(0, Math.min(100, (q.price - p.stop) / (p.target - p.stop) * 100));
-      body += '<div class="row"><div class="v">₹' + num(q.price) + '</div><div class="v ' + cls(r) + '">' + (r >= 0 ? "+" : "") + num(r, 2) + "R · " + pct((q.price / base - 1) * 100) + "</div></div>" +
-        '<div class="track"><b style="left:' + pos + '%"></b></div><div class="row note"><span class="dn">stop ₹' + num(p.stop) + '</span><span class="up">target ₹' + num(p.target) + "</span></div>";
+      body += '<div class="row" style="margin-top:6px"><div class="v" style="font-size:16px">' + livePrice(p.symbol) + '</div><div class="v ' + cls(r) + '">' + (r >= 0 ? "+" : "") + num(r, 2) + "R</div></div>" +
+        '<div class="track"><b style="left:' + pos + '%"></b></div><div class="row note" style="margin-top:2px"><span class="dn">stop ₹' + num(p.stop) + '</span><span class="up">target ₹' + num(p.target) + "</span></div>" +
+        (q.price > p.chase_limit && !isOpen ? '<div class="note warn">⚠ Above the skip level: do not chase this entry.</div>' : "");
     } else body += '<div class="note">Stop ₹' + num(p.stop) + " · target ₹" + num(p.target) + (q ? "" : " · no live price") + "</div>";
-    h += '<div class="card"><div class="row"><div><span class="sym">' + esc(p.symbol) + '</span> <span class="badge">' + esc(p.style) + '</span> <span class="badge">' + esc(p.status) + "</span></div></div>" + '<div class="mut">' + esc(p.name) + " · " + esc(p.setup) + "</div>" + body + "</div>";
+    h += '<div class="card sigcard" data-open="' + esc(p.symbol) + '" data-pos="1"><div class="row"><div><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + esc(p.style) + '">' + esc(p.style) + '</span> <span class="badge">' + esc(p.status) + "</span></div></div>" +
+      '<div class="mut" style="font-size:12.5px">' + esc(p.name) + " · " + esc(p.setup) + "</div>" + body + "</div>";
   });
   return h;
 }
-function marketView() {
-  const R = D.regime || {}, lv = LEVEL[R.level] || ["Unknown", "#667685"], b = R.breadth || null;
-  let h = banner() + '<div class="card"><div class="row">' + (R.level ? '<span class="pill" style="background:' + lv[1] + '">' + lv[0] + '</span><span class="k">filter: ' + esc(R.state || "?") + "</span>" : '<span class="k">Market condition appears after the next scan</span>') + "</div>" +
-    '<div class="grid" style="margin-top:8px">' +
-    (R.close != null ? '<div><div class="k">Nifty (scan)</div><div class="v">' + num(R.close, 0) + '</div></div><div><div class="k">50-EMA</div><div class="v">' + num(R.ema50, 0) + '</div></div><div><div class="k">200-EMA</div><div class="v">' + num(R.ema200, 0) + "</div></div>" : "") +
-    (R.vix != null ? '<div><div class="k">India VIX</div><div class="v">' + num(R.vix, 1) + "</div></div>" : "") + "</div>" +
-    (b ? '<div class="note">' + num(b.pct50, 0) + "% of stocks above 50-EMA · " + num(b.pct200, 0) + "% above 200-EMA · new highs/lows " + b.highs + "/" + b.lows + (b.adv != null ? " · advancers/decliners " + b.adv + "/" + b.dec : "") + "</div>" : "") +
-    (R.sector_breadth != null ? '<div class="note">Sector breadth: ' + num(R.sector_breadth, 0) + "% of sectors up over 3 months</div>" : "") + "</div>";
-  const idx = Object.entries(D.indices || {}).map(([sym, name]) => {
-    const q = Q[sym]; if (!q) return "";
-    const chg = q.prev ? (q.price / q.prev - 1) * 100 : null;
-    return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -chg : chg) + '">' + pct(chg) + "</span></div></div>";
-  }).join("");
-  h += '<div class="card"><div class="k">Live indices (≈15 min delayed)</div>' + (idx ? '<div class="grid" style="margin-top:8px">' + idx + "</div>" : '<div class="note">' + (CFG.workerUrl ? "No live index data right now." : "Turn on live prices: set workerUrl in config.js.") + "</div>") + "</div>";
-  const S = (D.sectors || []).slice().sort((a, c) => secSort === "ret" ? (c.ret63_pct ?? -1e9) - (a.ret63_pct ?? -1e9) : c.strength - a.strength);
-  h += '<div class="card"><div class="k">Sector strength (1w/1m/3m/6m blend, 0-100)</div>' +
-    (S.length ? '<table><tr><th data-sort="strength">Sector ▾</th><th data-sort="strength">Strength</th><th data-sort="ret">3m median</th></tr>' +
-      S.map((x) => "<tr><td>" + esc(x.sector) + '</td><td style="width:36%"><div class="bar"><i style="width:' + x.strength + '%"></i></div></td><td class="' + cls(x.ret63_pct) + '">' + pct(x.ret63_pct) + "</td></tr>").join("") + "</table>" : '<div class="note">Sector ranking needs the Nifty 500 list with industries (it is built in the scan).</div>') + "</div>";
+function exposureCard() {
+  const P = D.positions || [], cap = D.capital || 0, rp = D.risk_pct || 0, mx = D.max_open_positions;
+  if (!P.length || !cap) return "";
+  const bySec = {}; P.forEach((p) => { const s = p.sector || "Unknown"; bySec[s] = (bySec[s] || 0) + 1; });
+  const riskRs = P.length * cap * rp / 100, secs = Object.entries(bySec).sort((a, b) => b[1] - a[1]);
+  const top = secs[0], conc = top && P.length > 2 && top[1] / P.length >= 0.5;
+  return '<div class="card"><div class="k">Exposure</div><div class="grid"><div><div class="k">Positions</div><div class="v">' + P.length + (mx ? " / " + mx : "") + '</div></div><div><div class="k">Capital at risk*</div><div class="v">₹' + num(riskRs, 0) + '</div></div><div><div class="k">% of capital</div><div class="v">' + num(riskRs / cap * 100, 1) + "%</div></div></div>" +
+    '<div style="margin-top:10px">' + secs.slice(0, 5).map(([s, n]) => '<div class="row" style="font-size:12.5px"><span>' + esc(s) + '</span><span class="mut">' + n + '</span></div><div class="bar" style="margin:3px 0 7px"><i style="width:' + n / P.length * 100 + '%"></i></div>').join("") + "</div>" +
+    (conc ? '<div class="note warn">⚠ ' + Math.round(top[1] / P.length * 100) + "% of positions are in " + esc(top[0]) + ": they tend to move together.</div>" : "") +
+    '<div class="note">*If every position were stopped out (positions × risk per trade). Stocks in the same sector are not independent.</div></div>';
+}
+function exploreView() {
+  let h = '<div style="margin:10px 0 4px"><input class="q" id="q" placeholder="Search any NSE symbol, e.g. RELIANCE, TCS, M&M" autocapitalize="characters" value="' + esc(SEARCH) + '"></div><div class="chips">' +
+    '<button class="sm pri" data-search="1">Look up</button>' + ["RELIANCE", "HDFCBANK", "TCS", "INFY", "SBIN", "ITC"].map((s) => '<button class="sm" data-quick="' + s + '">' + s + "</button>").join("") + "</div>";
+  h += '<div class="card"><div class="row"><div class="k">Watchlist</div><div class="note" style="margin:0">saved on this phone</div></div>';
+  if (!WATCH.length) h += '<div class="note">Look up a stock and tap ☆ to keep it here with a live price.</div>';
+  WATCH.forEach((s) => {
+    const q = quote(s), cs = candlesOf(s), c = chgOf(q);
+    h += '<div class="row sigcard" data-open="' + esc(s) + '" data-watch="1" style="padding:9px 0;border-top:1px solid var(--line);margin-top:6px"><div><div class="sym" style="font-size:15px">' + esc(s) + '</div><div class="note" style="margin:0">' + (q ? "" : "no live price") + "</div></div>" + spark(cs, c == null || c >= 0) + '<div style="text-align:right" class="v">' + (livePrice(s) || "") + "</div></div>";
+  });
+  h += "</div>";
+  if (!W()) h += '<div class="card note">Lookups and live prices need the Cloudflare Worker (workerUrl in config.js).</div>';
   return h;
+}
+function marketView() {
+  const R = D.regime || {}, lv = LEVEL[R.level] || ["Unknown", "#667085"], b = R.breadth || null;
+  let h = banner() + '<div class="card"><div class="row">' + (R.level ? '<span class="pill" style="background:' + lv[1] + '">' + lv[0] + '</span><span class="k">setups: ' + esc(R.state || "?") + "</span>" : '<span class="k">Market condition appears after the next scan</span>') + "</div>" +
+    '<div class="grid">' + (R.close != null ? '<div><div class="k">Nifty (scan)</div><div class="v">' + num(R.close, 0) + '</div></div><div><div class="k">50-EMA</div><div class="v">' + num(R.ema50, 0) + '</div></div><div><div class="k">200-EMA</div><div class="v">' + num(R.ema200, 0) + "</div></div>" : "") +
+    (R.vix != null ? '<div><div class="k">India VIX</div><div class="v">' + num(R.vix, 1) + "</div></div>" : "") + "</div>" +
+    (b ? '<div class="note">' + num(b.pct50, 0) + "% of stocks above 50-EMA · " + num(b.pct200, 0) + "% above 200-EMA · highs/lows " + b.highs + "/" + b.lows + (b.adv != null ? " · adv/dec " + b.adv + "/" + b.dec : "") + "</div>" : "") +
+    (R.sector_breadth != null ? '<div class="note">Sector breadth: ' + num(R.sector_breadth, 0) + "% of sectors up over 3 months</div>" : "") + "</div>";
+  const S = (D.sectors || []).slice().sort((a, c) => secSort === "ret" ? (c.ret63_pct ?? -1e9) - (a.ret63_pct ?? -1e9) : c.strength - a.strength);
+  h += '<div class="card"><div class="row"><div class="k">Sector heatmap</div><div class="chips" style="margin:0"><button class="sm' + (secSort === "strength" ? " on" : "") + '" data-sort="strength">Strength</button><button class="sm' + (secSort === "ret" ? " on" : "") + '" data-sort="ret">3m return</button></div></div>' +
+    (S.length ? '<div class="heat">' + S.map((x) => { const t = Math.max(0, Math.min(100, x.strength)) / 100, hue = Math.round(t * 140), r = x.ret63_pct;
+      return '<div class="tile" style="background:hsl(' + hue + ',55%,' + (36 - Math.abs(t - .5) * 6) + '%)"><b>' + esc(x.sector) + "</b><span>" + num(x.strength, 0) + " · " + (r == null ? "–" : pct(r)) + "</span></div>"; }).join("") + "</div>" + '<div class="note">Colour = strength (0 red → 100 green), the 1w/1m/3m/6m blend used by the sector filter.</div>' : '<div class="note">Sector ranking appears after a scan that has the Nifty 500 list with industries.</div>') + "</div>";
+  const idx = Object.entries(D.indices || {}).map(([sym, name]) => { const q = Q[sym]; if (!q) return ""; const c = chgOf(q);
+    return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -c : c) + '">' + pct(c) + "</span></div></div>"; }).join("");
+  return h + '<div class="card"><div class="k">Live indices</div>' + (idx ? '<div class="grid">' + idx + "</div>" : '<div class="note">' + (W() ? "No live index data right now." : "Set workerUrl in config.js for live indices.") + "</div>") + "</div>";
 }
 function recordView() {
   const st = D.stats || {}, t = st.total || {}, al = st.alpha || {}, C = D.closed || [];
-  let h = banner() + '<div class="card"><div class="grid"><div><div class="k">Closed</div><div class="v">' + (t.closed ?? 0) + '</div></div><div><div class="k">Win rate</div><div class="v">' + (t.win_rate != null ? num(t.win_rate, 0) + "%" : "–") + '</div></div><div><div class="k">Avg R (net)</div><div class="v ' + cls(t.avg_r) + '">' + (t.avg_r != null ? num(t.avg_r, 2) : "–") + '</div></div><div><div class="k">Alpha vs Nifty</div><div class="v ' + cls(al.avg) + '">' + (al.avg != null ? pct(al.avg) : "–") + "</div></div></div>" +
-    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not taken " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals.</div></div>";
+  let h = banner() + '<div class="card"><div class="grid"><div><div class="k">Closed</div><div class="v" style="font-size:20px">' + (t.closed ?? 0) + '</div></div><div><div class="k">Win rate</div><div class="v" style="font-size:20px">' + (t.win_rate != null ? num(t.win_rate, 0) + "%" : "–") + '</div></div><div><div class="k">Avg R (net)</div><div class="v ' + cls(t.avg_r) + '" style="font-size:20px">' + (t.avg_r != null ? num(t.avg_r, 2) : "–") + '</div></div><div><div class="k">Alpha vs Nifty</div><div class="v ' + cls(al.avg) + '" style="font-size:20px">' + (al.avg != null ? pct(al.avg) : "–") + "</div></div></div>" +
+    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not taken " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals" + ((t.closed || 0) < 30 ? " (" + (t.closed || 0) + "/30 so far)." : ".") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.min(100, (t.closed || 0) / 30 * 100) + '%"></i></div></div>';
   const by = st.by_style || {};
-  h += '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th></tr>' +
-    Object.entries(by).map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
-  h += '<div class="card"><div class="k">Cumulative R (closed trades)</div>' + (C.length ? '<canvas id="eq"></canvas>' : '<div class="note">No closed trades yet.</div>') + "</div>";
-  if (C.length) h += '<div class="card"><div class="k">Closed trades (latest first)</div><table><tr><th>Stock</th><th>Style</th><th>Exit</th><th>R</th></tr>' +
-    C.slice().reverse().slice(0, 60).map((c) => "<tr><td>" + esc(c.symbol) + "</td><td>" + esc(c.style) + "</td><td>" + esc(c.exit_reason) + " " + esc(c.exit_date) + '</td><td class="' + cls(c.r_net) + '">' + num(c.r_net, 2) + "</td></tr>").join("") + "</table></div>";
+  h += '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th></tr>' + Object.entries(by).map(([k, v]) => '<tr><td><span class="badge ' + esc(k) + '">' + esc(k) + "</span></td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
+  h += '<div class="card"><div class="k">Cumulative R (closed trades) · touch to inspect</div>' + (C.length ? '<canvas id="eq" style="height:190px;margin-top:8px"></canvas><div class="note" id="eqtip"></div>' : '<div class="note">No closed trades yet.</div>') + "</div>";
+  if (C.length) h += '<div class="card"><div class="k">Closed trades (latest first)</div><table><tr><th>Stock</th><th>Style</th><th>Exit</th><th>R</th></tr>' + C.slice().reverse().slice(0, 60).map((c) => "<tr><td><b>" + esc(c.symbol) + "</b></td><td>" + esc(c.style) + "</td><td>" + esc(c.exit_reason) + " " + esc(c.exit_date) + '</td><td class="' + cls(c.r_net) + '">' + num(c.r_net, 2) + "</td></tr>").join("") + "</table></div>";
   return h;
 }
-function drawEquity() {
+function drawEquity(cur) {
   const cv = $("#eq"); if (!cv || !(D.closed || []).length) return;
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-  const g = cv.getContext("2d"); g.scale(dpr, dpr);
-  const css = getComputedStyle(document.documentElement);
+  const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight; cv.width = Wd * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
   let s = 0; const pts = [0].concat(D.closed.map((c) => (s += c.r_net || 0)));
-  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 0.5), x = (i) => 8 + i / Math.max(1, pts.length - 1) * (W - 16), y = (v) => 10 + (hi - v) / (hi - lo || 1) * (H - 20);
-  g.strokeStyle = css.getPropertyValue("--line"); g.beginPath(); g.moveTo(8, y(0)); g.lineTo(W - 8, y(0)); g.stroke();
-  g.strokeStyle = css.getPropertyValue("--acc"); g.lineWidth = 2; g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.stroke();
-  g.fillStyle = css.getPropertyValue("--ink"); g.font = "11px system-ui"; g.fillText((s >= 0 ? "+" : "") + s.toFixed(1) + "R", W - 50, 14);
+  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 0.5), x = (i) => 10 + i / Math.max(1, pts.length - 1) * (Wd - 20), y = (v) => 12 + (hi - v) / (hi - lo || 1) * (H - 24);
+  g.strokeStyle = col("--line"); g.beginPath(); g.moveTo(10, y(0)); g.lineTo(Wd - 10, y(0)); g.stroke();
+  g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.strokeStyle = col("--acc"); g.lineWidth = 2.2; g.stroke();
+  g.lineTo(x(pts.length - 1), y(0)); g.lineTo(x(0), y(0)); g.globalAlpha = .12; g.fillStyle = col("--acc"); g.fill(); g.globalAlpha = 1;
+  if (cur != null) { const i = Math.max(0, Math.min(pts.length - 1, Math.round((cur - 10) / (Wd - 20) * (pts.length - 1)))); g.fillStyle = col("--ink"); g.beginPath(); g.arc(x(i), y(pts[i]), 4, 0, 7); g.fill();
+    const c = i ? D.closed[i - 1] : null; $("#eqtip").textContent = i ? "#" + i + " " + c.symbol + " " + c.exit_reason + " " + c.exit_date + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R · cumulative " + num(pts[i], 2) + "R" : "start"; }
+  else $("#eqtip").textContent = "Total " + (s >= 0 ? "+" : "") + num(s, 2) + "R over " + D.closed.length + " trades";
+}
+
+// ------------------------------------------------------------------ detail sheet
+function openSheet(sym, ctx) {
+  const sig = (D.signals || []).find((s) => s.symbol === sym && (!ctx.style || s.style === ctx.style)) || (D.signals || []).find((s) => s.symbol === sym);
+  const pos = (D.positions || []).find((p) => p.symbol === sym);
+  const o = ctx.pos ? (pos || sig) : (sig || pos);
+  SHEET = {sym, ns: sym + ".NS", o, mode: "daily", intra: null, cur: null, extra: !o};
+  $("#sheet").classList.add("on"); document.body.style.overflow = "hidden"; paintSheet();
+  ensureHistory(sym).then(() => { if (SHEET && SHEET.sym === sym) drawSheetChart(); });
+  loadQuotes();
+}
+function closeSheet() { SHEET = null; $("#sheet").classList.remove("on"); document.body.style.overflow = ""; }
+function paintSheet() {
+  const S = SHEET, o = S.o, sym = S.sym, q = quote(sym), s = (D.signals || []).find((x) => x.symbol === sym);
+  const watched = WATCH.includes(sym), f = (s && s.feat) || {};
+  let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(o.style) + "</span>" : "") + '</div><div><button class="sm" data-act="watch">' + (watched ? "★ Watching" : "☆ Watch") + '</button> <button class="sm" data-act="close">✕</button></div></div>' +
+    '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (EXTRA[sym] || {}).name || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
+    '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
+    '<div class="chips" style="margin:8px 0"><button class="sm' + (S.mode === "daily" ? " on" : "") + '" data-mode="daily">6 months</button><button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today (5 min)</button></div>' +
+    '<canvas id="sheetcv" style="height:260px"></canvas><div class="note" id="sheettip">Touch and drag on the chart to inspect candles.</div>';
+  if (o && o.entry != null) {
+    const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = qtyFor(o.entry, o.stop);
+    h += '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(o.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(o.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(o.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
+      '<div class="note">Skip if it opens above ₹' + num(o.chase_limit) + " · hold up to ~" + esc(o.max_hold) + " sessions</div>" +
+      (qy ? '<div class="card" style="margin:10px 0"><div class="k">Position size at your settings (₹' + num(D.capital, 0) + ", " + num(D.risk_pct, 1) + '% risk, 20% cap)</div><div class="grid"><div><div class="k">Quantity</div><div class="v">' + qy.qty + '</div></div><div><div class="k">Cost</div><div class="v">₹' + num(qy.cost, 0) + '</div></div><div><div class="k">Risk if stopped</div><div class="v dn">₹' + num(qy.risk, 0) + "</div></div></div></div>" : "");
+  }
+  if (s) {
+    h += '<ul class="mut">' + (s.reasons || []).map((r) => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
+      (f.adx != null || f.sector_rank != null || f.room_r != null ? '<div class="note">Context (inferred from price): ' + [f.adx != null ? "ADX " + num(f.adx, 0) : "", f.sector_rank != null ? "sector strength " + num(f.sector_rank, 0) + "/100" : "", f.room_r != null ? num(f.room_r, 1) + "R to next resistance" : ""].filter(Boolean).join(" · ") + "</div>" : "") +
+      (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
+      ((s.flags || []).length ? '<div class="note warn">⚠ ' + s.flags.map(esc).join("; ") + "</div>" : "") + ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "");
+  } else if (!o) h += '<div class="note">Not a scanner signal: this is just a live look-up. Prices are ≈15 min delayed.</div>';
+  $("#pane").innerHTML = h; drawSheetChart();
+}
+async function drawSheetChart() {
+  const S = SHEET; if (!S) return; const cv = $("#sheetcv"); if (!cv) return;
+  const lines = S.o && S.o.entry != null ? levels(S.o) : [], q = quote(S.sym);
+  if (S.mode === "daily") {
+    const geom = drawCandles(cv, candlesOf(S.sym), lines, q ? q.price : null, S.cur);
+    S.geom = geom;
+  } else {
+    if (!S.intra && W()) { drawIntraday(cv, null, lines); try { const r = await fetch(W() + "/?intraday=" + encodeURIComponent(S.ns)); S.intra = r.ok ? await r.json() : {points: []}; } catch (e) { S.intra = {points: []}; } if (SHEET !== S) return; }
+    drawIntraday(cv, S.intra || {points: []}, lines);
+  }
+}
+function sheetPointer(e) {
+  const S = SHEET; if (!S || S.mode !== "daily") return;
+  const cv = $("#sheetcv"), r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
+  S.cur = t.clientX - r.left; drawSheetChart();
+  const c = candlesOf(S.sym).slice(-90), g = S.geom; if (g) { const k = c[Math.max(0, Math.min(c.length - 1, Math.floor((S.cur - g.left) / g.cw)))]; if (k) $("#sheettip").textContent = k[0] + " · vol " + num(k[5], 0); }
+}
+
+// ------------------------------------------------------------------ explore / lookup
+async function lookup(raw) {
+  const sym = String(raw || "").trim().toUpperCase().replace(/\.NS$/, "");
+  if (!sym) return;
+  if (!/^[A-Z0-9&\-]{1,20}$/.test(sym)) { toast("That does not look like an NSE symbol"); return; }
+  if (!W()) { toast("Lookups need the Worker (workerUrl)"); return; }
+  SEARCH = sym; EXTRA[sym] = EXTRA[sym] || {}; toast("Looking up " + sym + "…");
+  try {
+    const r = await fetch(W() + "/?symbols=" + encodeURIComponent(sym + ".NS")); const j = r.ok ? await r.json() : {};
+    if (!(j.quotes && j.quotes[sym + ".NS"])) { toast(sym + " not found on NSE"); delete EXTRA[sym]; return; }
+    Q[sym + ".NS"] = j.quotes[sym + ".NS"]; EXTRA[sym].name = j.quotes[sym + ".NS"].name || sym;
+  } catch (e) { toast("Look-up failed"); delete EXTRA[sym]; return; }
+  openSheet(sym, {});
 }
 
 // ------------------------------------------------------------------ run a scan from the page
 let RUN = {text: "", cls: "mut", busy: false};
-const tok = () => { try { return localStorage.getItem("gh_token") || ""; } catch (e) { return ""; } };
-function runView() {
+const tok = () => store.get("gh_token", "");
+function runPanel() {
   const has = !!tok(), open = marketOpen();
-  return '<div class="card"><div class="k">Start a scan from this page</div>' +
-    '<div class="note">This asks GitHub to run the scanner now (about 1-3 minutes). The result goes to Telegram as usual and this page refreshes when it finishes.</div>' +
-    (open ? '<div class="note warn">⚠ The market is open. A scan uses the last COMPLETED session and Yahoo data is incomplete mid-session, so it will likely say "not ready". Evening scans run automatically after 18:07 IST.</div>' : "") +
-    (has ? '<div class="row" style="margin-top:8px"><button class="sm" data-run="scan"' + (RUN.busy ? " disabled" : "") + '>Run evening scan</button><button class="sm" data-run="morning"' + (RUN.busy ? " disabled" : "") + '>Run morning brief</button></div>' +
-           '<div class="note ' + RUN.cls + '" id="runstat">' + esc(RUN.text) + '</div><button class="sm" data-cleartoken="1">Remove saved token</button>'
-         : '<div class="note">One-time setup: create a GitHub <b>fine-grained personal access token</b> limited to this repository with <b>Actions: Read and write</b> permission and a short expiry, then paste it below. It is stored only in this browser on this phone (never in the repository or on the page).</div>' +
-           '<input id="tok" type="password" placeholder="github_pat_..." style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:6px 0"><button class="sm" data-savetoken="1">Save token</button>') +
-    "</div>";
+  return '<div class="grab"></div><div class="row"><div class="k">Start a scan from this page</div><button class="sm" data-act="close">✕</button></div>' +
+    '<div class="note">Asks GitHub to run the scanner now (about 1-3 minutes). Results go to Telegram as usual and this page refreshes when it finishes.</div>' +
+    (open ? '<div class="note warn">⚠ The market is open. A scan uses the last COMPLETED session, so it will likely say "not ready". Evening scans run automatically after 18:07 IST.</div>' : "") +
+    (has ? '<div class="row" style="margin-top:10px"><button class="sm pri" data-run="scan"' + (RUN.busy ? " disabled" : "") + '>Run evening scan</button><button class="sm" data-run="morning"' + (RUN.busy ? " disabled" : "") + '>Run morning brief</button></div><div class="note ' + RUN.cls + '" id="runstat">' + esc(RUN.text) + '</div><button class="sm" data-cleartoken="1" style="margin-top:8px">Remove saved token</button>'
+      : '<div class="note">One-time setup: create a GitHub <b>fine-grained personal access token</b> limited to this repository with <b>Actions: Read and write</b> and a short expiry, then paste it here. It is stored only in this browser on this phone.</div><input class="q" id="tok" type="password" placeholder="github_pat_..." style="margin:8px 0"><button class="sm pri" data-savetoken="1">Save token</button>');
 }
-function setRun(text, c, busy) { RUN = {text, cls: c || "mut", busy: !!busy}; if (tab === "run") render(); }
-async function gh(path, opts) {
-  return fetch("https://api.github.com/repos/" + CFG.repo + path, Object.assign({headers: {Authorization: "Bearer " + tok(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}}, opts || {}));
-}
+function openRun() { SHEET = {run: true}; $("#sheet").classList.add("on"); document.body.style.overflow = "hidden"; $("#pane").innerHTML = runPanel(); }
+function setRun(text, c, busy) { RUN = {text, cls: c || "mut", busy: !!busy}; if (SHEET && SHEET.run) $("#pane").innerHTML = runPanel(); }
+async function gh(path, opts) { return fetch("https://api.github.com/repos/" + CFG.repo + path, Object.assign({headers: {Authorization: "Bearer " + tok(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}}, opts || {})); }
 async function runWorkflow(mode) {
-  if (RUN.busy) return;
-  setRun("Starting…", "mut", true);
+  if (RUN.busy) return; setRun("Starting…", "mut", true);
   try {
     const since = Date.now() - 5000;
     const r = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/dispatches", {method: "POST", body: JSON.stringify({ref: CFG.branch || "main", inputs: {mode, quiet: "false"}})});
     if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("GitHub refused the token (" + r.status + "). Check it covers this repository with Actions: Read and write, and has not expired.");
     if (r.status !== 204) throw new Error("GitHub answered " + r.status);
     setRun("Started. Waiting for GitHub to pick it up…", "mut", true);
-    let runId = null;
-    for (let i = 0; i < 80; i++) {                       // poll up to ~6 minutes
+    for (let i = 0; i < 80; i++) {
       await new Promise((ok) => setTimeout(ok, 5000));
-      const lr = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/runs?event=workflow_dispatch&per_page=5");
-      if (!lr.ok) continue;
-      const run = ((await lr.json()).workflow_runs || []).find((x) => new Date(x.created_at).getTime() >= since);
-      if (!run) continue;
-      runId = run.id;
+      const lr = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/runs?event=workflow_dispatch&per_page=5"); if (!lr.ok) continue;
+      const run = ((await lr.json()).workflow_runs || []).find((x) => new Date(x.created_at).getTime() >= since); if (!run) continue;
       if (run.status === "completed") {
         if (run.conclusion !== "success") { setRun("The run finished with: " + run.conclusion + ". Open the run on GitHub Actions for details (a 'not ready' result also shows here).", "dn", false); return; }
         setRun("Done. Refreshing data (the page publishes about a minute after the scan)…", "up", true);
@@ -346,29 +514,55 @@ async function runWorkflow(mode) {
 }
 
 // ------------------------------------------------------------------ shell
-function render() {
+function render(soft) {
   if (!D) return;
+  if (soft && tab === "explore" && document.activeElement && document.activeElement.id === "q") return;   // never steal focus while typing
   const y = window.scrollY;
-  $("#app").innerHTML = {signals: signalsView, positions: positionsView, market: marketView, record: recordView, run: runView}[tab]();
-  mountCharts(); drawEquity();
+  $("#app").innerHTML = {signals: signalsView, positions: positionsView, explore: exploreView, market: marketView, record: recordView}[tab]();
+  if (tab === "record") drawEquity();
+  if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
   window.scrollTo(0, y);
 }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("button,th"); if (!t) return;
-  if (t.dataset.t) { tab = t.dataset.t; document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); }
-  else if (t.dataset.style) { style = t.dataset.style; render(); }
-  else if (t.dataset.chart) { const id = t.dataset.chart; openCharts.has(id) ? openCharts.delete(id) : openCharts.add(id); render(); ensureHistory(t.dataset.sym); }
-  else if (t.dataset.run) { runWorkflow(t.dataset.run); }
-  else if (t.dataset.savetoken) { try { localStorage.setItem("gh_token", $("#tok").value.trim()); } catch (e) {} render(); }
-  else if (t.dataset.cleartoken) { try { localStorage.removeItem("gh_token"); } catch (e) {} render(); }
-  else if (t.dataset.sort) { secSort = t.dataset.sort; render(); }
+  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode]"); if (!t) return;
+  const d = t.dataset;
+  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); }
+  else if (d.style) { style = d.style; render(); }
+  else if (d.act === "theme") toggleTheme();
+  else if (d.act === "run") openRun();
+  else if (d.act === "close") closeSheet();
+  else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
+  else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
+  else if (d.mode && SHEET) { SHEET.mode = d.mode; paintSheet(); }
+  else if (d.search) lookup($("#q").value);
+  else if (d.quick) { $("#q").value = d.quick; lookup(d.quick); }
+  else if (d.run) runWorkflow(d.run);
+  else if (d.savetoken) { store.set("gh_token", $("#tok").value.trim()); $("#pane").innerHTML = runPanel(); }
+  else if (d.cleartoken) { store.del("gh_token"); $("#pane").innerHTML = runPanel(); }
+  else if (d.sort) { secSort = d.sort; render(); }
 });
-window.addEventListener("resize", () => { mountCharts(); drawEquity(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "q") lookup(e.target.value); if (e.key === "Escape" && SHEET) closeSheet(); });
+document.addEventListener("input", (e) => { if (e.target.id === "q") SEARCH = e.target.value; });
+["touchstart", "touchmove", "mousedown", "mousemove"].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (e.target.id === "sheetcv" && (ev.startsWith("touch") || e.buttons)) sheetPointer(e);
+  if (e.target.id === "eq" && (ev.startsWith("touch") || e.buttons)) { const r = e.target.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; drawEquity(t.clientX - r.left); }
+}, {passive: true}));
+window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if (SHEET && SHEET.sym) drawSheetChart(); });
+
+// pull to refresh (only when the page is scrolled to the top and the sheet is closed)
+(function () {
+  let y0 = null, dy = 0; const p = $("#ptr");
+  document.addEventListener("touchstart", (e) => { y0 = window.scrollY === 0 && !SHEET ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
+  document.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = e.touches[0].clientY - y0; p.style.height = dy > 20 ? Math.min(40, dy / 2) + "px" : "0"; p.textContent = dy > 90 ? "Release to refresh" : "Pull to refresh"; }, {passive: true});
+  document.addEventListener("touchend", async () => { p.style.height = "0"; if (y0 !== null && dy > 90) { toast("Refreshing…"); await loadData(); render(); loadQuotes(); } y0 = null; });
+})();
+
 (async function init() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  if (await loadData()) { render(); paintLive(); await loadQuotes(); }
+  await loadData(); render(); paintLive(); await loadQuotes();
   setInterval(() => { if (!document.hidden && marketOpen()) loadQuotes(); }, 60000);
-  setInterval(() => { if (!document.hidden) loadData().then(render); }, 10 * 60000);
+  setInterval(() => { if (!document.hidden) loadData().then(() => render(true)); }, 10 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && QTIME && Date.now() - QTIME > 90000) loadQuotes(); });
 })();
 </script>
 </body>

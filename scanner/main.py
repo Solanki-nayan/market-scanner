@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import data, demo, disclosed, fundamentals, news, report, strategies, telegram
+from . import data, demo, disclosed, events, fundamentals, news, report, strategies, telegram
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
 from .state import State
@@ -114,8 +114,11 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     # ---- data readiness gate: never scan half-published data
     if live:
         gate = data.check_freshness(prices, bench, expected, cfg.min_fresh_share)
+        universe_coverage = gate["total"] / max(1, len(universe))
         print(f"[scan] now={now:%Y-%m-%d %H:%M} IST · expected session {expected} · latest-candle date {gate['data_date']}"
-              f" · fresh {gate['fresh']}/{gate['total']} · Nifty last candle {gate.get('bench_date')}")
+              f" · fresh {gate['fresh']}/{gate['total']} downloaded ({gate['fresh'] / max(1, len(universe)):.1%} of universe)"
+              f" · universe coverage {gate['total']}/{len(universe)} ({universe_coverage:.1%})"
+              f" · Nifty last candle {gate.get('bench_date')}")
         if not gate["ok"]:
             print(f"[scan] NOT READY: {gate['reason']}")
             if speak:
@@ -135,7 +138,7 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     sectors = dict(zip(universe["symbol"], universe["sector"])) if "sector" in universe else {}
     t_of = dict(zip(universe["symbol"], universe["ticker"]))
 
-    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback)
+    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r)
     tracker.update(prices, bench)
 
     # Same candle already issued (e.g. first run after upgrading, before a state file existed): do not issue a second set.
@@ -174,6 +177,15 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     kept = [s for s in kept if strategies.sector_ok(s, ctx, cfg)]
     sector_blocked = n_regime_kept - len(kept)
     picked = strategies.pick_top(kept, cfg, sectors)
+    slots = max(0, cfg.max_open_positions - len(tracker.active()))   # portfolio cap: open + pending ideas
+    if len(picked) > slots:
+        print(f"[scan] open-position cap: {len(tracker.active())} active, keeping {slots} of {len(picked)} new ideas")
+        picked = sorted(picked, key=lambda x: -x.score)[:slots]
+    if picked and not args.demo:
+        for s_ in picked:       # results-date warning (fail-soft; shown, never scored)
+            warn = events.earnings_warning(s_.symbol, date.fromisoformat(data_date), cfg.earnings_warn_days)
+            if warn:
+                s_.news_flags.append(warn)
     if picked and not args.demo:   # DISCLOSED data, logged and shown but never scored
         deliv = disclosed.fetch_delivery(date.fromisoformat(data_date))
         for s_ in picked:
@@ -267,7 +279,7 @@ def run_morning(args, cfg: Config) -> int:
             warnings.append(f"The evening scan for {report._date(expected.isoformat())} could not be completed "
                             "(data not available or market holiday). No new signals were issued for that session.")
 
-    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback)
+    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r)
     symbols = tracker.active_symbols()
 
     if args.demo:
@@ -327,7 +339,7 @@ def run_morning(args, cfg: Config) -> int:
 
 # ------------------------------------------------------------ small tools
 def run_stats(args, cfg: Config) -> int:
-    t = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback)
+    t = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r)
     print(telegram.strip_html(report._stats_block(t.stats(), cfg)))
     return 0
 

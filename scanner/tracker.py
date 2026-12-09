@@ -40,10 +40,12 @@ def _empty() -> pd.DataFrame:
     return pd.DataFrame(data)[COLUMNS]
 
 
-def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series | None = None) -> dict:
+def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series | None = None,
+             be_r: float | None = None) -> dict:
     """Replay one signal over candles AFTER its issue date. Returns the fields to update.
 
-    `trail` (optional, indexed by date) is a stop level that may only ratchet upwards."""
+    `trail` (optional, indexed by date) is a stop level that may only ratchet upwards.
+    `be_r` (optional) moves the stop to the fill price once a candle reaches +be_r R; it applies from the NEXT candle."""
     bars = list(later.itertuples())
     if not bars:
         return {}
@@ -81,14 +83,17 @@ def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series |
                 "r_gross": round(r_gross, 3), "r_net": round(r_net, 3),
             })
             break
+        if be_r is not None and cur_stop < fill and b.High >= fill + be_r * risk:
+            cur_stop = fill
     return out
 
 
 class Tracker:
-    def __init__(self, path, cost_pct: float = 0.30, trail_lookback: int = 50):
+    def __init__(self, path, cost_pct: float = 0.30, trail_lookback: int = 50, be_r: float | None = None):
         self.path = Path(path)
         self.cost_pct = cost_pct
         self.trail_lookback = trail_lookback
+        self.be_r = be_r
         self.df = self._load()
 
     def _load(self) -> pd.DataFrame:
@@ -194,7 +199,7 @@ class Tracker:
             if later.empty:
                 continue
             trail = d["Low"].rolling(self.trail_lookback).min().shift(1) if row["style"] == "MID" else None
-            upd = simulate(row.to_dict(), later, self.cost_pct, trail)
+            upd = simulate(row.to_dict(), later, self.cost_pct, trail, self.be_r)
             for col, val in upd.items():
                 self.df.at[idx, col] = val
             if upd.get("status") != row["status"]:

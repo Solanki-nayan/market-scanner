@@ -43,6 +43,9 @@ VARIANTS = {
     "wide_stop": dict(swing_stop_atr=2.0, min_rr=1.2),
     # the same rules WITHOUT the ADX / squeeze / failed-breakout / resistance / sector filters: shows what they add
     "no_extra_filters": dict(use_extra_filters=False),
+    # exit ideas: stop moves to the entry price after +1R / +1.5R (compare with base in BOTH halves before adopting)
+    "breakeven_1r": dict(breakeven_r=1.0),
+    "breakeven_1_5r": dict(breakeven_r=1.5),
     # the rules as they were before the Dec 2026 backtest decisions (pullback on, SHORT allowed in NEUTRAL markets)
     "old_rules": dict(enable_pullback=True, short_only_in_bull=False),
 }
@@ -224,7 +227,7 @@ def _replay(prep: Prepared, sym: str, i: int, sig, cfg: Config):
     if later.empty:
         return None
     sd = {"stop": sig.stop, "target": sig.target, "chase_limit": sig.chase_limit, "max_hold": sig.max_hold}
-    res = simulate(sd, later, cfg.round_trip_cost_pct, prep.trail[sym] if sig.style == "MID" else None)
+    res = simulate(sd, later, cfg.round_trip_cost_pct, prep.trail[sym] if sig.style == "MID" else None, cfg.breakeven_r)
     status = res.get("status", "")
     if status == "INVALID":
         return "INVALID"

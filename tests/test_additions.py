@@ -1,0 +1,58 @@
+from datetime import date
+
+import pandas as pd
+
+from scanner import events, main
+from scanner.tracker import simulate
+
+
+def _bars(rows, start="2026-01-02"):
+    idx = pd.bdate_range(start, periods=len(rows))
+    return pd.DataFrame(rows, columns=["Open", "High", "Low", "Close"], index=idx).assign(Volume=1000)
+
+
+SIG = {"stop": 90.0, "target": 130.0, "chase_limit": 101.0, "max_hold": 20}
+
+
+def test_breakeven_moves_stop_to_entry_after_1r_from_next_candle():
+    # fill 100, risk 10. Day 1 reaches +1R (110) -> stop moves to 100 from day 2. Day 2 falls to 99 -> stopped at 100.
+    bars = _bars([(100, 110, 99.5, 108), (108, 109, 99, 100), (100, 101, 95, 96)])
+    plain = simulate(SIG, bars, 0.0)
+    be = simulate(SIG, bars, 0.0, be_r=1.0)
+    assert be["status"] == "CLOSED_STOP" and be["exit_price"] == 100.0 and be["r_net"] == 0.0
+    # without breakeven the same path is still running (stop at 90)
+    assert plain.get("status") == "OPEN"
+
+
+def test_breakeven_does_not_apply_on_the_same_candle_and_is_off_by_default():
+    bars = _bars([(100, 110, 99, 105)])          # touches +1R and falls to 99 in one candle: stop (90) is untouched
+    assert simulate(SIG, bars, 0.0, be_r=1.0)["status"] == "OPEN"
+    gap = _bars([(100, 110, 99.5, 108), (98, 99, 97, 98)])      # next day gaps below entry: exits at the open (98), worse than 0R
+    out = simulate(SIG, gap, 0.0, be_r=1.0)
+    assert out["exit_price"] == 98.0 and out["r_net"] < 0
+
+
+def test_earnings_warning_inside_and_outside_the_window_and_failsoft():
+    today = date(2026, 12, 9)
+    cal = lambda t: {"Earnings Date": [date(2026, 12, 12)]}
+    w = events.earnings_warning("ABC", today, 7, cal)
+    assert w and "2026-12-12" in w and "3d" in w
+    assert events.earnings_warning("ABC", today, 2, cal) is None                      # beyond the window
+    assert events.next_earnings("ABC", today, lambda t: {"Earnings Date": [date(2026, 11, 1)]}) is None   # already past
+    assert events.next_earnings("ABC", today, lambda t: {}) is None
+    assert events.next_earnings("ABC", today, lambda t: None) is None
+
+    def boom(t):
+        raise RuntimeError("yahoo down")
+    assert events.earnings_warning("ABC", today, 7, boom) is None
+    ts = lambda t: {"Earnings Date": [pd.Timestamp("2026-12-10")]}                       # pandas timestamps work too
+    assert "1d" in events.earnings_warning("ABC", today, 7, ts)
+
+
+def test_open_position_cap_limits_new_ideas(tmp_path, monkeypatch, capsys):
+    import dataclasses
+    orig = main.Config
+    monkeypatch.setattr(main, "Config", lambda: dataclasses.replace(orig(), max_open_positions=0))
+    assert main.main(["scan", "--demo", "--dry-run", "--log", str(tmp_path / "log.csv")]) == 0
+    out = capsys.readouterr().out
+    assert "open-position cap" in out and "keeping 0" in out
