@@ -111,6 +111,8 @@ const CFG = window.SCANNER_CONFIG || {};
 const W = () => (CFG.workerUrl || "").replace(/\/$/, "");
 let D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, tab = "signals", style = "ALL", secSort = "strength";
 let EXTRA = {};           // candles / quotes for symbols searched on the Explore tab
+let MI = {universe: null, quotes: [], status: "idle", error: "", asof: null, requested: 0};
+let FII = null, MI_BUSY = false;
 let WATCH = [];           // localStorage watchlist (symbols without .NS)
 let SEARCH = "", SHEET = null;
 const store = {get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} }};
@@ -191,6 +193,98 @@ function marketOpen() {
   const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000);
   const m = ist.getHours() * 60 + ist.getMinutes(), d = ist.getDay();
   return d >= 1 && d <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 40;
+}
+async function loadMarketIntel(force) {
+  if (MI_BUSY) return;
+  MI_BUSY = true;
+  try {
+    if (!MI.universe) {
+      const r = await fetch("market-universe.json?ts=" + Date.now(), {cache: "no-store"});
+      if (!r.ok) throw new Error("Liquidity universe not published yet");
+      MI.universe = await r.json();
+    }
+    if (!FII) {
+      try { const f = await fetch("fii-dii.json?ts=" + Date.now(), {cache: "no-store"}); if (f.ok) FII = await f.json(); } catch (e) {}
+    }
+    const stocks = (MI.universe && MI.universe.stocks) || [];
+    if (!stocks.length) throw new Error("No liquidity-ranked stock universe is available yet");
+    if (!W()) throw new Error("Cloudflare Worker URL is not configured");
+    if (!force && MI.asof && Date.now() - new Date(MI.asof).getTime() < 4 * 60000) { MI_BUSY = false; return; }
+    MI.status = "loading"; MI.error = "";
+    if (tab === "market") render(true);
+    const symbols = stocks.slice(0, 2000).map((x) => x.symbol).filter(Boolean);
+    const response = await fetch(W() + "/?market=1", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({symbols})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || result.error || ("Market feed HTTP " + response.status));
+    MI.quotes = result.quotes || []; MI.asof = result.asof || new Date().toISOString();
+    MI.requested = result.requested || symbols.length; MI.received = result.received || MI.quotes.length;
+    MI.coverage = result.coverage_pct; MI.source = result.source || "NSE market data"; MI.delay = result.delay || "";
+    MI.status = "ready";
+  } catch (e) {
+    MI.status = "error"; MI.error = e.message || "Market data unavailable";
+  } finally {
+    MI_BUSY = false;
+    if (tab === "market") render(true);
+  }
+}
+function marketMoverRows() {
+  const stocks = (MI.universe && MI.universe.stocks) || [], bySymbol = Object.fromEntries(stocks.map((s) => [s.symbol, s]));
+  const rows = (MI.quotes || []).map((q) => {
+    const meta = bySymbol[q.symbol] || {}, prev = Number(q.prev), price = Number(q.price);
+    if (!Number.isFinite(prev) || prev <= 0 || !Number.isFinite(price) || price <= 0) return null;
+    return {...q, sector: q.sector || meta.sector || "Unclassified", avg_volume: Number(meta.avg_volume) || null,
+      avg_turnover_cr: Number(meta.avg_turnover_cr) || null, change_pct: (price / prev - 1) * 100};
+  }).filter(Boolean);
+  const sectorValues = {};
+  rows.forEach((q) => { (sectorValues[q.sector] ||= []).push(q.change_pct); });
+  const median = (a) => { const x = a.slice().sort((u,v)=>u-v), n=x.length; return n ? (n%2 ? x[(n-1)/2] : (x[n/2-1]+x[n/2])/2) : null; };
+  const sectorMedian = Object.fromEntries(Object.entries(sectorValues).map(([k,v])=>[k,median(v)]));
+  const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000), minutes = ist.getHours()*60+ist.getMinutes();
+  const fraction = Math.max(0.08, Math.min(1, (minutes - 555) / 375));
+  return rows.map((q) => {
+    const sec = sectorMedian[q.sector], relVol = q.avg_volume && q.volume != null ? Number(q.volume) / (q.avg_volume * fraction) : null;
+    const reasons = [];
+    if (relVol != null && relVol >= 1.5) reasons.push("Unusual volume ~" + num(relVol,1) + "× time-adjusted average");
+    if (sec != null && Math.abs(sec) >= 0.35 && Math.sign(sec) === Math.sign(q.change_pct)) reasons.push("Moving with " + q.sector + " sector (median " + pct(sec) + ")");
+    if (sec != null && q.change_pct - sec >= 1.5) reasons.push("Outperforming sector by " + num(q.change_pct-sec,1) + " pp");
+    if (sec != null && sec - q.change_pct >= 1.5) reasons.push("Underperforming sector by " + num(sec-q.change_pct,1) + " pp");
+    if (Math.abs(q.change_pct) >= 4) reasons.push("Sharp price momentum; catalyst not verified");
+    if (!reasons.length) reasons.push("No verified catalyst identified from available price/sector data");
+    return {...q, sector_change: sec, relative_volume: relVol, reasons};
+  });
+}
+function marketMoversTable(rows, positive) {
+  const list = rows.filter((q) => positive ? q.change_pct > 0 : q.change_pct < 0)
+    .sort((a,b) => positive ? b.change_pct-a.change_pct : a.change_pct-b.change_pct).slice(0,20);
+  if (!list.length) return '<div class="note">No qualifying quotes received yet.</div>';
+  return '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Change</th><th>Sector</th><th>Vol</th><th>Possible explanation</th></tr>' + list.map((q) =>
+    '<tr><td><b>' + esc(q.symbol) + '</b><div class="note" style="margin:0">₹' + num(q.price,2) + '</div></td>' +
+    '<td class="' + cls(q.change_pct) + '"><b>' + pct(q.change_pct) + '</b></td>' +
+    '<td>' + esc(q.sector) + (q.sector_change != null ? '<div class="note" style="margin:0">' + pct(q.sector_change) + '</div>' : '') + '</td>' +
+    '<td>' + (q.relative_volume != null ? num(q.relative_volume,1) + '×' : '–') + '</td>' +
+    '<td style="min-width:190px">' + esc(q.reasons.join(" · ")) + '</td></tr>').join("") + '</table></div>';
+}
+function marketIntelView() {
+  const f = FII || {}, latest = f.latest || {}, rows = marketMoverRows();
+  const flows = '<div class="card"><div class="row"><div class="k">FII / DII cash-market flows</div><span class="badge">Daily · ' + (f.available ? 'available' : 'waiting') + '</span></div>' +
+    (f.available && latest.date ? '<div class="grid"><div><div class="k">FII net</div><div class="v ' + cls(latest.fii_net_cr) + '">₹' + num(latest.fii_net_cr,0) + ' Cr</div></div>' +
+      '<div><div class="k">DII net</div><div class="v ' + cls(latest.dii_net_cr) + '">₹' + num(latest.dii_net_cr,0) + ' Cr</div></div>' +
+      '<div><div class="k">FII 5 sessions</div><div class="v ' + cls(f.fii_net_5d_cr) + '">₹' + num(f.fii_net_5d_cr,0) + ' Cr</div></div>' +
+      '<div><div class="k">DII 5 sessions</div><div class="v ' + cls(f.dii_net_5d_cr) + '">₹' + num(f.dii_net_5d_cr,0) + ' Cr</div></div></div>' +
+      '<div class="note">Latest session: ' + esc(latest.date) + ' · ' + esc(latest.status || 'reported') + '. ' + esc(f.note || '') + '</div>' :
+      '<div class="note">' + esc(f.error || 'Waiting for the free daily FII/DII source. Institutional flows will not be estimated when unavailable.') + '</div>') +
+    '<div class="note">Source: ' + esc(f.source || 'FII Markets') + ' · <a href="https://fii.markets/api" target="_blank" rel="noopener">API details</a></div></div>';
+  const u = MI.universe || {};
+  const status = MI.status === 'loading' ? 'Fetching up to 2,000 NSE quotes…' : MI.status === 'error' ? MI.error :
+    MI.status === 'ready' ? (MI.received + '/' + MI.requested + ' quotes · ' + num(MI.coverage,1) + '% coverage · ' + new Date(MI.asof).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})) : 'Open this tab to fetch intraday market data.';
+  const movers = '<div class="card"><div class="row"><div class="k">Intraday movers · liquidity-ranked NSE universe</div><button class="sm pri" data-market-refresh="1">Refresh</button></div>' +
+    '<div class="note">Universe: ' + num(u.count || 0,0) + ' / ' + num(u.target || 2000,0) + ' · ranked by 20-session average traded value · ' + esc(u.asof || 'not generated') + '</div>' +
+    '<div class="note">' + esc(status) + '</div>' +
+    (MI.status === 'ready' ? '<div class="note">' + esc(MI.source || '') + ' · ' + esc(MI.delay || '') + '</div><div class="k" style="margin-top:14px">Top 20 gainers</div>' + marketMoversTable(rows,true) + '<div class="k" style="margin-top:18px">Top 20 losers</div>' + marketMoversTable(rows,false) : '<div class="note" style="margin-top:12px">' + (MI.status === 'error' ? 'Check the Worker deployment and the NSE market-data service. No synthetic prices are shown.' : 'Intraday quotes are requested only while this tab is open.') + '</div>') + '</div>';
+  return flows + movers + '<div class="note" style="padding:0 4px 12px">Market quotes are delayed and provided for informational/learning use only, not for real-time trading or investment advice. Possible explanations are rule-based correlations, not verified causes. Relative volume is time-of-day adjusted against the 20-session average.</div>';
 }
 async function loadQuotes() {
   if (!D) return;
@@ -382,7 +476,7 @@ function marketView() {
       return '<div class="tile" style="background:hsl(' + hue + ',55%,' + (36 - Math.abs(t - .5) * 6) + '%)"><b>' + esc(x.sector) + "</b><span>" + num(x.strength, 0) + " · " + (r == null ? "–" : pct(r)) + "</span></div>"; }).join("") + "</div>" + '<div class="note">Colour = strength (0 red → 100 green), the 1w/1m/3m/6m blend used by the sector filter.</div>' : '<div class="note">Sector ranking appears after a scan that has the Nifty 500 list with industries.</div>') + "</div>";
   const idx = Object.entries(D.indices || {}).map(([sym, name]) => { const q = Q[sym]; if (!q) return ""; const c = chgOf(q);
     return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -c : c) + '">' + pct(c) + "</span></div></div>"; }).join("");
-  return h + '<div class="card"><div class="k">Live indices</div>' + (idx ? '<div class="grid">' + idx + "</div>" : '<div class="note">' + (W() ? "No live index data right now." : "Set workerUrl in config.js for live indices.") + "</div>") + "</div>";
+  return h + marketIntelView() + '<div class="card"><div class="k">Live indices</div>' + (idx ? '<div class="grid">' + idx + "</div>" : '<div class="note">' + (W() ? "No live index data right now." : "Set workerUrl in config.js for live indices.") + "</div>") + "</div>";
 }
 function recordView() {
   const st = D.stats || {}, t = st.total || {}, al = st.alpha || {}, C = D.closed || [];
@@ -524,9 +618,10 @@ function render(soft) {
   window.scrollTo(0, y);
 }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode]"); if (!t) return;
+  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh]"); if (!t) return;
   const d = t.dataset;
-  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); }
+  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); if (tab === "market") loadMarketIntel(); }
+  else if (d.marketRefresh) loadMarketIntel(true);
   else if (d.style) { style = d.style; render(); }
   else if (d.act === "theme") toggleTheme();
   else if (d.act === "run") openRun();
@@ -561,6 +656,7 @@ window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await loadData(); render(); paintLive(); await loadQuotes();
   setInterval(() => { if (!document.hidden && marketOpen()) loadQuotes(); }, 60000);
+  setInterval(() => { if (!document.hidden && tab === "market" && marketOpen()) loadMarketIntel(true); }, 5 * 60000);
   setInterval(() => { if (!document.hidden) loadData().then(() => render(true)); }, 10 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && QTIME && Date.now() - QTIME > 90000) loadQuotes(); });
 })();

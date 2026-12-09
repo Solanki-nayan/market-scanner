@@ -1,11 +1,12 @@
-# Market Scanner (free, NSE, daily candles)
+# Market Scanner (free sources, daily strategies + intraday market intelligence)
 
-Scans the Nifty 500 **every morning before the open and every evening after the close**, finds rule-based setups for
-swing, short-term, mid-term and long-term holding, and sends entry / stop / target to Telegram. Every signal is logged and
-replayed against later prices, so you see the real hit rate - versus the Nifty - before risking money.
+The existing rule-based strategy scanner continues to scan the Nifty 500 for swing, short-term, mid-term and long-term
+setups. A separate market-intelligence module builds a daily liquidity-ranked universe of up to 2,000 NSE EQ stocks,
+shows intraday gainers/losers in the dashboard, and tracks daily FII/DII cash-market flows.
 
-**Cost: Rs 0.** GitHub Actions (free tier), Yahoo Finance via `yfinance`, NSE's public Nifty 500 list, Google News /
-Economic Times RSS, Telegram Bot API. No paid API anywhere. Intraday and index options are skipped (no reliable free data).
+**Cost target: Rs 0.** GitHub Actions, Yahoo Finance via `yfinance`, NSE security master, NSE CM Market MCP quotes,
+FII Markets' free API, Google News / Economic Times RSS and Telegram Bot API. Free sources are best-effort and can
+rate-limit, delay or change their schemas; coverage and freshness are displayed instead of being assumed.
 
 > A rules-based screen, not a prediction engine and not investment advice. Most retail rule-based systems have little or no
 > edge after costs. Trust the **track record and the backtest**, not any single signal.
@@ -74,6 +75,49 @@ Accuracy and safety features:
   (there is no evidence yet that they predict anything; the tone is logged so you can test that later).
 - **Everything is logged** with each signal (relative strength, volume, RSI, volatility, market state, breadth, sector, news tag),
   and every closed trade records its return **vs Nifty** (alpha). That is how the system can be validated and tuned honestly.
+
+
+## Market intelligence (new)
+
+This is separate from the Nifty 500 strategy engine: the daily strategy universe and its backtest remain unchanged.
+
+- **Liquidity universe:** `scanner.market_intelligence` downloads the NSE EQ security master, estimates 20-session
+  average traded value (`close × volume`) using Yahoo Finance daily candles, and publishes up to 2,000 eligible stocks
+  ranked by average turnover. The daily GitHub workflow writes `docs/market-universe.json` and
+  `data/market-universe.csv`. If a refresh is incomplete, an existing complete 2,000-stock file is preserved.
+- **Intraday gainers/losers:** the Market dashboard requests bulk quotes for the published universe through the
+  Cloudflare Worker and NSE's `get_bulk_quote` MCP tool (50 symbols per call). It ranks the received quotes by change
+  from previous close and displays up to 20 gainers and 20 losers, sector median movement and time-adjusted relative
+  volume. It refreshes while the Market tab is open (5-minute browser interval). The quote provider documents a
+  roughly 1–3 minute delay; this is not a tick feed. Some securities may be missing and are shown in the coverage count.
+- **Possible move explanations:** rules identify unusual volume, sector-aligned movement and relative outperformance /
+  underperformance. These are correlations, not verified causes. The UI does not invent a news catalyst; it says when
+  no verified catalyst is attached. Sector may show `Unclassified` where the source does not provide an industry.
+- **FII/DII:** the workflow retries the free FII Markets daily endpoint after market close and publishes
+  `docs/fii-dii.json`. It displays daily net flows and 5-session cumulative net flows, with source attribution.
+  These are daily cash-market flows, not live institutional orders; provisional figures may be revised.
+
+### Enable the market-intelligence workflow
+
+1. Deploy the updated `worker/worker.js` to the same Cloudflare Worker URL already configured in `docs/config.js`.
+2. Commit the new `.github/workflows/market-intelligence.yml` and `scanner/market_intelligence.py` files to the default
+   branch. GitHub Actions needs `contents: write` workflow permission to publish the JSON/CSV files.
+3. In GitHub Actions, run **market-intelligence** manually with `refresh` once. The scheduled job rebuilds the liquidity
+   universe at 07:30 IST and retries FII/DII data at 18:45, 19:45, 20:45 and 21:45 IST on weekdays.
+4. Open the dashboard's **Market** tab. It loads the latest published universe and FII/DII file, then requests bulk
+   intraday quotes from the Worker. No GitHub access-token or dashboard token code was changed.
+
+**Data-use limitation:** NSE describes its MCP market data as delayed by approximately 1–3 minutes and for
+informational/learning purposes, not real-time trading, investment advice or commercial products. Do not use this
+intraday panel as an execution feed or as an automated trading trigger. Free-source availability is not guaranteed.
+
+Run manually:
+
+```bash
+python -m scanner.market_intelligence refresh --limit 2000
+python -m scanner.market_intelligence universe --limit 2000
+python -m scanner.market_intelligence flows
+```
 
 ## Setup (about 10 minutes)
 

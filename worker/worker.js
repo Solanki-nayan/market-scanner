@@ -9,7 +9,8 @@ const ALLOWED = /^(\^[A-Z0-9]{2,15}|[A-Z0-9&-]{1,20}\.NS)$/;
 const MAX_SYMBOLS = 40;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8",
 };
 
@@ -82,9 +83,204 @@ async function history(sym, ctx) {
   return resp;
 }
 
+
+// Bulk market-intelligence quotes through NSE's official CM Market MCP endpoint.
+// NSE documents these quotes as delayed 1-3 minutes and informational/learning use only.
+const NSE_MCP_ENDPOINT = "https://mcp.nseindia.in/cmmkt/mcp";
+const MARKET_MAX_SYMBOLS = 2000;
+const MARKET_BATCH_SIZE = 50; // NSE get_bulk_quote supports up to 50 symbols per tool call.
+
+async function mcpPayload(response) {
+  const body = await response.text();
+  if (!response.ok) throw new Error("NSE MCP HTTP " + response.status + ": " + body.slice(0, 180));
+  const type = response.headers.get("content-type") || "";
+  if (type.includes("text/event-stream") || body.includes("data:")) {
+    const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
+    for (let i = events.length - 1; i >= 0; i--) {
+      try { return JSON.parse(events[i]); } catch (e) {}
+    }
+    throw new Error("NSE MCP returned an unreadable event stream");
+  }
+  try { return JSON.parse(body); } catch (e) { throw new Error("NSE MCP returned invalid JSON"); }
+}
+
+async function mcpPost(body, sessionId) {
+  const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  if (sessionId) {
+    headers["MCP-Protocol-Version"] = "2025-03-26";
+    headers["Mcp-Session-Id"] = sessionId;
+  }
+  const response = await fetch(NSE_MCP_ENDPOINT, { method: "POST", headers, body: JSON.stringify(body) });
+  return { payload: await mcpPayload(response), sessionId: response.headers.get("mcp-session-id") || sessionId };
+}
+
+function resultObjects(value, out = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) resultObjects(item, out);
+  } else if (value && typeof value === "object") {
+    const keys = Object.keys(value).map((k) => k.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    if (keys.some((k) => ["symbol", "tradingsymbol", "ticker", "symbolname"].includes(k))) out.push(value);
+    for (const [key, child] of Object.entries(value)) {
+      if (child && typeof child === "object") {
+        if (/^[A-Z0-9&-]{1,20}$/.test(key.toUpperCase())) out.push({ ...child, symbol: child.symbol || child.tradingSymbol || key });
+        resultObjects(child, out);
+      }
+      else if (typeof child === "string" && (child.trim().startsWith("{") || child.trim().startsWith("["))) {
+        try { resultObjects(JSON.parse(child), out); } catch (e) {}
+      }
+    }
+  }
+  return out;
+}
+
+function flattenFields(value, out = {}) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    for (const [key, child] of Object.entries(value)) {
+      if (child && typeof child === "object" && !Array.isArray(child)) flattenFields(child, out);
+      else out[key] = child;
+    }
+  }
+  return out;
+}
+
+function fieldString(row, aliases) {
+  const map = new Map(Object.entries(flattenFields(row || {})).map(([k, v]) => [k.toLowerCase().replace(/[^a-z0-9]/g, ""), v]));
+  for (const alias of aliases) {
+    const value = map.get(alias.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    if (value !== undefined && value !== null && value !== "") return String(value);
+  }
+  return null;
+}
+
+function field(row, aliases) {
+  const map = new Map(Object.entries(flattenFields(row || {})).map(([k, v]) => [k.toLowerCase().replace(/[^a-z0-9]/g, ""), v]));
+  for (const alias of aliases) {
+    const value = map.get(alias.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    if (value !== undefined && value !== null && value !== "") {
+      const n = typeof value === "number" ? value : Number(String(value).replace(/[₹,% ,]/g, ""));
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return null;
+}
+
+function normalizeMarketRows(toolResult, requested) {
+  let value = toolResult && (toolResult.structuredContent || toolResult);
+  if (value && Array.isArray(value.content)) {
+    for (const part of value.content) {
+      if (part && typeof part.text === "string") {
+        try { value = JSON.parse(part.text); break; } catch (e) {}
+      }
+    }
+  }
+  const rows = resultObjects(value);
+  const wanted = new Set(requested);
+  const out = new Map();
+  for (const row of rows) {
+    const rawSymbol = fieldString(row, ["symbol", "tradingSymbol", "symbolName", "ticker", "identifier"]);
+    if (!rawSymbol) continue;
+    const symbol = String(rawSymbol).toUpperCase().replace(/-EQ$/, "").replace(/\.NS$/, "");
+    if (!wanted.has(symbol)) continue;
+    const price = field(row, ["lastPrice", "last_price", "ltp", "lastTradedPrice", "last_traded_price", "price"]);
+    if (price === null || price <= 0) continue;
+    out.set(symbol, {
+      symbol,
+      price,
+      prev: field(row, ["previousClose", "previous_close", "previousClosePrice", "prevClose", "prev_close", "closePrice"]),
+      high: field(row, ["dayHigh", "day_high", "dayHighPrice", "highPrice", "high"]),
+      low: field(row, ["dayLow", "day_low", "dayLowPrice", "lowPrice", "low"]),
+      volume: field(row, ["totalTradedVolume", "total_traded_volume", "totalTradedQuantity", "tradedVolume", "volume", "totalTradedQty"]),
+      turnover: field(row, ["totalTradedValue", "total_traded_value", "turnover"]),
+      sector: fieldString(row, ["sector", "industry", "industryName", "sectorName"]),
+      updatedAt: fieldString(row, ["lastUpdateTime", "last_update_time", "timestamp", "updatedAt"]),
+    });
+  }
+  return [...out.values()];
+}
+
+async function fetchNseMarket(symbols) {
+  const init = await mcpPost({
+    jsonrpc: "2.0", id: 1, method: "initialize",
+    params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "market-scanner", version: "2.0.0" } },
+  });
+  const sessionId = init.sessionId;
+  if (!init.payload || init.payload.error) throw new Error("NSE MCP initialization failed");
+  // MCP notification; some hosts respond 202 with an empty body, which is expected.
+  try {
+    await fetch(NSE_MCP_ENDPOINT, {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(sessionId ? { "Mcp-Session-Id": sessionId, "MCP-Protocol-Version": "2025-03-26" } : {}) },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    });
+  } catch (e) {}
+  const listed = await mcpPost({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }, sessionId);
+  const tools = listed.payload && listed.payload.result && listed.payload.result.tools || [];
+  const tool = tools.find((t) => String(t.name).toLowerCase() === "get_bulk_quote");
+  if (!tool) throw new Error("NSE MCP get_bulk_quote tool was not advertised");
+  const schema = tool.inputSchema || {}, props = schema.properties || {};
+  const symbolProp = Object.entries(props).find(([key]) => /symbols?/i.test(key));
+  if (!symbolProp) throw new Error("NSE MCP get_bulk_quote schema has no symbols input");
+  const [symbolKey, symbolSchema] = symbolProp;
+  const all = [];
+  let requestId = 3;
+  for (let i = 0; i < symbols.length; i += MARKET_BATCH_SIZE) {
+    const chunk = symbols.slice(i, i + MARKET_BATCH_SIZE);
+    const args = {};
+    args[symbolKey] = symbolSchema.type === "array" ? chunk : chunk.join(",");
+    if (props.exchange) args.exchange = "NSE";
+    if (props.segment) args.segment = "CM";
+    const required = schema.required || [];
+    for (const key of required) {
+      if (args[key] !== undefined) continue;
+      if (/exchange/i.test(key)) args[key] = "NSE";
+      else if (/segment/i.test(key)) args[key] = "CM";
+      else throw new Error("Unsupported required NSE MCP input: " + key);
+    }
+    const called = await mcpPost({ jsonrpc: "2.0", id: requestId++, method: "tools/call", params: { name: tool.name, arguments: args } }, sessionId);
+    if (called.payload && called.payload.error) throw new Error(called.payload.error.message || "NSE MCP quote call failed");
+    const result = called.payload && called.payload.result;
+    if (result && result.isError) throw new Error("NSE MCP quote tool returned an error");
+    all.push(...normalizeMarketRows(result, chunk));
+  }
+  return all;
+}
+
+async function marketIntelligence(request, ctx) {
+  let symbols = [];
+  if (request.method === "POST") {
+    try { const body = await request.json(); symbols = Array.isArray(body.symbols) ? body.symbols : []; }
+    catch (e) { return new Response(JSON.stringify({ error: "invalid JSON body" }), { status: 400, headers: CORS }); }
+  } else {
+    symbols = (new URL(request.url).searchParams.get("symbols") || "").split(",");
+  }
+  symbols = [...new Set(symbols.map((s) => String(s).trim().toUpperCase().replace(/\.NS$/, "")).filter((s) => /^[A-Z0-9&-]{1,20}$/.test(s)))];
+  if (!symbols.length || symbols.length > MARKET_MAX_SYMBOLS) {
+    return new Response(JSON.stringify({ error: "provide 1-2000 valid NSE equity symbols", requested: symbols.length }), { status: 400, headers: CORS });
+  }
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(symbols.join(",")));
+  const fingerprint = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const key = new Request("https://market-intel.local/?key=" + fingerprint);
+  if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
+  try {
+    const quotes = await fetchNseMarket(symbols);
+    const body = JSON.stringify({
+      asof: new Date().toISOString(), source: "NSE CM Market MCP",
+      delay: "Approximately 1-3 minutes delayed; informational/learning use only.",
+      requested: symbols.length, received: quotes.length,
+      coverage_pct: Math.round(quotes.length / symbols.length * 1000) / 10, quotes,
+    });
+    const response = new Response(body, { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=60" } });
+    if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, response.clone()));
+    return response;
+  } catch (error) {
+    return new Response(JSON.stringify({ error: "NSE market feed unavailable", detail: String(error.message || error), requested: symbols.length, received: 0 }), { status: 502, headers: CORS });
+  }
+}
+
 async function handle(request, ctx) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(request.url);
+  if (url.searchParams.has("market")) return marketIntelligence(request, ctx);
   if (url.searchParams.get("intraday")) return intraday(url.searchParams.get("intraday").trim().toUpperCase(), ctx);
   if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx);
   const symbols = [...new Set((url.searchParams.get("symbols") || "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean))];
