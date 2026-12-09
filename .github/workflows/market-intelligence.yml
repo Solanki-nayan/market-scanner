@@ -1,0 +1,63 @@
+name: market-intelligence
+
+on:
+  schedule:
+    # 07:30 IST: rebuild the liquidity-ranked universe before the market opens.
+    - cron: "0 2 * * 1-5"
+    # Retry the daily FII/DII report after close; the publisher may update it late.
+    - cron: "15 13 * * 1-5"
+    - cron: "15 14 * * 1-5"
+    - cron: "15 15 * * 1-5"
+    - cron: "15 16 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Which market-intelligence data to refresh"
+        type: choice
+        options: [universe, flows, refresh]
+        default: refresh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-intelligence
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Select refresh mode
+        id: mode
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 2 * * 1-5" ]; then
+            echo "mode=universe" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=flows" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Refresh market intelligence data
+        run: python -m scanner.market_intelligence "${{ steps.mode.outputs.mode }}" --limit 2000
+      - name: Commit updated market intelligence data
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No market-intelligence changes to commit"
+          else
+            git commit -m "market-intel: refresh ${{ steps.mode.outputs.mode }} data"
+            git pull --rebase
+            git push
+          fi
