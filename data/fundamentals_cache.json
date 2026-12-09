@@ -1,4 +1,27 @@
 {
+ "360ONE": {
+  "fetched": "2026-12-09",
+  "info": {
+   "debtToEquity": 167.375,
+   "earningsGrowth": -0.062,
+   "freeCashflow": -17015149568,
+   "industry": "Asset Management",
+   "interest_cover": 2.4572809522489303,
+   "marketCap": 557608927232,
+   "operatingCashflow": -21037099008,
+   "pegRatio": 2.29,
+   "priceToBook": 5.050465,
+   "profitMargins": 0.25353,
+   "profit_cagr": 0.22726457606551742,
+   "returnOnAssets": 0.06834,
+   "returnOnEquity": 0.1265,
+   "revenueGrowth": 0.139,
+   "revenue_cagr": 0.23968855960451596,
+   "roce": 0.13507595943072973,
+   "sector": "Financial Services",
+   "trailingPE": 42.67685
+  }
+ },
  "ACE": {
   "fetched": "2026-11-30",
   "info": {
@@ -691,6 +714,29 @@
    "trailingPE": 23.621408
   }
  },
+ "LALPATHLAB": {
+  "fetched": "2026-12-09",
+  "info": {
+   "debtToEquity": 8.394,
+   "earningsGrowth": 0.274,
+   "freeCashflow": 5342016000,
+   "industry": "Diagnostics & Research",
+   "interest_cover": 30.345833333333335,
+   "marketCap": 342096412672,
+   "operatingCashflow": 7138079744,
+   "pegRatio": 7.76,
+   "priceToBook": 12.447979,
+   "profitMargins": 0.19231,
+   "profit_cagr": 0.2832951609321388,
+   "returnOnAssets": 0.14042,
+   "returnOnEquity": 0.22607,
+   "revenueGrowth": 0.196,
+   "revenue_cagr": 0.11063572953932543,
+   "roce": 0.25669302906938135,
+   "sector": "Healthcare",
+   "trailingPE": 58.43759
+  }
+ },
  "LENSKART": {
   "fetched": "2026-11-30",
   "info": {
@@ -740,6 +786,29 @@
    "revenueGrowth": 0.327,
    "sector": "Financial Services",
    "trailingPE": 9.406489
+  }
+ },
+ "MANKIND": {
+  "fetched": "2026-12-09",
+  "info": {
+   "debtToEquity": 30.365,
+   "earningsGrowth": 0.389,
+   "freeCashflow": 17289062400,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 4.682791285127881,
+   "marketCap": 1139284377600,
+   "operatingCashflow": 33030899712,
+   "pegRatio": 4.31,
+   "priceToBook": 6.4773564,
+   "profitMargins": 0.14583,
+   "profit_cagr": 0.1427544709406725,
+   "returnOnAssets": 0.070489995,
+   "returnOnEquity": 0.1356,
+   "revenueGrowth": 0.173,
+   "revenue_cagr": 0.17731363147486556,
+   "roce": 0.1374949703971949,
+   "sector": "Healthcare",
+   "trailingPE": 50.84808
   }
  },
  "MCX": {
@@ -1073,6 +1142,28 @@
    "roce": 0.28233690515744475,
    "sector": "Consumer Cyclical",
    "trailingPE": 93.904366
+  }
+ },
+ "TVSMOTOR": {
+  "fetched": "2026-12-09",
+  "info": {
+   "debtToEquity": 320.877,
+   "earningsGrowth": 0.502,
+   "freeCashflow": -20338712576,
+   "industry": "Auto Manufacturers",
+   "interest_cover": 3.1718669062965916,
+   "operatingCashflow": 8346399744,
+   "pegRatio": 1.51,
+   "priceToBook": 18.440313,
+   "profitMargins": 0.05819,
+   "profit_cagr": 0.31456842625604486,
+   "returnOnAssets": 0.08831,
+   "returnOnEquity": 0.3723,
+   "revenueGrowth": 0.394,
+   "revenue_cagr": 0.20207407485564266,
+   "roce": 0.2882105059808603,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 54.675358
   }
  },
  "UNIONBANK": {
