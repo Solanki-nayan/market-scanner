@@ -14,12 +14,23 @@ const CORS = {
   "Content-Type": "application/json; charset=utf-8",
 };
 
+const istDay = (sec) => new Date((sec + 19800) * 1000).toISOString().slice(0, 10);
+
+// With range=5d Yahoo's meta.chartPreviousClose is the close BEFORE the whole 5-day window, so using it as "yesterday"
+// made every % move wrong (often the wrong sign). Yesterday's close is the last daily close dated before today's session.
 function parseChart(json) {
   const r = json && json.chart && json.chart.result && json.chart.result[0];
   const m = r && r.meta;
   if (!m || typeof m.regularMarketPrice !== "number") return null;
-  const prev = typeof m.chartPreviousClose === "number" ? m.chartPreviousClose
-    : typeof m.previousClose === "number" ? m.previousClose : null;
+  let prev = null;
+  const ts = r.timestamp || [], closes = (r.indicators && r.indicators.quote && r.indicators.quote[0] && r.indicators.quote[0].close) || [];
+  const today = m.regularMarketTime ? istDay(m.regularMarketTime) : null;
+  if (today) {
+    for (let i = ts.length - 1; i >= 0; i--) {
+      if (typeof closes[i] === "number" && istDay(ts[i]) < today) { prev = closes[i]; break; }
+    }
+  }
+  if (prev === null) prev = typeof m.previousClose === "number" ? m.previousClose : null;
   return {
     price: m.regularMarketPrice, prev,
     high: typeof m.regularMarketDayHigh === "number" ? m.regularMarketDayHigh : null,
