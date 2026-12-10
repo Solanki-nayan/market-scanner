@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import data, demo, indicators as ind, strategies as S, telegram
+from . import data, demo, indicators as ind, strategies as S, telegram, zones as zones_mod
 from .config import ROOT, Config, REPORTS_DIR
 from .tracker import simulate
 from .universe import load_universe
@@ -398,6 +398,12 @@ def main(argv=None) -> int:
     meta = {"n_stocks": len(prep.daily), "start": str((prep.bench.index[-1] - pd.Timedelta(days=window)).date()),
             "end": str(prep.bench.index[-1].date()), "cost": cfg.round_trip_cost_pct}
     text = build_report(results, meta)
+    zone_trades = None
+    try:      # supply/demand zone study: fail-soft, never blocks the main backtest
+        zone_text, zone_trades = zones_mod.study(prices, bench, window_days=window)
+        text += "\n" + zone_text
+    except Exception as exc:
+        print(f"[backtest] zone study failed: {exc}")
     print(text)
     if not a.demo:
         REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -405,6 +411,8 @@ def main(argv=None) -> int:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
         for name, (trades, _c, _a) in results.items():
             trades.to_csv(OUT_DIR / f"trades_{name}.csv", index=False)
+        if zone_trades is not None and not zone_trades.empty:
+            zone_trades.to_csv(OUT_DIR / "trades_zones.csv", index=False)
     if a.send and telegram.is_configured(cfg):
         telegram.send_plain(short_message(results), cfg)
     return 0
