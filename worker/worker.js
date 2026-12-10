@@ -90,18 +90,29 @@ const NSE_MCP_ENDPOINT = "https://mcp.nseindia.in/cmmkt/mcp";
 const MARKET_MAX_SYMBOLS = 2000;
 const MARKET_BATCH_SIZE = 50; // NSE get_bulk_quote supports up to 50 symbols per tool call.
 
+function parseMcpBody(body) {
+  const text = String(body || "").replace(/^\uFEFF/, "").trim();
+  if (!text) return null;                                          // e.g. 202 Accepted for a notification
+  try { return JSON.parse(text); } catch (e) {}
+  // Server-sent events: events are separated by a blank line; one event may spread its JSON over several "data:" lines.
+  const found = [];
+  for (const block of text.split(/\r?\n\r?\n/)) {
+    const data = block.split(/\r?\n/).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n").trim();
+    if (!data) continue;
+    try { found.push(JSON.parse(data)); continue; } catch (e) {}
+    for (const line of data.split("\n")) { try { found.push(JSON.parse(line)); } catch (e) {} }
+  }
+  // prefer the JSON-RPC response (has result/error) over progress or log notifications
+  return found.reverse().find((x) => x && (x.result !== undefined || x.error !== undefined)) || found[0] || null;
+}
+
 async function mcpPayload(response) {
   const body = await response.text();
   if (!response.ok) throw new Error("NSE MCP HTTP " + response.status + ": " + body.slice(0, 180));
-  const type = response.headers.get("content-type") || "";
-  if (type.includes("text/event-stream") || body.includes("data:")) {
-    const events = body.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim());
-    for (let i = events.length - 1; i >= 0; i--) {
-      try { return JSON.parse(events[i]); } catch (e) {}
-    }
-    throw new Error("NSE MCP returned an unreadable event stream");
-  }
-  try { return JSON.parse(body); } catch (e) { throw new Error("NSE MCP returned invalid JSON"); }
+  const parsed = parseMcpBody(body);
+  if (parsed === null && !body.trim()) return null;
+  if (parsed === null) throw new Error("NSE MCP reply not understood (" + (response.headers.get("content-type") || "no content-type") + "): " + body.slice(0, 160).replace(/\s+/g, " "));
+  return parsed;
 }
 
 async function mcpPost(body, sessionId) {

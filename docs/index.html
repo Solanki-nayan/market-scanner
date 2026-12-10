@@ -213,15 +213,37 @@ async function loadMarketIntel(force) {
     MI.status = "loading"; MI.error = "";
     if (tab === "market") render(true);
     const symbols = stocks.slice(0, 2000).map((x) => x.symbol).filter(Boolean);
-    const response = await fetch(W() + "/?market=1", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({symbols})
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail || result.error || ("Market feed HTTP " + response.status));
-    MI.quotes = result.quotes || []; MI.asof = result.asof || new Date().toISOString();
-    MI.requested = result.requested || symbols.length; MI.received = result.received || MI.quotes.length;
-    MI.coverage = result.coverage_pct; MI.source = result.source || "NSE market data"; MI.delay = result.delay || "";
+    try {
+      const response = await fetch(W() + "/?market=1", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({symbols})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || result.error || ("Market feed HTTP " + response.status));
+      if (!(result.quotes || []).length) throw new Error("NSE feed returned no quotes");
+      MI.quotes = result.quotes || []; MI.asof = result.asof || new Date().toISOString();
+      MI.requested = result.requested || symbols.length; MI.received = result.received || MI.quotes.length;
+      MI.coverage = result.coverage_pct; MI.source = result.source || "NSE market data"; MI.delay = result.delay || "";
+      MI.note = "";
+    } catch (nseErr) {
+      // Fallback: the 500 most-traded stocks from Yahoo (about 15 min delayed), fetched in batches of 40 through the same Worker.
+      const top = symbols.slice(0, 500), out = [];
+      const batches = []; for (let i = 0; i < top.length; i += 40) batches.push(top.slice(i, i + 40));
+      for (let i = 0; i < batches.length; i += 3) {
+        await Promise.all(batches.slice(i, i + 3).map(async (b) => {
+          try {
+            const r = await fetch(W() + "/?symbols=" + encodeURIComponent(b.map((x) => x + ".NS").join(",")));
+            if (!r.ok) return;
+            const q = (await r.json()).quotes || {};
+            Object.entries(q).forEach(([k, v]) => { if (v && v.price > 0 && v.prev > 0) out.push({symbol: k.replace(/\.NS$/, ""), price: v.price, prev: v.prev, volume: null}); });
+          } catch (e) {}
+        }));
+      }
+      if (!out.length) throw new Error("NSE feed: " + (nseErr.message || nseErr) + " · Yahoo fallback also returned nothing");
+      MI.quotes = out; MI.asof = new Date().toISOString(); MI.requested = top.length; MI.received = out.length;
+      MI.coverage = Math.round(out.length / top.length * 1000) / 10; MI.source = "Yahoo Finance fallback · top " + top.length + " most-traded stocks";
+      MI.delay = "About 15 minutes delayed; informational use only."; MI.note = "NSE feed unavailable (" + (nseErr.message || nseErr) + "), showing the fallback.";
+    }
     MI.status = "ready";
   } catch (e) {
     MI.status = "error"; MI.error = e.message || "Market data unavailable";
@@ -283,7 +305,7 @@ function marketIntelView() {
   const movers = '<div class="card"><div class="row"><div class="k">Intraday movers · liquidity-ranked NSE universe</div><button class="sm pri" data-market-refresh="1">Refresh</button></div>' +
     '<div class="note">Universe: ' + num(u.count || 0,0) + ' / ' + num(u.target || 2000,0) + ' · ranked by 20-session average traded value · ' + esc(u.asof || 'not generated') + '</div>' +
     '<div class="note">' + esc(status) + '</div>' +
-    (MI.status === 'ready' ? '<div class="note">' + esc(MI.source || '') + ' · ' + esc(MI.delay || '') + '</div><div class="k" style="margin-top:14px">Top 20 gainers</div>' + marketMoversTable(rows,true) + '<div class="k" style="margin-top:18px">Top 20 losers</div>' + marketMoversTable(rows,false) : '<div class="note" style="margin-top:12px">' + (MI.status === 'error' ? 'Check the Worker deployment and the NSE market-data service. No synthetic prices are shown.' : 'Intraday quotes are requested only while this tab is open.') + '</div>') + '</div>';
+    (MI.status === 'ready' ? '<div class="note">' + esc(MI.source || '') + ' · ' + esc(MI.delay || '') + '</div>' + (MI.note ? '<div class="note warn">' + esc(MI.note) + '</div>' : '') + '<div class="k" style="margin-top:14px">Top 20 gainers</div>' + marketMoversTable(rows,true) + '<div class="k" style="margin-top:18px">Top 20 losers</div>' + marketMoversTable(rows,false) : '<div class="note" style="margin-top:12px">' + (MI.status === 'error' ? 'Check the Worker deployment and the NSE market-data service. No synthetic prices are shown.' : 'Intraday quotes are requested only while this tab is open.') + '</div>') + '</div>';
   return flows + movers + '<div class="note" style="padding:0 4px 12px">Market quotes are delayed and provided for informational/learning use only, not for real-time trading or investment advice. Possible explanations are rule-based correlations, not verified causes. Relative volume is time-of-day adjusted against the 20-session average.</div>';
 }
 async function loadQuotes() {
