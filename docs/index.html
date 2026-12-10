@@ -635,28 +635,60 @@ function marketView() {
     return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -c : c) + '">' + pct(c) + "</span></div></div>"; }).join("");
   return h + marketIntelView() + '<div class="card"><div class="k">Live indices</div>' + (idx ? '<div class="grid">' + idx + "</div>" : '<div class="note">' + (W() ? "No live index data right now." : "Set workerUrl in config.js for live indices.") + "</div>") + "</div>";
 }
+let REC = {style: "ALL", res: "ALL"};
+function tradeCalc(c) {                                  // money result of one closed trade at the user's capital / risk setting
+  const cap = D.capital || 100000, rp = D.risk_pct || 1, fill = c.fill_price, ex = c.exit_price;
+  const gross = fill && ex ? (ex / fill - 1) * 100 : null, net = c.r_net;
+  let rs = null, qty = null;
+  if (c.stop && fill > c.stop) { const q = qtyFor(fill, c.stop); if (q) { qty = q.qty; rs = qty * (ex - fill) - qty * fill * 0.003; } }
+  if (rs == null && net != null) rs = net * cap * rp / 100;
+  const held = c.fill_date && c.exit_date ? Math.max(0, Math.round((Date.parse(c.exit_date) - Date.parse(c.fill_date)) / 86400000)) : null;
+  return {gross, rs, qty, held};
+}
 function recordView() {
-  const st = D.stats || {}, t = st.total || {}, al = st.alpha || {}, C = D.closed || [];
-  let h = banner() + '<div class="card"><div class="grid"><div><div class="k">Closed</div><div class="v" style="font-size:20px">' + (t.closed ?? 0) + '</div></div><div><div class="k">Win rate</div><div class="v" style="font-size:20px">' + (t.win_rate != null ? num(t.win_rate, 0) + "%" : "–") + '</div></div><div><div class="k">Avg R (net)</div><div class="v ' + cls(t.avg_r) + '" style="font-size:20px">' + (t.avg_r != null ? num(t.avg_r, 2) : "–") + '</div></div><div><div class="k">Alpha vs Nifty</div><div class="v ' + cls(al.avg) + '" style="font-size:20px">' + (al.avg != null ? pct(al.avg) : "–") + "</div></div></div>" +
-    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not taken " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals" + ((t.closed || 0) < 30 ? " (" + (t.closed || 0) + "/30 so far)." : ".") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.min(100, (t.closed || 0) / 30 * 100) + '%"></i></div></div>';
+  const st = D.stats || {}, al = st.alpha || {}, all = (D.closed || []).map((c) => ({...c, ...tradeCalc(c)}));
+  let h = banner();
+  if (!all.length) return h + '<div class="card">No closed trades yet. A trade closes when it hits its stop or target, or runs out of time. Open ideas are on the Positions tab.</div>' + styleTable(st);
+  const wins = all.filter((c) => (c.r_net || 0) > 0), loss = all.filter((c) => (c.r_net || 0) <= 0), sum = (a, f) => a.reduce((x, c) => x + (f(c) || 0), 0);
+  const totRs = sum(all, (c) => c.rs), totR = sum(all, (c) => c.r_net), gw = sum(wins, (c) => c.rs), gl = Math.abs(sum(loss, (c) => c.rs));
+  const avgW = wins.length ? sum(wins, (c) => c.r_net) / wins.length : null, avgL = loss.length ? sum(loss, (c) => c.r_net) / loss.length : null;
+  const heldAvg = all.filter((c) => c.held != null).length ? sum(all, (c) => c.held) / all.filter((c) => c.held != null).length : null;
+  h += '<div class="card"><div class="k">Closed trades · net of costs</div><div class="v ' + cls(totRs) + '" style="font-size:28px;margin-top:4px">' + (totRs >= 0 ? "+" : "−") + "₹" + num(Math.abs(totRs), 0) + '</div><div class="note" style="margin:0">' + (totR >= 0 ? "+" : "") + num(totR, 2) + "R total · at ₹" + num(D.capital, 0) + " capital, " + num(D.risk_pct, 1) + "% risk per trade (1R ≈ ₹" + num((D.capital || 0) * (D.risk_pct || 0) / 100, 0) + ')</div>' +
+    '<div class="grid"><div><div class="k">Trades</div><div class="v">' + all.length + '</div></div><div><div class="k">Win rate</div><div class="v">' + num(wins.length / all.length * 100, 0) + '%</div></div><div><div class="k">Avg win</div><div class="v up">' + (avgW == null ? "–" : "+" + num(avgW, 2) + "R") + '</div></div><div><div class="k">Avg loss</div><div class="v dn">' + (avgL == null ? "–" : num(avgL, 2) + "R") + '</div></div><div><div class="k">Profit factor</div><div class="v">' + (gl > 0 ? num(gw / gl, 2) : gw > 0 ? "∞" : "–") + '</div></div><div><div class="k">Expectancy</div><div class="v ' + cls(totR) + '">' + (totR / all.length >= 0 ? "+" : "") + num(totR / all.length, 2) + 'R/trade</div></div><div><div class="k">Avg hold</div><div class="v">' + (heldAvg == null ? "–" : num(heldAvg, 0) + " days") + '</div></div><div><div class="k">Alpha vs Nifty</div><div class="v ' + cls(al.avg) + '">' + (al.avg != null ? pct(al.avg) : "–") + "</div></div></div>" +
+    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not taken " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals (" + all.length + '/30 so far).</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.min(100, all.length / 30 * 100) + '%"></i></div></div>';
+  h += '<div class="card"><div class="k">Cumulative profit / loss (₹) · touch to inspect</div><canvas id="eq" style="height:190px;margin-top:8px"></canvas><div class="note" id="eqtip"></div></div>';
+  h += styleTable(st);
+  const styles = [...new Set(all.map((c) => c.style))];
+  const chip = (g, v, l) => '<button class="sm' + (REC[g] === v ? " on" : "") + '" data-rf="' + g + ":" + v + '">' + l + "</button>";
+  h += '<div class="chips">' + chip("res", "ALL", "All") + chip("res", "WIN", "Profit") + chip("res", "LOSS", "Loss") + "</div><div class=\"chips\">" + chip("style", "ALL", "Any style") + styles.map((s) => chip("style", s, esc(s))).join("") + "</div>";
+  const list = all.slice().reverse().filter((c) => (REC.style === "ALL" || c.style === REC.style) && (REC.res === "ALL" || (REC.res === "WIN" ? (c.r_net || 0) > 0 : (c.r_net || 0) <= 0)));
+  if (!list.length) h += '<div class="card">No trades match this filter.</div>';
+  list.slice(0, 80).forEach((c) => {
+    const win = (c.r_net || 0) > 0, why = {TARGET: "🎯 Target hit", STOP: "🛑 Stop hit", TIME: "⏱ Time exit"}[c.exit_reason] || esc(c.exit_reason || "Closed");
+    h += '<div class="card" style="border-left:4px solid var(--' + (win ? "up" : "dn") + ')"><div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(c.symbol) + '</span> <span class="badge ' + esc(c.style) + '">' + esc(c.style) + '</span><div class="mut" style="font-size:12px">' + why + " · " + esc(c.setup || "") + '</div></div>' +
+      '<div style="text-align:right;white-space:nowrap"><div class="v ' + cls(c.rs) + '" style="font-size:17px">' + (c.rs == null ? "–" : (c.rs >= 0 ? "+" : "−") + "₹" + num(Math.abs(c.rs), 0)) + '</div><div class="v ' + cls(c.r_net) + '" style="font-size:12.5px">' + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R · " + pct(c.gross) + "</div></div></div>" +
+      '<div class="lad3" style="margin-top:8px"><div><div class="k">Bought</div><div class="v">' + num(c.fill_price) + '</div><div class="note" style="margin:0">' + esc(c.fill_date || "") + '</div></div><div><div class="k">Held</div><div class="v">' + (c.held == null ? "–" : c.held + " d") + '</div><div class="note" style="margin:0">' + (c.qty ? c.qty + " shares" : "") + '</div></div><div><div class="k">Sold</div><div class="v">' + num(c.exit_price) + '</div><div class="note" style="margin:0">' + esc(c.exit_date || "") + "</div></div></div>" +
+      (c.stop ? '<div class="note">Plan was: stop ₹' + num(c.stop) + " · target ₹" + num(c.target) + ". Suggested " + esc(c.issue_date || "") + ".</div>" : '<div class="note">Suggested ' + esc(c.issue_date || "") + (c.alpha_pct != null ? " · vs Nifty over the trade " + pct(c.alpha_pct) : "") + ".</div>") + "</div>";
+  });
+  return h + '<div class="note">How to read this: <b>R</b> = profit or loss as a multiple of what you risked on the trade (entry to stop). Net R already deducts about 0.3% round-trip costs, which is why a stop-out is slightly worse than −1R. ₹ figures use your capital and risk setting' + ((D.closed || []).some((c) => c.stop) ? "" : " (estimated from R until the next scan stores each trade's stop)") + ".</div>";
+}
+function styleTable(st) {
   const by = st.by_style || {};
-  h += '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th></tr>' + Object.entries(by).map(([k, v]) => '<tr><td><span class="badge ' + esc(k) + '">' + esc(k) + "</span></td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
-  h += '<div class="card"><div class="k">Cumulative R (closed trades) · touch to inspect</div>' + (C.length ? '<canvas id="eq" style="height:190px;margin-top:8px"></canvas><div class="note" id="eqtip"></div>' : '<div class="note">No closed trades yet.</div>') + "</div>";
-  if (C.length) h += '<div class="card"><div class="k">Closed trades (latest first)</div><table><tr><th>Stock</th><th>Style</th><th>Exit</th><th>R</th></tr>' + C.slice().reverse().slice(0, 60).map((c) => "<tr><td><b>" + esc(c.symbol) + "</b></td><td>" + esc(c.style) + "</td><td>" + esc(c.exit_reason) + " " + esc(c.exit_date) + '</td><td class="' + cls(c.r_net) + '">' + num(c.r_net, 2) + "</td></tr>").join("") + "</table></div>";
-  return h;
+  return '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th><th>Total R</th></tr>' + Object.entries(by).map(([k, v]) => '<tr><td><span class="badge ' + esc(k) + '">' + esc(k) + "</span></td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + '</td><td class="' + cls(v.total_r) + '">' + (v.closed ? num(v.total_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
 }
 function drawEquity(cur) {
   const cv = $("#eq"); if (!cv || !(D.closed || []).length) return;
   const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight; cv.width = Wd * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.scale(dpr, dpr); const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
-  let s = 0; const pts = [0].concat(D.closed.map((c) => (s += c.r_net || 0)));
-  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 0.5), x = (i) => 10 + i / Math.max(1, pts.length - 1) * (Wd - 20), y = (v) => 12 + (hi - v) / (hi - lo || 1) * (H - 24);
-  g.strokeStyle = col("--line"); g.beginPath(); g.moveTo(10, y(0)); g.lineTo(Wd - 10, y(0)); g.stroke();
-  g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.strokeStyle = col("--acc"); g.lineWidth = 2.2; g.stroke();
-  g.lineTo(x(pts.length - 1), y(0)); g.lineTo(x(0), y(0)); g.globalAlpha = .12; g.fillStyle = col("--acc"); g.fill(); g.globalAlpha = 1;
-  if (cur != null) { const i = Math.max(0, Math.min(pts.length - 1, Math.round((cur - 10) / (Wd - 20) * (pts.length - 1)))); g.fillStyle = col("--ink"); g.beginPath(); g.arc(x(i), y(pts[i]), 4, 0, 7); g.fill();
-    const c = i ? D.closed[i - 1] : null; $("#eqtip").textContent = i ? "#" + i + " " + c.symbol + " " + c.exit_reason + " " + c.exit_date + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R · cumulative " + num(pts[i], 2) + "R" : "start"; }
-  else $("#eqtip").textContent = "Total " + (s >= 0 ? "+" : "") + num(s, 2) + "R over " + D.closed.length + " trades";
+  const tr = D.closed.map((c) => ({...c, ...tradeCalc(c)})); let s = 0; const pts = [0].concat(tr.map((c) => (s += c.rs || 0)));
+  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 1), x = (i) => 10 + i / Math.max(1, pts.length - 1) * (Wd - 20), y = (v) => 14 + (hi - v) / (hi - lo || 1) * (H - 28), c0 = s >= 0 ? col("--up") : col("--dn");
+  g.strokeStyle = col("--line"); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(10, y(0)); g.lineTo(Wd - 10, y(0)); g.stroke(); g.setLineDash([]);
+  g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.strokeStyle = c0; g.lineWidth = 2.2; g.stroke();
+  g.lineTo(x(pts.length - 1), y(0)); g.lineTo(x(0), y(0)); g.globalAlpha = .12; g.fillStyle = c0; g.fill(); g.globalAlpha = 1;
+  tr.forEach((c, i) => { g.fillStyle = (c.r_net || 0) > 0 ? col("--up") : col("--dn"); g.beginPath(); g.arc(x(i + 1), y(pts[i + 1]), 3, 0, 7); g.fill(); });
+  if (cur != null) { const i = Math.max(0, Math.min(pts.length - 1, Math.round((cur - 10) / (Wd - 20) * (pts.length - 1)))); g.strokeStyle = col("--ink"); g.beginPath(); g.arc(x(i), y(pts[i]), 5, 0, 7); g.stroke();
+    const c = i ? tr[i - 1] : null; $("#eqtip").textContent = i ? "#" + i + " " + c.symbol + " " + (c.exit_reason || "") + " " + (c.exit_date || "") + " · " + (c.rs >= 0 ? "+" : "−") + "₹" + num(Math.abs(c.rs), 0) + " · total " + (pts[i] >= 0 ? "+" : "−") + "₹" + num(Math.abs(pts[i]), 0) : "start"; }
+  else $("#eqtip").textContent = "Total " + (s >= 0 ? "+" : "−") + "₹" + num(Math.abs(s), 0) + " over " + tr.length + " trades";
 }
 
 // ------------------------------------------------------------------ detail sheet
@@ -775,13 +807,14 @@ function render(soft) {
   window.scrollTo(0, y);
 }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-ptoggle],[data-pf],[data-expo]"); if (!t) return;
+  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
   if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); if (tab === "market") loadMarketIntel(); }
   else if (d.marketRefresh) loadMarketIntel(true);
   else if (d.ptoggle) { POSOPEN.has(d.ptoggle) ? POSOPEN.delete(d.ptoggle) : POSOPEN.add(d.ptoggle); render(); }
   else if (d.pf) { const [g, v] = d.pf.split(":"); POSF[g] = v; render(); }
   else if (d.expo) { EXPO = !EXPO; render(); }
+  else if (d.rf) { const [g, v] = d.rf.split(":"); REC[g] = v; render(); }
   else if (d.style) { style = d.style; render(); }
   else if (d.act === "theme") toggleTheme();
   else if (d.act === "run") openRun();

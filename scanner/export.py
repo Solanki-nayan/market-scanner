@@ -57,7 +57,7 @@ def _rows(df: pd.DataFrame, cols: list) -> list:
 OPEN_COLS = ["signal_id", "symbol", "name", "style", "setup", "status", "issue_date", "fill_date", "fill_price",
              "entry", "stop", "target", "chase_limit", "max_hold", "score", "sector"]
 CLOSED_COLS = ["signal_id", "symbol", "name", "style", "setup", "status", "issue_date", "fill_date", "exit_date",
-               "fill_price", "exit_price", "exit_reason", "r_net", "alpha_pct", "sector"]
+               "entry", "stop", "target", "fill_price", "exit_price", "exit_reason", "r_gross", "r_net", "alpha_pct", "sector"]
 
 
 def build(cfg, data_date: str, generated_at: str, regime: dict, signals: list, tracker, prices: dict,
