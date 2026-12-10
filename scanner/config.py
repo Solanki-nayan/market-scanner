@@ -51,7 +51,7 @@ class Config:
     # Fewer, better, more spread-out ideas: caps per style, for all tactical styles together, and per sector.
     max_signals: dict = field(default_factory=lambda: {"SWING": 3, "SHORT": 3, "MID": 2, "LONG": 3})
     max_tactical_total: int = 8             # SWING + SHORT + MID together
-    max_open_positions: int = 10            # open + pending ideas in total; new ideas only fill the remaining slots
+    max_open_positions: int = 0             # 0 = no cap. If set, open + pending ideas never exceed it (paper-trade logs fill up fast, so keep 0 while collecting results)
     breakeven_r: float | None = None        # exit rule to TEST in the backtest (variants): stop moves to entry after +this many R
     earnings_warn_days: int = 7             # warn when results are due within this many days
     max_per_sector: int = 2                 # per sector within tactical ideas, and again within LONG ideas

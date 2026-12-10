@@ -177,7 +177,7 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     kept = [s for s in kept if strategies.sector_ok(s, ctx, cfg)]
     sector_blocked = n_regime_kept - len(kept)
     picked = strategies.pick_top(kept, cfg, sectors)
-    slots = max(0, cfg.max_open_positions - len(tracker.active()))   # portfolio cap: open + pending ideas
+    slots = max(0, cfg.max_open_positions - len(tracker.active())) if cfg.max_open_positions > 0 else len(picked)   # optional portfolio cap
     if len(picked) > slots:
         print(f"[scan] open-position cap: {len(tracker.active())} active, keeping {slots} of {len(picked)} new ideas")
         picked = sorted(picked, key=lambda x: -x.score)[:slots]

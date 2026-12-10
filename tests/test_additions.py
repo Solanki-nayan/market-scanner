@@ -52,7 +52,12 @@ def test_earnings_warning_inside_and_outside_the_window_and_failsoft():
 def test_open_position_cap_limits_new_ideas(tmp_path, monkeypatch, capsys):
     import dataclasses
     orig = main.Config
-    monkeypatch.setattr(main, "Config", lambda: dataclasses.replace(orig(), max_open_positions=0))
-    assert main.main(["scan", "--demo", "--dry-run", "--log", str(tmp_path / "log.csv")]) == 0
-    out = capsys.readouterr().out
-    assert "open-position cap" in out and "keeping 0" in out
+    log = str(tmp_path / "log.csv")
+    monkeypatch.setattr(main, "Config", lambda: dataclasses.replace(orig(), max_open_positions=1))
+    main.main(["scan", "--demo", "--log", log])                       # first scan fills the single slot
+    capsys.readouterr()
+    main.main(["scan", "--demo", "--dry-run", "--log", log])
+    assert "open-position cap" in capsys.readouterr().out
+    monkeypatch.setattr(main, "Config", lambda: dataclasses.replace(orig(), max_open_positions=0))   # 0 = no cap
+    main.main(["scan", "--demo", "--dry-run", "--log", log])
+    assert "open-position cap" not in capsys.readouterr().out
