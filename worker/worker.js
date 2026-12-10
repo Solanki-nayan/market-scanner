@@ -1,6 +1,7 @@
 // Cloudflare Worker: tiny free relay so the dashboard (a web page) can read delayed Yahoo Finance quotes.
 // GET https://<your-worker>.workers.dev/?symbols=RELIANCE.NS,^NSEI,TCS.NS
 // -> {"asof": "...", "quotes": {"RELIANCE.NS": {"price":..,"prev":..,"high":..,"low":..,"t":epochSeconds,"state":".."}}, "errors": [...]}
+// GET ?fii=1 -> {"results":[{"url":...,"status":200,"json":{...}}]}  (FII/DII daily flows relayed from fii.markets, cached 10 min)
 // GET ?intraday=RELIANCE.NS -> {"symbol":..., "prev":..., "points": [[epochSeconds, close, volume], ...]} (today's 5-minute bars, cached 2 min)
 // GET ?history=RELIANCE.NS -> {"symbol":..., "candles": [[date,o,h,l,c,v], ...]} (6 months of daily candles, cached 15 min)
 // Only NSE symbols (ABC.NS) and index symbols (^ABC) are allowed, at most 40 per request; answers are cached 60 s.
@@ -290,9 +291,31 @@ async function marketIntelligence(request, ctx) {
   }
 }
 
+// FII/DII relay: the page reads fii.markets through this Worker (browsers are blocked by CORS, GitHub Actions was returning nothing).
+async function fiiProxy(ctx) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const key = new Request("https://fii.local/v1");
+  if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
+  const urls = ["https://fii.markets/api/v1/fii-dii/daily?limit=60", "https://fii.markets/api/v1/latest"];
+  const results = [];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { headers: { "User-Agent": "MarketScanner/2.0 (personal research dashboard)", Accept: "application/json" } });
+      const text = await r.text();
+      let json = null; try { json = JSON.parse(text); } catch (e) {}
+      results.push({ url: u, status: r.status, json, snippet: json ? null : text.slice(0, 200) });
+      if (r.ok && json) break;
+    } catch (e) { results.push({ url: u, error: String(e.message || e) }); }
+  }
+  const resp = new Response(JSON.stringify({ asof: new Date().toISOString(), results }), { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=600" } });
+  if (cache && ctx && ctx.waitUntil && results.some((x) => x.json)) ctx.waitUntil(cache.put(key, resp.clone()));
+  return resp;
+}
+
 async function handle(request, ctx) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(request.url);
+  if (url.searchParams.has("fii")) return fiiProxy(ctx);
   if (url.searchParams.has("market")) return marketIntelligence(request, ctx);
   if (url.searchParams.get("intraday")) return intraday(url.searchParams.get("intraday").trim().toUpperCase(), ctx);
   if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx);

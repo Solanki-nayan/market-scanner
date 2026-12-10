@@ -310,7 +310,9 @@ def fetch_fii_dii() -> dict[str, Any]:
             old = json.loads(existing.read_text(encoding="utf-8"))
             # Keep the last published snapshot untouched during provider outages. This avoids
             # committing a new file on every scheduled retry and never replaces valid data.
-            return old
+            if old.get("available"):
+                return old
+            # only a placeholder/failed file exists: replace it so the real error is visible on the dashboard
         except Exception:
             pass
     _write_json(existing, payload)
