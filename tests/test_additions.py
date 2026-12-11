@@ -63,26 +63,23 @@ def test_open_position_cap_limits_new_ideas(tmp_path, monkeypatch, capsys):
     assert "open-position cap" not in capsys.readouterr().out
 
 
-def test_refresh_stale_appends_missing_latest_candle(monkeypatch):
+def test_refresh_stale_fills_a_missing_middle_day(monkeypatch):
     import types
     import numpy as np
     import pandas as pd
     from scanner import data
 
-    idx = pd.bdate_range("2026-11-02", periods=20)
-
-    def frame(n):
-        i = idx[:n]
-        return pd.DataFrame({"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 10.0}, index=i)
-
-    raw = {"AAA.NS": frame(20), "BBB.NS": frame(19)}                 # BBB lacks the newest candle
-    full = frame(20)
+    idx = pd.bdate_range("2026-11-02", periods=20)               # the last day is "today": still forming, must be ignored
+    full = pd.DataFrame({"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 10.0}, index=idx)
+    gap = full.drop(idx[18])                                     # BBB: the previous session (idx[18]) is missing, today's row exists
+    raw = {f"S{i}.NS": full.copy() for i in range(4)} | {"BBB.NS": gap}
+    monkeypatch.setattr(data, "ist_now", lambda: pd.Timestamp(idx[19]).to_pydatetime().replace(hour=12))
 
     def fake_download(chunk, **kw):
         cols = pd.MultiIndex.from_product([chunk, ["Open", "High", "Low", "Close", "Volume"]])
         return pd.DataFrame(np.tile(full.to_numpy(), (1, len(chunk))), index=full.index, columns=cols)
 
     monkeypatch.setitem(__import__("sys").modules, "yfinance", types.SimpleNamespace(download=fake_download, Ticker=lambda t: types.SimpleNamespace(history=lambda **k: full)))
-    out = data.refresh_stale(raw, ["AAA.NS", "BBB.NS"])
-    assert out["BBB.NS"].index[-1] == idx[19] and len(out["BBB.NS"]) == 20 and out["AAA.NS"].index[-1] == idx[19]
-    assert out["BBB.NS"].index.is_unique
+    out = data.refresh_stale(raw, list(raw))
+    assert idx[18] in out["BBB.NS"].index and out["BBB.NS"].index.is_monotonic_increasing and out["BBB.NS"].index.is_unique
+    assert len(out["BBB.NS"]) == 20

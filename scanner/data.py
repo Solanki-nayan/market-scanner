@@ -162,14 +162,23 @@ def fetch_history(
 
 
 def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: float = 240.0) -> dict[str, pd.DataFrame]:
-    """Yahoo's big batch downloads sometimes leave the newest candle empty for a third of the stocks, although the
-    candle exists. Re-ask for just the stale tickers (small batches, then one by one) and append any newer rows."""
+    """Yahoo's big batch downloads sometimes leave a day's candle empty for a third of the stocks (the row is missing
+    even though the candle exists, and the next day's row can be present). Find the latest COMPLETE session, re-ask for
+    the stocks that lack it (small batches, then one by one) and fill the missing rows in."""
+    import collections
     import yfinance as yf
 
     if not raw:
         return raw
-    target = max(df.index[-1] for df in raw.values())
-    stale = [t for t in tickers if t not in raw or raw[t].index[-1] < target]
+    now = ist_now()
+    seen = collections.Counter(d for df in raw.values() for d in {x.date() for x in df.index[-5:]})
+    live_day = now.date() if now.time() < dtime(15, 45) else None             # today's bar is still forming
+    full = [d for d, n in seen.items() if d != live_day and n >= 0.5 * len(raw)]
+    if not full:
+        return raw
+    target = max(full)
+    has = lambda t: t in raw and target in {x.date() for x in raw[t].index[-5:]}
+    stale = [t for t in tickers if not has(t)]
     if not stale:
         return raw
     start, fixed = time.time(), 0
@@ -181,17 +190,16 @@ def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: fl
         if old is None:
             raw[t] = new
             return True
-        add = new[new.index > old.index[-1]]
+        add = new[~new.index.isin(old.index)]
         if add.empty:
             return False
-        raw[t] = pd.concat([old, add])
+        raw[t] = pd.concat([old, add]).sort_index()
         return True
 
-    left = list(stale)
-    for i in range(0, len(left), 25):
+    for i in range(0, len(stale), 25):
         if time.time() - start > budget_s:
             break
-        chunk = left[i:i + 25]
+        chunk = stale[i:i + 25]
         try:
             got = _normalize(yf.download(chunk, period="1mo", interval="1d", group_by="ticker", auto_adjust=True,
                                          threads=True, progress=False), chunk)
@@ -201,7 +209,7 @@ def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: fl
         for t, df in got.items():
             fixed += merge(t, df)
         time.sleep(0.5)
-    for t in [t for t in stale if t in raw and raw[t].index[-1] < target or t not in raw]:
+    for t in [t for t in stale if not has(t)]:
         if time.time() - start > budget_s:
             break
         try:
@@ -209,7 +217,8 @@ def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: fl
         except Exception:
             pass
         time.sleep(0.3)
-    print(f"[data] stale-candle refresh: {fixed} of {len(stale)} tickers updated to {target:%d %b}")
+    still = len([t for t in stale if not has(t)])
+    print(f"[data] stale-candle refresh for {target:%d %b}: {len(stale)} stocks lacked it, {len(stale) - still} fixed, {still} still missing")
     return raw
 
 
