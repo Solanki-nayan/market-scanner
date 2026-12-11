@@ -87,6 +87,7 @@ class Config:
 
     # ---- data readiness gate (a scan only runs on complete data) ----
     # Among successfully downloaded symbols, this share must have the same latest session.
+    partial_fresh_share: float = 0.60       # manual / last-attempt runs may scan with this share of stocks fresh (the rest are left out and the report says so)
     min_fresh_share: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_FRESH_SHARE", 0.95))))
 
     # ---- news (free: Google News RSS + keyword scoring; warning only, never changes the score) ----

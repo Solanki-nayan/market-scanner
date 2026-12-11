@@ -64,7 +64,8 @@ def expected_session(now: datetime | None = None, holidays: set | None = None) -
     return d
 
 
-def check_freshness(prices: dict, bench: pd.DataFrame | None, expected: date, min_share: float) -> dict:
+def check_freshness(prices: dict, bench: pd.DataFrame | None, expected: date, min_share: float,
+                    partial_share: float | None = None) -> dict:
     """Is the downloaded data complete enough to scan? Returns a dict with ok / reason / data_date / stale list.
 
     Rules: the stocks' most common latest-candle date must be the expected session, Nifty must have that same
@@ -86,8 +87,11 @@ def check_freshness(prices: dict, bench: pd.DataFrame | None, expected: date, mi
     elif bench_date is None or bench_date != data_date:
         out.update(ok=False, reason=f"Nifty's latest candle ({bench_date}) does not match the stocks' ({data_date})")
     elif fresh / total < min_share:
-        out.update(ok=False, reason=f"only {fresh}/{total} stocks have the {data_date:%d %b} candle "
-                                    f"(need {min_share:.0%})")
+        if partial_share is not None and fresh / total >= partial_share:
+            out["partial"] = True          # scan only the stocks that have the candle; the report says how many were left out
+        else:
+            out.update(ok=False, reason=f"only {fresh}/{total} stocks have the {data_date:%d %b} candle "
+                                        f"(need {min_share:.0%})")
     return out
 
 
@@ -218,6 +222,8 @@ def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: fl
             pass
         time.sleep(0.3)
     still = len([t for t in stale if not has(t)])
+    for t in [t for t in stale if not has(t)][:3]:                    # diagnostics: what does Yahoo actually hold for them?
+        print(f"[data]   still missing {t}: last candles " + ", ".join(f"{x:%d %b}" for x in raw[t].index[-3:]) if t in raw else f"[data]   still missing {t}: no data")
     print(f"[data] stale-candle refresh for {target:%d %b}: {len(stale)} stocks lacked it, {len(stale) - still} fixed, {still} still missing")
     return raw
 

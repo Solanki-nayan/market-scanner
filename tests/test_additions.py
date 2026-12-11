@@ -83,3 +83,19 @@ def test_refresh_stale_fills_a_missing_middle_day(monkeypatch):
     out = data.refresh_stale(raw, list(raw))
     assert idx[18] in out["BBB.NS"].index and out["BBB.NS"].index.is_monotonic_increasing and out["BBB.NS"].index.is_unique
     assert len(out["BBB.NS"]) == 20
+
+
+def test_partial_scan_allowed_only_when_requested():
+    import pandas as pd
+    from datetime import date
+    from scanner import data
+
+    idx_new, idx_old = pd.bdate_range("2026-12-01", "2026-12-10"), pd.bdate_range("2026-12-01", "2026-12-09")
+    mk = lambda i: pd.DataFrame({"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 1.0}, index=i)
+    prices = {f"A{i}": mk(idx_new) for i in range(65)} | {f"B{i}": mk(idx_old) for i in range(35)}
+    bench = mk(idx_new)
+    strict = data.check_freshness(prices, bench, date(2026, 12, 10), 0.95)
+    assert not strict["ok"] and "need 95%" in strict["reason"]
+    part = data.check_freshness(prices, bench, date(2026, 12, 10), 0.95, 0.6)
+    assert part["ok"] and part.get("partial") and len(part["stale"]) == 35
+    assert not data.check_freshness(prices, bench, date(2026, 12, 10), 0.95, 0.8)["ok"]

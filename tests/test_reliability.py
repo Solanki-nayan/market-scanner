@@ -123,7 +123,7 @@ def test_evening_scan_runs_once_then_retriggers_are_silent(live):
 
 
 def test_incomplete_data_does_not_scan_and_only_last_attempt_speaks(live, monkeypatch):
-    for s in list(live["prices"])[:15]:                      # a third of the stocks lack today's candle
+    for s in list(live["prices"])[:25]:                      # more than half of the stocks lack today's candle (below even the partial-scan floor)
         live["prices"][s] = live["prices"][s].iloc[:-1]
     live["clock"](18, 7)
     assert live["run"]("scan") == 0

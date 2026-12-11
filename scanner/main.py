@@ -113,12 +113,15 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
 
     # ---- data readiness gate: never scan half-published data
     if live:
-        gate = data.check_freshness(prices, bench, expected, cfg.min_fresh_share)
+        gate = data.check_freshness(prices, bench, expected, cfg.min_fresh_share,
+                                     cfg.partial_fresh_share if (cfg.manual or cfg.final_attempt) else None)
         universe_coverage = gate["total"] / max(1, len(universe))
         print(f"[scan] now={now:%Y-%m-%d %H:%M} IST · expected session {expected} · latest-candle date {gate['data_date']}"
               f" · fresh {gate['fresh']}/{gate['total']} downloaded ({gate['fresh'] / max(1, len(universe)):.1%} of universe)"
               f" · universe coverage {gate['total']}/{len(universe)} ({universe_coverage:.1%})"
               f" · Nifty last candle {gate.get('bench_date')}")
+        if gate.get("partial"):
+            print(f"[scan] PARTIAL SCAN: {gate['fresh']}/{gate['total']} stocks have the candle; the rest are left out.")
         if not gate["ok"]:
             print(f"[scan] NOT READY: {gate['reason']}")
             if speak:
