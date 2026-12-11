@@ -161,6 +161,58 @@ def fetch_history(
     return out
 
 
+def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: float = 240.0) -> dict[str, pd.DataFrame]:
+    """Yahoo's big batch downloads sometimes leave the newest candle empty for a third of the stocks, although the
+    candle exists. Re-ask for just the stale tickers (small batches, then one by one) and append any newer rows."""
+    import yfinance as yf
+
+    if not raw:
+        return raw
+    target = max(df.index[-1] for df in raw.values())
+    stale = [t for t in tickers if t not in raw or raw[t].index[-1] < target]
+    if not stale:
+        return raw
+    start, fixed = time.time(), 0
+
+    def merge(t: str, new: pd.DataFrame | None) -> bool:
+        if new is None or new.empty:
+            return False
+        old = raw.get(t)
+        if old is None:
+            raw[t] = new
+            return True
+        add = new[new.index > old.index[-1]]
+        if add.empty:
+            return False
+        raw[t] = pd.concat([old, add])
+        return True
+
+    left = list(stale)
+    for i in range(0, len(left), 25):
+        if time.time() - start > budget_s:
+            break
+        chunk = left[i:i + 25]
+        try:
+            got = _normalize(yf.download(chunk, period="1mo", interval="1d", group_by="ticker", auto_adjust=True,
+                                         threads=True, progress=False), chunk)
+        except Exception as exc:
+            print(f"[data] refresh batch failed: {exc}")
+            got = {}
+        for t, df in got.items():
+            fixed += merge(t, df)
+        time.sleep(0.5)
+    for t in [t for t in stale if t in raw and raw[t].index[-1] < target or t not in raw]:
+        if time.time() - start > budget_s:
+            break
+        try:
+            fixed += merge(t, _clean(yf.Ticker(t).history(period="1mo", interval="1d", auto_adjust=True)))
+        except Exception:
+            pass
+        time.sleep(0.3)
+    print(f"[data] stale-candle refresh: {fixed} of {len(stale)} tickers updated to {target:%d %b}")
+    return raw
+
+
 def load_market(universe: pd.DataFrame, cfg: Config) -> tuple[dict[str, pd.DataFrame], pd.DataFrame | None]:
     """Returns ({symbol: candles}, nifty_candles). Raises DataError if coverage is too low."""
     tickers = list(universe["ticker"])
@@ -168,6 +220,7 @@ def load_market(universe: pd.DataFrame, cfg: Config) -> tuple[dict[str, pd.DataF
     now = ist_now()
 
     raw = fetch_history(tickers, cfg.history_period, cfg.batch_size)
+    raw = refresh_stale(raw, tickers)
     prices: dict[str, pd.DataFrame] = {}
     for t, df in raw.items():
         df = drop_partial_bar(df, now)
