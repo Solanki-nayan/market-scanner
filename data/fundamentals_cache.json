@@ -1473,6 +1473,29 @@
    "sector": "Technology"
   }
  },
+ "VIJAYA": {
+  "fetched": "2026-12-14",
+  "info": {
+   "debtToEquity": 48.116,
+   "earningsGrowth": 0.371,
+   "freeCashflow": 932610368,
+   "industry": "Diagnostics & Research",
+   "interest_cover": 8.427305083393184,
+   "marketCap": 168137654272,
+   "operatingCashflow": 3137012992,
+   "pegRatio": 7.01,
+   "priceToBook": 15.884894,
+   "profitMargins": 0.22358999,
+   "profit_cagr": 0.26906812162496996,
+   "returnOnAssets": 0.1169,
+   "returnOnEquity": 0.21190001,
+   "revenueGrowth": 0.267,
+   "revenue_cagr": 0.2103605384143563,
+   "roce": 0.1908686184100321,
+   "sector": "Healthcare",
+   "trailingPE": 82.6481
+  }
+ },
  "WELCORP": {
   "fetched": "2026-12-14",
   "info": {
