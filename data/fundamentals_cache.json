@@ -22,6 +22,29 @@
    "trailingPE": 42.67685
   }
  },
+ "ABDL": {
+  "fetched": "2026-12-14",
+  "info": {
+   "debtToEquity": 84.092,
+   "earningsGrowth": 0.148,
+   "freeCashflow": -2720870144,
+   "industry": "Beverages - Wineries & Distilleries",
+   "interest_cover": 3.6080885170804455,
+   "marketCap": 228551147520,
+   "operatingCashflow": 4836195840,
+   "pegRatio": 7.41,
+   "priceToBook": 13.906427,
+   "profitMargins": 0.055159997,
+   "profit_cagr": 4.225569260722918,
+   "returnOnAssets": 0.07101,
+   "returnOnEquity": 0.13321,
+   "revenueGrowth": 0.157,
+   "revenue_cagr": 0.07398094205949368,
+   "roce": 0.24619721204899825,
+   "sector": "Consumer Defensive",
+   "trailingPE": 100.1348
+  }
+ },
  "ACE": {
   "fetched": "2026-11-30",
   "info": {
@@ -597,6 +620,29 @@
    "trailingPE": 5.4226303
   }
  },
+ "GLAND": {
+  "fetched": "2026-12-14",
+  "info": {
+   "debtToEquity": 2.351,
+   "earningsGrowth": 0.58,
+   "freeCashflow": 3022812416,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 50.54936057920022,
+   "marketCap": 540158754816,
+   "operatingCashflow": 10408699904,
+   "pegRatio": 24.36,
+   "priceToBook": 5.054983,
+   "profitMargins": 0.17475,
+   "profit_cagr": 0.09566141877345924,
+   "returnOnAssets": 0.073979996,
+   "returnOnEquity": 0.12207,
+   "revenueGrowth": 0.233,
+   "revenue_cagr": 0.21251147751201138,
+   "roce": 0.13704613965032614,
+   "sector": "Healthcare",
+   "trailingPE": 43.67445
+  }
+ },
  "GLAXO": {
   "fetched": "2026-12-04",
   "info": {
@@ -999,6 +1045,25 @@
    "revenueGrowth": 1.124,
    "sector": "Financial Services",
    "trailingPE": 70.99645
+  }
+ },
+ "MEESHO": {
+  "fetched": "2026-12-14",
+  "info": {
+   "debtToEquity": 1.161,
+   "freeCashflow": -36528496640,
+   "industry": "Internet Retail",
+   "interest_cover": -133.91833091598795,
+   "marketCap": 1216800489472,
+   "operatingCashflow": -33043169280,
+   "priceToBook": 29.537785,
+   "profitMargins": -0.061929997,
+   "returnOnAssets": -0.11225,
+   "returnOnEquity": -0.36481,
+   "revenueGrowth": 0.344,
+   "revenue_cagr": 0.30094894414652873,
+   "roce": -0.26979230234108,
+   "sector": "Consumer Cyclical"
   }
  },
  "MOTILALOFS": {
@@ -1406,6 +1471,29 @@
    "returnOnEquity": -0.21533,
    "revenueGrowth": 0.414,
    "sector": "Technology"
+  }
+ },
+ "WELCORP": {
+  "fetched": "2026-12-14",
+  "info": {
+   "debtToEquity": 9.947,
+   "earningsGrowth": 0.132,
+   "freeCashflow": 29317163008,
+   "industry": "Steel",
+   "interest_cover": 11.463634591011017,
+   "marketCap": 572158443520,
+   "operatingCashflow": 64106901504,
+   "pegRatio": 0.93,
+   "priceToBook": 5.387079,
+   "profitMargins": 0.13477999,
+   "profit_cagr": 0.9835483362653372,
+   "returnOnAssets": 0.06885,
+   "returnOnEquity": 0.24476999,
+   "revenueGrowth": 0.062,
+   "revenue_cagr": 0.19548323425062453,
+   "roce": 0.19460551348497498,
+   "sector": "Basic Materials",
+   "trailingPE": 24.177624
   }
  },
  "WOCKPHARMA": {

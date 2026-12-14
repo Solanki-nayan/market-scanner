@@ -1,129 +1,128 @@
-📊 Evening scan - data as of 10 Dec 2026 close
-Scanned 318 of 500 stocks (NSE Nifty 500 (500 stocks))
+📊 Evening scan - data as of 11 Dec 2026 close
+Scanned 491 of 500 stocks (NSE Nifty 500 (500 stocks))
 
 🟢 Market filter: BULLISH - Nifty above its 50 and 200 EMA. All setups active.
 Market condition: bullish (Nifty trend + breadth + India VIX)
-Nifty 25,719 · 50-EMA 24,700 · 200-EMA 24,258
-Breadth: 49% of stocks above their 50-EMA, 46% above their 200-EMA · 13 new 52-week highs vs 3 lows
-Advancers/decliners today: 95/222
-India VIX 15.0
-Sector breadth: 37% of sectors have a positive 3-month return
-Leading sectors: Textiles (96), Information Technology (87), Healthcare (84)
-Weakening sectors: Metals & Mining (12), Power (16), Construction (18)
-
-ℹ️ 173 stock(s) did not have the 10 Dec 2026 candle yet and were left out of this scan.
+Nifty 25,922 · 50-EMA 24,748 · 200-EMA 24,275
+Breadth: 51% of stocks above their 50-EMA, 48% above their 200-EMA · 14 new 52-week highs vs 13 lows
+Advancers/decliners today: 234/255
+India VIX 14.9
+Sector breadth: 32% of sectors have a positive 3-month return
+Leading sectors: Textiles (93), Information Technology (85), Automobile and Auto Components (80)
+Weakening sectors: Metals & Mining (10), Construction (16), Telecommunication (19)
 
 🔵 SHORT TERM (hold ~2-8 weeks)
 
-1. CPPLUS · Momentum leader · score 87 · Capital Goods
-Entry ≈ ₹4,418.80 (skip if it opens above ₹4,504.60)
-Stop ₹3,992.85 (-9.6%) · Target ₹5,483.70 (+24.1%) · R:R 2.5
-Size ≈ 2 sh (~₹8,837.60, risking ₹851.90)
-• Relative-strength leader: top 13% of the universe; 3-month return +18% vs Nifty +8%
-• Within 6% of the 52-week high; above 50/100/200-EMA; RSI 61
-Context (inferred from price): ADX 23 · sector strength 41/100, beating its sector
-Delivery (NSE, disclosed): 36% of traded shares
+1. INDIGO · Momentum leader · score 86 · Services
+Entry ≈ ₹5,820.00 (skip if it opens above ₹5,886.90)
+Stop ₹5,418.65 (-6.9%) · Target ₹6,823.30 (+17.2%) · R:R 2.5
+Size ≈ 2 sh (~₹11,640.00, risking ₹802.70)
+• Relative-strength leader: top 14% of the universe; 3-month return +16% vs Nifty +10%
+• Within 0% of the 52-week high; above 50/100/200-EMA; RSI 68
+Context (inferred from price): ADX 23 · sector strength 60/100, beating its sector
+Delivery (NSE, disclosed): 50% of traded shares
+⚠️ Bearish RSI divergence: price at a 20-day high while RSI is lower than 20 sessions ago
+Also qualifies as: SWING (same stock, counted once - do not double the position)
 News: ⚪ neutral
-  “Aditya Infotech acquires 30.66% stake in ThroughTek for ~₹130 crore”
+  “InterGlobe Aviation Limited (INDIGO.BO) Stock Price, News, Quote & History”
 
-2. MARICO · Momentum leader · score 84 · Fast Moving Consumer Goods
-Entry ≈ ₹938.50 (skip if it opens above ₹947.55)
-Stop ₹884.10 (-5.8%) · Target ₹1,074.50 (+14.5%) · R:R 2.5
-Size ≈ 18 sh (~₹16,893.00, risking ₹979.20)
-• Relative-strength leader: top 18% of the universe; 3-month return +16% vs Nifty +8%
-• Within 1% of the 52-week high; above 50/100/200-EMA; RSI 60
-Context (inferred from price): ADX 41 · sector strength 55/100, beating its sector
-Delivery (NSE, disclosed): 56% of traded shares
+2. DLF · Momentum leader · score 84 · Realty
+Entry ≈ ₹798.80 (skip if it opens above ₹808.20)
+Stop ₹742.35 (-7.1%) · Target ₹939.95 (+17.7%) · R:R 2.5
+Size ≈ 17 sh (~₹13,579.60, risking ₹959.65)
+• Relative-strength leader: top 9% of the universe; 3-month return +18% vs Nifty +10%
+• Within 2% of the 52-week high; above 50/100/200-EMA; RSI 62
+Context (inferred from price): ADX 37 · sector strength 74/100, beating its sector
+Delivery (NSE, disclosed): 58% of traded shares
+News: ⚪ neutral
+  “DLF Share Price Near Yearly High: Fundamentals in Focus”
+
+3. SHYAMMETL · Momentum leader · score 84 · Capital Goods
+Entry ≈ ₹1,350.30 (skip if it opens above ₹1,371.65)
+Stop ₹1,227.65 (-9.1%) · Target ₹1,656.95 (+22.7%) · R:R 2.5
+Size ≈ 8 sh (~₹10,802.40, risking ₹981.20)
+• Relative-strength leader: top 8% of the universe; 3-month return +25% vs Nifty +10%
+• Within 5% of the 52-week high; above 50/100/200-EMA; RSI 60
+Context (inferred from price): ADX 44 · sector strength 33/100, beating its sector
+Delivery (NSE, disclosed): 76% of traded shares
 Also qualifies as: LONG (same stock, counted once - do not double the position)
 News: ⚪ neutral
-  “Tata Consumer vs Marico Share: P/E, ROE, Growth and Q2 FY27”
-
-3. MCX · Momentum leader · score 84 · Financial Services
-Entry ≈ ₹4,100.00 (skip if it opens above ₹4,166.85)
-Stop ₹3,699.05 (-9.8%) · Target ₹5,102.40 (+24.4%) · R:R 2.5
-Size ≈ 2 sh (~₹8,200.00, risking ₹801.90)
-• Relative-strength leader: top 5% of the universe; 3-month return +23% vs Nifty +8%
-• Within 2% of the 52-week high; above 50/100/200-EMA; RSI 66
-Context (inferred from price): ADX 39 · sector strength 59/100, beating its sector
-Delivery (NSE, disclosed): 41% of traded shares
-News: ⚪ neutral
-  “India needs deeper institutional participation to become global commodity price setter: MCX”
+  “JINDAL SUPREME (INDIA) L Share Price - Live NSE: JSIPL Stock Price & Chart”
 
 🟣 MID TERM (hold ~2-6 months, trail the stop)
 
-1. NYKAA · Weekly breakout (Stage 2) · score 83 · Consumer Services
-Entry ≈ ₹370.10 (skip if it opens above ₹375.20)
-Stop ₹316.85 (-14.4%) · Target ₹503.20 (+36.0%) · R:R 2.5
-Size ≈ 18 sh (~₹6,661.80, risking ₹958.50)
+1. CEATLTD · Weekly breakout (Stage 2) · score 92 · Automobile and Auto Components
+Entry ≈ ₹3,715.50 (skip if it opens above ₹3,767.25)
+Stop ₹3,312.30 (-10.9%) · Target ₹4,723.55 (+27.1%) · R:R 2.5
+Size ≈ 2 sh (~₹7,431.00, risking ₹806.40)
 • Weekly Stage-2 trend: price above a rising 30-week average, 10-week EMA above it
-• Fresh break above the 10-week high; 6-month return +39% vs Nifty +11%; weekly RSI 65
+• Fresh break above the 10-week high; 6-month return +20% vs Nifty +12%; weekly RSI 58
 • Trail the stop under the 10-week low as it rises
-Context (inferred from price): ADX 34 · sector strength 74/100, beating its sector
-Delivery (NSE, disclosed): 53% of traded shares
-Also qualifies as: LONG (same stock, counted once - do not double the position)
+Context (inferred from price): ADX 23 · sector strength 80/100, beating its sector
+Delivery (NSE, disclosed): 28% of traded shares
 News: ⚪ neutral
-  “FSN E-Commerce Ventures - Bank of India among 10 stocks hitting 52-week highs; stock rallies up to 25% in a mo”
+  “Apollo Tyre, CEAT, Pidilite Industries among top stocks to buy; check price targets & more”
 
-2. NAUKRI · Weekly breakout (Stage 2) · score 81 · Consumer Services
-Entry ≈ ₹1,283.00 (skip if it opens above ₹1,302.00)
-Stop ₹1,136.15 (-11.4%) · Target ₹1,650.10 (+28.6%) · R:R 2.5
-Size ≈ 6 sh (~₹7,698.00, risking ₹881.10)
+2. APOLLOTYRE · Weekly breakout (Stage 2) · score 91 · Automobile and Auto Components
+Entry ≈ ₹456.80 (skip if it opens above ₹462.85)
+Stop ₹403.00 (-11.8%) · Target ₹591.30 (+29.4%) · R:R 2.5
+Size ≈ 18 sh (~₹8,222.40, risking ₹968.40)
 • Weekly Stage-2 trend: price above a rising 30-week average, 10-week EMA above it
-• Fresh break above the 10-week high; 6-month return +31% vs Nifty +11%; weekly RSI 61
+• Fresh break above the 10-week high; 6-month return +19% vs Nifty +12%; weekly RSI 60
 • Trail the stop under the 10-week low as it rises
-Context (inferred from price): ADX 17 · sector strength 74/100, beating its sector
-Delivery (NSE, disclosed): 44% of traded shares
+Context (inferred from price): ADX 37 · sector strength 80/100, beating its sector
+Delivery (NSE, disclosed): 26% of traded shares
 News: ⚪ neutral
-  “Stock to buy today: Info Edge (India) (₹1,300) – BUY”
+  “Six Stocks To Buy Today, December 14: Apollo Tyres, Endurance Technologies, Eicher Motors, And More”
 
 🟠 LONG TERM (hold 1-2+ years, buy in tranches)
 
-1. IGIL · Quality + long-term uptrend · score 92 · Services
-Entry ≈ ₹462.70 (skip if it opens above ₹473.70)
-Stop ₹360.90 (-22.0%) · Target ₹768.10 (+66.0%) · R:R 3.0
-Size ≈ 9 sh (~₹4,164.30, risking ₹916.20)
-• Fundamentals 90/100 (8 metrics): ROCE 38% · D/E 0.09 · Interest cover 72x · Revenue CAGR 30% · Earnings CAGR 21% · Margin 46% · cash flow positive · P/E 32 · PEG 1.1
-• Price 30% above a rising 200-DMA
+1. WELCORP · Quality + long-term uptrend · score 91 · Capital Goods
+Entry ≈ ₹2,202.60 (skip if it opens above ₹2,252.05)
+Stop ₹1,718.05 (-22.0%) · Target ₹3,656.30 (+66.0%) · R:R 3.0
+Size ≈ 2 sh (~₹4,405.20, risking ₹969.10)
+• Fundamentals 94/100 (9 metrics): ROE 24% · ROCE 19% · D/E 0.10 · Interest cover 11x · Revenue CAGR 20% · Earnings CAGR 98% · Margin 13% · cash flow positive · P/E 24 · PEG 0.9
+• Price 27% above a rising 200-DMA
 • Build the position in 2-3 tranches (e.g. now and on dips toward the 50-DMA); review quarterly
-Delivery (NSE, disclosed): 62% of traded shares
-News: ⚪ no recent headlines
+Delivery (NSE, disclosed): 46% of traded shares
+News: ⚪ neutral
+  “Welspun Corp Limited (WELCORP.NS) Stock Price, News, Quote & History”
 
-2. EICHERMOT · Quality + long-term uptrend · score 88 · Automobile and Auto Components
-Entry ≈ ₹8,252.00 (skip if it opens above ₹8,342.35)
-Stop ₹6,907.45 (-16.3%) · Target ₹12,285.70 (+48.9%) · R:R 3.0
-Size: stop is too wide for your per-trade risk setting
-• Fundamentals 96/100 (9 metrics): ROE 25% · ROCE 26% · D/E 0.02 · Interest cover 100x · Revenue CAGR 17% · Earnings CAGR 24% · Margin 23% · cash flow positive · P/E 38 · PEG 1.3
-• Price 11% above a rising 200-DMA
+2. PETRONET · Quality + long-term uptrend · score 84 · Oil Gas & Consumable Fuels
+Entry ≈ ₹345.00 (skip if it opens above ₹348.80)
+Stop ₹269.10 (-22.0%) · Target ₹572.70 (+66.0%) · R:R 3.0
+Size ≈ 13 sh (~₹4,485.00, risking ₹986.70)
+• Fundamentals 80/100 (6 metrics): ROE 20% · D/E 0.09 · Revenue growth -35% · Earnings growth 51% · Margin 14% · P/E 11
+• Price 23% above a rising 200-DMA
 • Build the position in 2-3 tranches (e.g. now and on dips toward the 50-DMA); review quarterly
-Delivery (NSE, disclosed): 52% of traded shares
-News: 🟢 positive
-  “Auto stocks outperform; Eicher Motors hits new high; TaMo PV, M&M gain 2%”
+Delivery (NSE, disclosed): 67% of traded shares
+News: ⚪ neutral
+  “List of Oil & Gas Stocks in India (2026)”
 
-3. PNB · Quality + long-term uptrend · score 84 · Financial Services
-Entry ≈ ₹151.20 (skip if it opens above ₹153.35)
-Stop ₹117.90 (-22.0%) · Target ₹250.95 (+66.0%) · R:R 3.0
-Size ≈ 30 sh (~₹4,536.00, risking ₹999.00)
-• Fundamentals 76/100 (4 metrics): ROE 15% · Revenue growth 7% · Earnings growth 15% · P/E 8
-• Price 31% above a rising 200-DMA
+3. LODHA · Quality + long-term uptrend · score 84 · Realty
+Entry ≈ ₹1,205.70 (skip if it opens above ₹1,230.20)
+Stop ₹968.35 (-19.7%) · Target ₹1,917.75 (+59.1%) · R:R 3.0
+Size ≈ 4 sh (~₹4,822.80, risking ₹949.40)
+• Fundamentals 84/100 (6 metrics): ROE 19% · D/E 0.41 · Revenue growth 18% · Earnings growth 29% · Margin 23% · P/E 29
+• Price 16% above a rising 200-DMA
 • Build the position in 2-3 tranches (e.g. now and on dips toward the 50-DMA); review quarterly
-Delivery (NSE, disclosed): 45% of traded shares
-News: 🟢 positive
-  “PSU Bank Stocks End Mixed as Central Bank of India Gains Nearly 6% While PNB and SBI Shares Slip”
-
-1 setup(s) were held back by the market filter or quality score.
+Delivery (NSE, disclosed): 43% of traded shares
+News: ⚪ neutral
+  “BSE Realty Index Price Today, BSE Realty share price, BSE Realty Live Charts”
 
 📰 Market headlines (keyword tone: neutral)
-• Stock Market Update 11 December 2026: Sensex Fell Over 250 Pts; Nifty 50 Below 25,650 in Early Trading
-• Stock Market Today: Sensex, Nifty Fall on Fed Fears
-• Indian stock markets fall due to rising tensions in the Middle East
-• Sensex, Nifty turn flat after falling in early trade
-• Stock Market Today: Sensex Turns Flat, Nifty Around 25,700; Hindalco, Infosys , HCL Tech Top Drags
+• Stock market outlook today, 14 Dec: Sensex, Nifty prediction-DJIA, S&P, NASDAQ, GIFT Nifty, Kospi, Nikkei, Taiwan cues
+• Stock Market Today: Sensex Falls, Nifty Near 25,900; Endurance Technologies Zooms 9%, Afcons Tumbles 5%
+• Stock markets drift lower in early trade
+• Sensex Today Trades High | Nifty Above 25,900 | Sun Pharma & Cipla Top Gainer
+• Sensex, Nifty Flat as Oil Prices Rise; Sun Pharma Gains
 
 📈 Track record (closed signals, net of ~0.30% costs)
 SWING: 6 closed · win 33% · avg -0.18R
-All: 6 closed · win 33% · avg -0.18R · total -1.1R
-vs Nifty over the same holding days: avg -0.8% · beat the index in 33% of trades
+SHORT TERM: 1 closed · win 0% · avg -1.03R
+All: 7 closed · win 29% · avg -0.30R · total -2.1R
+vs Nifty over the same holding days: avg -2.0% · beat the index in 29% of trades
 Fewer than 30 closed signals: far too few to judge the system. Keep logging.
-Waiting to fill: 8 · Open: 66 · Not taken (gapped): 4
+Waiting to fill: 8 · Open: 73 · Not taken (gapped): 4
 
 Rule-based screen on delayed Yahoo data, not investment advice and not a prediction. Levels are references; verify on your own chart and size positions you can afford to lose.
