@@ -71,6 +71,29 @@
    "trailingPE": 36.160336
   }
  },
+ "ACUTAAS": {
+  "fetched": "2026-12-15",
+  "info": {
+   "debtToEquity": 0.789,
+   "earningsGrowth": 0.728,
+   "freeCashflow": -260589632,
+   "industry": "Specialty Chemicals",
+   "interest_cover": 176.4791886291759,
+   "marketCap": 343015456768,
+   "operatingCashflow": 3715877120,
+   "pegRatio": 1.9,
+   "priceToBook": 18.46529,
+   "profitMargins": 0.27576,
+   "profit_cagr": 0.6232671953828626,
+   "returnOnAssets": 0.18569,
+   "returnOnEquity": 0.26114,
+   "revenueGrowth": 0.427,
+   "revenue_cagr": 0.2942092723103098,
+   "roce": 0.27691670246412986,
+   "sector": "Basic Materials",
+   "trailingPE": 78.429436
+  }
+ },
  "AEGISLOG": {
   "fetched": "2026-11-30",
   "info": {
@@ -1066,6 +1089,29 @@
    "sector": "Consumer Cyclical"
   }
  },
+ "MINDACORP": {
+  "fetched": "2026-12-15",
+  "info": {
+   "debtToEquity": 54.689,
+   "earningsGrowth": 0.692,
+   "freeCashflow": -924137472,
+   "industry": "Auto Parts",
+   "interest_cover": 4.314606741573034,
+   "marketCap": 193813348352,
+   "operatingCashflow": 4475400192,
+   "pegRatio": 1.05,
+   "priceToBook": 6.3074856,
+   "profitMargins": 0.07664,
+   "profit_cagr": 0.08191713023823777,
+   "returnOnAssets": 0.06343,
+   "returnOnEquity": 0.20021999,
+   "revenueGrowth": 0.426,
+   "revenue_cagr": 0.12787668601555957,
+   "roce": 0.14900158194788526,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 34.097904
+  }
+ },
  "MOTILALOFS": {
   "fetched": "2026-11-30",
   "info": {
@@ -1077,6 +1123,28 @@
    "revenueGrowth": 0.675,
    "sector": "Financial Services",
    "trailingPE": 28.14815
+  }
+ },
+ "NAUKRI": {
+  "fetched": "2026-12-15",
+  "info": {
+   "debtToEquity": 0.495,
+   "earningsGrowth": 0.514,
+   "freeCashflow": 6957656064,
+   "industry": "Internet Content & Information",
+   "interest_cover": 78.39203239575353,
+   "marketCap": 842408984576,
+   "operatingCashflow": 11503710208,
+   "pegRatio": 32.41,
+   "priceToBook": 1.82492,
+   "profitMargins": 0.50761,
+   "returnOnAssets": 0.01281,
+   "returnOnEquity": 0.04445,
+   "revenueGrowth": 0.122,
+   "revenue_cagr": 0.11877575609692292,
+   "roce": 0.0471463034968744,
+   "sector": "Communication Services",
+   "trailingPE": 47.84689
   }
  },
  "NYKAA": {
@@ -1315,6 +1383,29 @@
    "revenue_cagr": 0.10648216665708787,
    "sector": "Financial Services",
    "trailingPE": 11.6276455
+  }
+ },
+ "SHRIPISTON": {
+  "fetched": "2026-12-15",
+  "info": {
+   "debtToEquity": 31.449,
+   "earningsGrowth": 0.106,
+   "freeCashflow": 978546240,
+   "industry": "Auto Parts",
+   "interest_cover": 13.142681486514908,
+   "marketCap": 219773517824,
+   "operatingCashflow": 5495499776,
+   "pegRatio": 1.23,
+   "priceToBook": 5.115716,
+   "profitMargins": 0.103870004,
+   "profit_cagr": 0.23479963109527402,
+   "returnOnAssets": 0.09365,
+   "returnOnEquity": 0.16858,
+   "revenueGrowth": 0.621,
+   "revenue_cagr": 0.19797782993352064,
+   "roce": 0.1800887390445145,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 36.07355
   }
  },
  "SHYAMMETL": {
