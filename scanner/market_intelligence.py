@@ -199,35 +199,44 @@ def _find_records(payload: Any) -> list[dict]:
     return []
 
 
-def _flatten_row(row: dict) -> dict:
+def _flatten_row(row: dict, prefix: str = "") -> dict:
+    """Flatten nested dicts, keeping the path in the key (fii.net -> fii_net) so fii and dii never collide."""
     out = {}
     for key, value in row.items():
+        name = f"{prefix}_{key}" if prefix else str(key)
         if isinstance(value, dict):
-            nested = _flatten_row(value)
-            for nested_key, nested_value in nested.items():
-                out.setdefault(nested_key, nested_value)
+            out.update(_flatten_row(value, name))
         else:
-            out[key] = value
+            out[name] = value
     return out
 
 
+def _nk(text: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(text).lower())
+
+
+def _to_float(value: Any) -> float | None:
+    if value is None or isinstance(value, (bool, dict, list)) or value == "":
+        return None
+    try:
+        return float(str(value).replace(",", "").replace("₹", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
 def _number(row: dict, aliases: tuple[str, ...]) -> float | None:
-    normalized = {re.sub(r"[^a-z0-9]", "", str(k).lower()): v for k, v in _flatten_row(row).items()}
+    normalized = {_nk(k): v for k, v in _flatten_row(row).items()}
     for alias in aliases:
-        value = normalized.get(re.sub(r"[^a-z0-9]", "", alias.lower()))
-        if value is None or value == "":
-            continue
-        try:
-            return float(str(value).replace(",", "").replace("₹", "").strip())
-        except (TypeError, ValueError):
-            continue
+        n = _to_float(normalized.get(_nk(alias)))
+        if n is not None:
+            return n
     return None
 
 
 def _date_value(row: dict) -> str:
-    normalized = {re.sub(r"[^a-z0-9]", "", str(k).lower()): v for k, v in _flatten_row(row).items()}
-    for key in ("date", "trading_date", "trade_date", "business_date", "as_of"):
-        value = normalized.get(re.sub(r"[^a-z0-9]", "", key.lower()))
+    normalized = {_nk(k): v for k, v in _flatten_row(row).items()}
+    for key in ("date", "trading_date", "trade_date", "business_date", "as_of", "day", "timestamp"):
+        value = normalized.get(_nk(key))
         if value:
             text = str(value).strip()
             parsed = pd.to_datetime(text, errors="coerce", dayfirst=not bool(re.match(r"^\d{4}-\d{2}-\d{2}", text)))
@@ -236,20 +245,35 @@ def _date_value(row: dict) -> str:
     return ""
 
 
+_FII_NET = ("fii_net", "fpi_net", "fii_net_cr", "fpi_net_cr", "fii_net_value", "fpi_net_value", "fpi_equity_net",
+            "fpi_net_equity", "fii_net_equity", "fii_net_purchase_sale", "fpi_exchange_net", "net_fii", "net_fpi",
+            "fii_fpi_net", "fii_fpi_net_value", "fii_equity_net", "fii_cash_net")
+_DII_NET = ("dii_net", "dii_net_cr", "dii_net_value", "dii_net_equity", "dii_net_purchase_sale", "dii_exchange_net",
+            "net_dii", "dii_equity_net", "dii_cash_net")
+
+
+def _heuristic(row: dict, who: tuple[str, ...]) -> float | None:
+    """Any key that mentions the investor group and 'net'; else buy minus sell."""
+    flat = {_nk(k): _to_float(v) for k, v in _flatten_row(row).items()}
+    mine = {k: v for k, v in flat.items() if any(w in k for w in who) and v is not None}
+    for k, v in mine.items():
+        if "net" in k and "percent" not in k and "pct" not in k:
+            return v
+    buy = next((v for k, v in mine.items() if "buy" in k or "purchase" in k), None)
+    sell = next((v for k, v in mine.items() if "sell" in k or "sale" in k), None)
+    return buy - sell if buy is not None and sell is not None else None
+
+
 def _normalise_flow(row: dict) -> dict | None:
+    """Wide format: one row per date holding both FII and DII figures."""
     date_value = _date_value(row)
     if not date_value:
         return None
-    fii_net = _number(row, (
-        "fii_net", "fpi_net", "fii_net_cr", "fpi_net_cr", "fii_net_value", "fpi_net_value",
-        "fpi_equity_net", "fpi_net_equity", "fii_net_equity", "fii_net_purchase_sale", "fpi_exchange_net", "net_fii", "net_fpi",
-    ))
-    dii_net = _number(row, (
-        "dii_net", "dii_net_cr", "dii_net_value", "dii_net_equity", "dii_net_purchase_sale", "dii_exchange_net", "net_dii",
-    ))
+    fii_net = _number(row, _FII_NET)
+    dii_net = _number(row, _DII_NET)
     if fii_net is None:
-        buy = _number(row, ("fii_buy", "fpi_buy", "fii_purchase", "fpi_purchase", "fpi_equity_buy", "fpi_buy_equity"))
-        sell = _number(row, ("fii_sell", "fpi_sell", "fii_sales", "fpi_sales", "fpi_equity_sell", "fpi_sell_equity"))
+        buy = _number(row, ("fii_buy", "fpi_buy", "fii_purchase", "fpi_purchase", "fpi_equity_buy", "fpi_buy_equity", "fii_gross_buy"))
+        sell = _number(row, ("fii_sell", "fpi_sell", "fii_sales", "fpi_sales", "fpi_equity_sell", "fpi_sell_equity", "fii_gross_sell"))
         if buy is not None and sell is not None:
             fii_net = buy - sell
     if dii_net is None:
@@ -257,6 +281,10 @@ def _normalise_flow(row: dict) -> dict | None:
         sell = _number(row, ("dii_sell", "dii_sales", "dii_gross_sell", "dii_equity_sell"))
         if buy is not None and sell is not None:
             dii_net = buy - sell
+    if fii_net is None:
+        fii_net = _heuristic(row, ("fii", "fpi"))
+    if dii_net is None:
+        dii_net = _heuristic(row, ("dii",))
     if fii_net is None and dii_net is None:
         return None
     return {
@@ -266,55 +294,115 @@ def _normalise_flow(row: dict) -> dict | None:
     }
 
 
+def _normalise_long(rows: list[dict]) -> list[dict]:
+    """Long format (NSE style): one row per category per date, e.g. {category:'FII/FPI *', date, buyValue, sellValue, netValue}."""
+    by_date: dict[str, dict] = {}
+    for row in rows:
+        date_value = _date_value(row)
+        flat = _flatten_row(row)
+        label = " ".join(str(v) for k, v in flat.items() if _nk(k) in {"category", "client", "clienttype", "type", "participant", "name", "investor", "investortype", "segment"} and isinstance(v, str)).lower()
+        if not date_value or not label:
+            continue
+        who = "fii" if ("fii" in label or "fpi" in label or "foreign" in label) else "dii" if ("dii" in label or "domestic" in label) else ""
+        if not who:
+            continue
+        net = _number(row, ("netValue", "net_value", "net", "net_purchase_sale", "net_cr", "netPurchaseSales", "net_amount"))
+        if net is None:
+            buy = _number(row, ("buyValue", "buy_value", "buy", "gross_purchase", "purchase", "grossBuy"))
+            sell = _number(row, ("sellValue", "sell_value", "sell", "gross_sales", "sales", "grossSell"))
+            if buy is not None and sell is not None:
+                net = buy - sell
+        if net is None:
+            continue
+        by_date.setdefault(date_value, {"date": date_value, "fii_net_cr": None, "dii_net_cr": None, "status": "reported"})[f"{who}_net_cr"] = round(net, 2)
+    return list(by_date.values())
+
+
+def normalise_rows(rows: list[dict]) -> list[dict]:
+    """Try wide, then long format; returns one entry per date (sorted)."""
+    wide = [x for x in (_normalise_flow(r) for r in rows) if x]
+    both = [r for r in wide if r["fii_net_cr"] is not None and r["dii_net_cr"] is not None]
+    long_rows = _normalise_long(rows)
+    use = both or (long_rows if long_rows else wide)
+    return sorted({r["date"]: r for r in use}.values(), key=lambda r: r["date"])
+
+
+def _describe(raw: Any) -> str:
+    """Short, safe description of an unrecognised response so the schema can be learned from the error."""
+    rows = _find_records(raw)
+    keys = list(_flatten_row(rows[0]).keys())[:14] if rows else (list(raw.keys())[:14] if isinstance(raw, dict) else [])
+    sample = json.dumps(rows[0] if rows else raw, ensure_ascii=False)[:300]
+    return f"keys={keys} sample={sample}"
+
+
+def _fetch_nse_latest() -> list[dict]:
+    """Secondary free source: NSE's own FII/DII table (latest session only; needs a cookie warm-up)."""
+    s = requests.Session()
+    h = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+         "Accept": "application/json,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9", "Referer": "https://www.nseindia.com/reports/fii-dii"}
+    s.get("https://www.nseindia.com/", headers=h, timeout=15)
+    r = s.get("https://www.nseindia.com/api/fiidiiTradeReact", headers=h, timeout=15)
+    r.raise_for_status()
+    return normalise_rows(_find_records(r.json()))
+
+
 def fetch_fii_dii() -> dict[str, Any]:
     """Fetch the free FII/DII daily series; fail-soft and preserve provider diagnostics."""
     headers = {"User-Agent": "MarketScanner/2.0 (personal research dashboard)", "Accept": "application/json"}
-    raw: Any = None
     errors = []
+    existing = ROOT / "docs" / "fii-dii.json"
+    old_rows: list[dict] = []
+    if existing.exists():
+        try:
+            old = json.loads(existing.read_text(encoding="utf-8"))
+            old_rows = old.get("rows") or [] if old.get("available") else []
+        except Exception:
+            old_rows = []
+    found: list[dict] = []
+    source = "NSDL / SEBI / NSE, compiled by FII Markets (fii.markets)"
     for url in (FII_DII_URL, FII_LATEST_URL):
         try:
             response = requests.get(url, headers=headers, timeout=20)
             response.raise_for_status()
             raw = response.json()
-            rows = _find_records(raw)
-            normalised = [x for x in (_normalise_flow(r) for r in rows) if x]
-            if normalised:
-                unique = {r["date"]: r for r in normalised}
-                normalised = sorted(unique.values(), key=lambda r: r["date"])[-60:]
-                last5 = normalised[-5:]
-                payload = {
-                    "schema": 1, "generated_at": _now_utc(), "available": True,
-                    "source": "NSDL / SEBI / NSE, compiled by FII Markets (fii.markets)",
-                    "source_url": "https://fii.markets/api", "unit": "₹ crore",
-                    "latest": normalised[-1], "rows": normalised,
-                    "fii_net_5d_cr": round(sum(r["fii_net_cr"] or 0 for r in last5), 2),
-                    "dii_net_5d_cr": round(sum(r["dii_net_cr"] or 0 for r in last5), 2),
-                    "note": "Daily cash-market flows. Figures may be provisional and can be revised.",
-                }
-                _write_json(ROOT / "docs" / "fii-dii.json", payload)
-                print(f"[market-intel] FII/DII refreshed through {payload['latest']['date']}")
-                return payload
-            errors.append(f"{url}: response did not contain recognized daily FII/DII net-flow fields")
+            found = normalise_rows(_find_records(raw))
+            if found:
+                break
+            errors.append(f"{url}: unrecognised response, {_describe(raw)}")
         except Exception as exc:
             errors.append(f"{url}: {exc}")
+    if not found:
+        try:
+            found = _fetch_nse_latest()
+            source = "NSE India (fiidiiTradeReact)"
+            if not found:
+                errors.append("NSE: unrecognised response")
+        except Exception as exc:
+            errors.append(f"NSE: {exc}")
+    if found:
+        merged = {r["date"]: r for r in old_rows}
+        merged.update({r["date"]: r for r in found})
+        rows = sorted(merged.values(), key=lambda r: r["date"])[-60:]
+        last5 = rows[-5:]
+        payload = {
+            "schema": 1, "generated_at": _now_utc(), "available": True, "source": source,
+            "source_url": "https://fii.markets/api", "unit": "₹ crore",
+            "latest": rows[-1], "rows": rows,
+            "fii_net_5d_cr": round(sum(r["fii_net_cr"] or 0 for r in last5), 2),
+            "dii_net_5d_cr": round(sum(r["dii_net_cr"] or 0 for r in last5), 2),
+            "note": "Daily cash-market flows. Figures may be provisional and can be revised.",
+        }
+        _write_json(existing, payload)
+        print(f"[market-intel] FII/DII refreshed through {payload['latest']['date']} ({source})")
+        return payload
     payload = {
         "schema": 1, "generated_at": _now_utc(), "available": False,
         "source": "FII Markets API (NSDL / SEBI / NSE compiled data)",
-        "error": "; ".join(errors),
+        "error": "; ".join(errors)[:1500],
         "note": "No new flow data was accepted. The dashboard will show unavailable rather than estimate institutional activity.",
     }
-    # Keep any previously verified rows if a transient provider failure occurs.
-    existing = ROOT / "docs" / "fii-dii.json"
-    if existing.exists():
-        try:
-            old = json.loads(existing.read_text(encoding="utf-8"))
-            # Keep the last published snapshot untouched during provider outages. This avoids
-            # committing a new file on every scheduled retry and never replaces valid data.
-            if old.get("available"):
-                return old
-            # only a placeholder/failed file exists: replace it so the real error is visible on the dashboard
-        except Exception:
-            pass
+    if old_rows:
+        return {"available": True, "rows": old_rows}  # keep the last verified snapshot untouched during an outage
     _write_json(existing, payload)
     print(f"[market-intel] FII/DII unavailable: {payload['error']}")
     return payload

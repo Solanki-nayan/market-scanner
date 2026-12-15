@@ -105,6 +105,8 @@ nav button.on{color:var(--acc)}nav button.on::before{content:"";position:absolut
   <button data-t="positions"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Positions</button>
   <button data-t="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Explore</button>
   <button data-t="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
+  <button data-t="movers"><svg viewBox="0 0 24 24"><path d="M7 17V7M7 7l-3 3M7 7l3 3M17 7v10M17 17l-3-3M17 17l3-3"/></svg>Movers</button>
+  <button data-t="fii"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>FII/DII</button>
   <button data-t="record"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Record</button>
 </div></nav>
 <div id="sheet"><div class="bg" data-act="close"></div><div class="pane" id="pane"></div></div>
@@ -212,15 +214,22 @@ function marketOpen() {
 
 // ------------------------------------------------------------------ FII / DII (read live through the Worker if the scheduled file is empty)
 const nk = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
-function flat(o, out = {}) { Object.entries(o || {}).forEach(([k, v]) => { if (v && typeof v === "object" && !Array.isArray(v)) flat(v, out); else if (!(k in out)) out[k] = v; }); return out; }
+function flat(o, pre = "", out = {}) { Object.entries(o || {}).forEach(([k, v]) => { const key = pre ? pre + "_" + k : k; if (v && typeof v === "object" && !Array.isArray(v)) flat(v, key, out); else out[key] = v; }); return out; }
+const toNum = (v) => { if (v == null || v === "" || typeof v === "object" || typeof v === "boolean") return null; const n = parseFloat(String(v).replace(/[,₹\s]/g, "")); return Number.isFinite(n) ? n : null; };
 function rowNum(row, aliases) {
   const m = {}; Object.entries(flat(row)).forEach(([k, v]) => { m[nk(k)] = v; });
-  for (const a of aliases) { const v = m[nk(a)]; if (v == null || v === "") continue; const n = parseFloat(String(v).replace(/[,₹\s]/g, "")); if (Number.isFinite(n)) return n; }
+  for (const a of aliases) { const n = toNum(m[nk(a)]); if (n != null) return n; }
   return null;
+}
+function rowHeur(row, who) {
+  const mine = Object.entries(flat(row)).map(([k, v]) => [nk(k), toNum(v)]).filter(([k, v]) => v != null && who.some((w) => k.includes(w)));
+  const net = mine.find(([k]) => k.includes("net") && !k.includes("percent") && !k.includes("pct")); if (net) return net[1];
+  const b = mine.find(([k]) => k.includes("buy") || k.includes("purchase")), s = mine.find(([k]) => k.includes("sell") || k.includes("sale"));
+  return b && s ? b[1] - s[1] : null;
 }
 function rowDate(row) {
   const m = {}; Object.entries(flat(row)).forEach(([k, v]) => { m[nk(k)] = v; });
-  for (const k of ["date", "tradingdate", "tradedate", "businessdate", "asof"]) {
+  for (const k of ["date", "tradingdate", "tradedate", "businessdate", "asof", "day", "timestamp"]) {
     const t = m[k]; if (!t) continue; const x = String(t).trim();
     if (/^\d{4}-\d{2}-\d{2}/.test(x)) return x.slice(0, 10);
     const q = x.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3,9}|\d{1,2})[-\/ ](\d{4})$/);
@@ -235,16 +244,35 @@ function fiiRecords(raw) {
   for (const c of cands) { const r = c.filter((x) => x && typeof x === "object" && !Array.isArray(x)); if (r.length) return r; }
   return raw && typeof raw === "object" && !Array.isArray(raw) ? [raw] : [];
 }
+const FII_NET = ["fii_net", "fpi_net", "fii_net_cr", "fpi_net_cr", "fii_net_value", "fpi_net_value", "fpi_equity_net", "fpi_net_equity", "fii_net_equity", "fii_net_purchase_sale", "fpi_exchange_net", "net_fii", "net_fpi", "fii_fpi_net", "fii_equity_net", "fii_cash_net"];
+const DII_NET = ["dii_net", "dii_net_cr", "dii_net_value", "dii_net_equity", "dii_net_purchase_sale", "dii_exchange_net", "net_dii", "dii_equity_net", "dii_cash_net"];
+function fiiWide(r) {
+  const date = rowDate(r); if (!date) return null;
+  let fii = rowNum(r, FII_NET), dii = rowNum(r, DII_NET);
+  if (fii == null) { const b = rowNum(r, ["fii_buy", "fpi_buy", "fii_purchase", "fpi_purchase", "fpi_equity_buy", "fii_gross_buy"]), s = rowNum(r, ["fii_sell", "fpi_sell", "fii_sales", "fpi_sales", "fpi_equity_sell", "fii_gross_sell"]); if (b != null && s != null) fii = b - s; }
+  if (dii == null) { const b = rowNum(r, ["dii_buy", "dii_purchase", "dii_gross_buy", "dii_equity_buy"]), s = rowNum(r, ["dii_sell", "dii_sales", "dii_gross_sell", "dii_equity_sell"]); if (b != null && s != null) dii = b - s; }
+  if (fii == null) fii = rowHeur(r, ["fii", "fpi"]);
+  if (dii == null) dii = rowHeur(r, ["dii"]);
+  if (fii == null && dii == null) return null;
+  return {date, fii_net_cr: fii, dii_net_cr: dii, status: String(r.status || r.data_status || "reported")};
+}
+function fiiLong(rows) {   // NSE style: one row per category per date
+  const by = {};
+  rows.forEach((r) => {
+    const date = rowDate(r), f = flat(r);
+    const label = Object.entries(f).filter(([k, v]) => ["category", "client", "clienttype", "type", "participant", "name", "investor", "investortype", "segment"].includes(nk(k)) && typeof v === "string").map(([, v]) => v).join(" ").toLowerCase();
+    if (!date || !label) return;
+    const who = /fii|fpi|foreign/.test(label) ? "fii" : /dii|domestic/.test(label) ? "dii" : ""; if (!who) return;
+    let net = rowNum(r, ["netValue", "net_value", "net", "net_purchase_sale", "net_cr", "netPurchaseSales", "net_amount"]);
+    if (net == null) { const b = rowNum(r, ["buyValue", "buy_value", "buy", "gross_purchase", "purchase", "grossBuy"]), s = rowNum(r, ["sellValue", "sell_value", "sell", "gross_sales", "sales", "grossSell"]); if (b != null && s != null) net = b - s; }
+    if (net == null) return;
+    (by[date] ||= {date, fii_net_cr: null, dii_net_cr: null, status: "reported"})[who + "_net_cr"] = net;
+  });
+  return Object.values(by);
+}
 function fiiNormalise(raw) {
-  const rows = fiiRecords(raw).map((r) => {
-    const date = rowDate(r); if (!date) return null;
-    let fii = rowNum(r, ["fii_net", "fpi_net", "fii_net_cr", "fpi_net_cr", "fii_net_value", "fpi_net_value", "fpi_equity_net", "fpi_net_equity", "fii_net_equity", "fii_net_purchase_sale", "fpi_exchange_net", "net_fii", "net_fpi"]);
-    let dii = rowNum(r, ["dii_net", "dii_net_cr", "dii_net_value", "dii_net_equity", "dii_net_purchase_sale", "dii_exchange_net", "net_dii"]);
-    if (fii == null) { const b = rowNum(r, ["fii_buy", "fpi_buy", "fii_purchase", "fpi_purchase", "fpi_equity_buy"]), s = rowNum(r, ["fii_sell", "fpi_sell", "fii_sales", "fpi_sales", "fpi_equity_sell"]); if (b != null && s != null) fii = b - s; }
-    if (dii == null) { const b = rowNum(r, ["dii_buy", "dii_purchase", "dii_gross_buy", "dii_equity_buy"]), s = rowNum(r, ["dii_sell", "dii_sales", "dii_gross_sell", "dii_equity_sell"]); if (b != null && s != null) dii = b - s; }
-    if (fii == null && dii == null) return null;
-    return {date, fii_net_cr: fii, dii_net_cr: dii, status: String(r.status || r.data_status || "reported")};
-  }).filter(Boolean);
+  const recs = fiiRecords(raw), wide = recs.map(fiiWide).filter(Boolean), both = wide.filter((r) => r.fii_net_cr != null && r.dii_net_cr != null), lng = fiiLong(recs);
+  const rows = both.length ? both : lng.length ? lng : wide;
   const uniq = Object.values(Object.fromEntries(rows.map((r) => [r.date, r]))).sort((a, b) => a.date.localeCompare(b.date)).slice(-60);
   if (!uniq.length) return null;
   const l5 = uniq.slice(-5);
@@ -262,7 +290,7 @@ async function loadFII() {
       const used = (j.results || []).find((x) => x.json);
       const norm = used && fiiNormalise(used.json);
       if (norm) { FII = norm; return; }
-      why = (j.results || []).map((x) => (x.url || "").replace("https://fii.markets", "") + " → " + (x.error || ("HTTP " + x.status + (x.json ? ", no recognised net-flow fields (keys: " + Object.keys(fiiRecords(x.json)[0] || x.json).slice(0, 8).join(", ") + ")" : ", " + (x.snippet || "not JSON"))))).join(" | ");
+      why = (j.results || []).map((x) => (x.url || "").replace("https://fii.markets", "") + " → " + (x.error || ("HTTP " + x.status + (x.json ? ", no recognised net-flow fields (keys: " + Object.keys(flat(fiiRecords(x.json)[0] || x.json)).slice(0, 12).join(", ") + ") sample " + JSON.stringify(fiiRecords(x.json)[0] || x.json).slice(0, 250) : ", " + (x.snippet || "not JSON"))))).join(" | ");
     } catch (e) { why = "Worker FII relay failed: " + (e.message || e) + " (redeploy worker.js)"; }
   }
   FII = Object.assign({}, file || {}, {available: false, error: why || (file && file.error) || "FII/DII source returned nothing"});
@@ -282,7 +310,7 @@ async function loadMarketIntel(force) {
     if (!W()) throw new Error("Cloudflare Worker URL is not configured");
     if (!force && MI.asof && Date.now() - new Date(MI.asof).getTime() < 4 * 60000) { MI_BUSY = false; return; }
     MI.status = "loading"; MI.error = "";
-    if (tab === "market") render(true);
+    if (tab === "market" || tab === "movers") render(true);
     const symbols = stocks.slice(0, 2000).map((x) => x.symbol).filter(Boolean);
     try {
       const response = await fetch(W() + "/?market=1", {
@@ -320,7 +348,7 @@ async function loadMarketIntel(force) {
     MI.status = "error"; MI.error = e.message || "Market data unavailable";
   } finally {
     MI_BUSY = false;
-    if (tab === "market") render(true);
+    if (tab === "market" || tab === "movers") render(true);
   }
 }
 function marketMoverRows() {
@@ -378,6 +406,54 @@ function marketIntelView() {
     '<div class="note">' + esc(status) + '</div>' +
     (MI.status === 'ready' ? '<div class="note">' + esc(MI.source || '') + ' · ' + esc(MI.delay || '') + '</div>' + (MI.note ? '<div class="note warn">' + esc(MI.note) + '</div>' : '') + '<div class="k" style="margin-top:14px">Top 20 gainers</div>' + marketMoversTable(rows,true) + '<div class="k" style="margin-top:18px">Top 20 losers</div>' + marketMoversTable(rows,false) : '<div class="note" style="margin-top:12px">' + (MI.status === 'error' ? 'Check the Worker deployment and the NSE market-data service. No synthetic prices are shown.' : 'Intraday quotes are requested only while this tab is open.') + '</div>') + '</div>';
   return flows + movers + '<div class="note" style="padding:0 4px 12px">Market quotes are delayed and provided for informational/learning use only, not for real-time trading or investment advice. Possible explanations are rule-based correlations, not verified causes. Relative volume is time-of-day adjusted against the 20-session average.</div>';
+}
+// ------------------------------------------------------------------ Movers tab (separate gainers / losers) and FII/DII tab
+let MV = {dir: "gain", thr: 2};
+function capClass(rank) { return rank == null ? "–" : rank <= 100 ? "Large" : rank <= 250 ? "Mid" : "Small"; }
+function moversView() {
+  const all = marketMoverRows(), gain = MV.dir === "gain", T = MV.thr;
+  const meta = Object.fromEntries(((MI.universe && MI.universe.stocks) || []).map((x) => [x.symbol, x]));
+  const list = all.filter((q) => gain ? q.change_pct >= T : q.change_pct <= -T).sort((a, b) => gain ? b.change_pct - a.change_pct : a.change_pct - b.change_pct);
+  const nG = all.filter((q) => q.change_pct >= T).length, nL = all.filter((q) => q.change_pct <= -T).length;
+  const when = MI.asof ? new Date(MI.asof).toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
+  const seg = (g, v, label, on) => '<button class="sm ' + (on ? "pri" : "") + '" data-mv="' + g + ':' + v + '">' + label + '</button>';
+  let h = '<div class="card"><div class="row"><div class="k">Top movers</div><button class="sm pri" data-market-refresh="1">Refresh</button></div>' +
+    '<div class="row" style="gap:6px;margin:8px 0">' + seg("dir", "gain", "▲ Gainers (" + nG + ")", gain) + seg("dir", "loss", "▼ Losers (" + nL + ")", !gain) + '</div>' +
+    '<div class="row" style="gap:6px;margin-bottom:8px">' + [1, 2, 4, 6].map((t) => seg("thr", t, "≥" + t + "%", T === t)).join("") + '</div>';
+  if (MI.status === "loading" && !all.length) h += '<div class="note">Fetching live quotes…</div>';
+  else if (MI.status === "error") h += '<div class="note warn">' + esc(MI.error) + '</div>';
+  else if (!all.length) h += '<div class="note">Open this tab to fetch intraday market data.</div>';
+  else {
+    h += '<div class="note"><b>' + (gain ? "Gainers" : "Losers") + '</b> · Intraday · ' + (gain ? "≥+" : "≤−") + T + '% · ' + esc(when) + '</div><div class="note">' + list.length + ' stocks · ' + list.length + ' with reasons · ' + esc(MI.source || "") + '</div>' +
+      (MI.note ? '<div class="note warn">' + esc(MI.note) + '</div>' : "");
+    h += !list.length ? '<div class="note">No stocks beyond this threshold right now.</div>' :
+      '<div style="overflow-x:auto"><table><tr><th>Symbol</th><th>Reason</th><th>Sector</th><th>Chg%</th><th>Cap*</th></tr>' + list.slice(0, 100).map((q) =>
+        '<tr><td><b>' + esc(q.symbol) + '</b><div class="note" style="margin:0">₹' + num(q.price, 2) + '</div></td>' +
+        '<td style="min-width:150px;font-size:12px">' + esc(q.reasons.join(" · ")) + '</td><td style="font-size:12px">' + esc(q.sector) + '</td>' +
+        '<td class="' + cls(q.change_pct) + '"><b>' + pct(q.change_pct) + '</b></td><td>' + capClass((meta[q.symbol] || {}).liquidity_rank) + '</td></tr>').join("") + '</table></div>' +
+      (list.length > 100 ? '<div class="note">Showing the top 100 of ' + list.length + '.</div>' : "");
+  }
+  return h + '</div><div class="note" style="padding:0 4px 12px">*Cap is approximate: ranked by traded value within the liquid universe (top 100 Large, next 150 Mid, rest Small), not official market-cap data. Reasons are rule-based, not verified catalysts. Delayed data, informational use only.</div>';
+}
+async function fiiOpen() { if (!FII || !FII.available) { await loadFII(); if (tab === "fii") render(true); } }
+function fiiView() {
+  const f = FII || {};
+  if (!FII) return '<div class="card"><div class="note">Loading FII / DII data…</div></div>';
+  if (!f.available || !(f.rows || []).length) return '<div class="card"><div class="k">FII / DII activity</div><div class="note warn">' + esc(f.error || "Source returned no data.") + '</div>' +
+    '<div class="note">Nothing is estimated when the source is unavailable. <button class="sm pri" data-fii-retry="1">Retry</button></div></div>';
+  const rows = f.rows.slice(-20), mx = Math.max(1, ...rows.map((r) => Math.max(Math.abs(r.fii_net_cr || 0), Math.abs(r.dii_net_cr || 0))));
+  const W_ = 320, H_ = 150, bw = W_ / rows.length, mid = H_ / 2;
+  const bar = (v, i, off, col) => { const h = Math.abs(v || 0) / mx * (mid - 6); return '<rect x="' + (i * bw + off) + '" y="' + (v >= 0 ? mid - h : mid) + '" width="' + (bw / 2 - 1) + '" height="' + h + '" fill="' + col + '" rx="1"/>'; };
+  const svg = '<svg viewBox="0 0 ' + W_ + ' ' + H_ + '" style="width:100%;height:auto"><line x1="0" x2="' + W_ + '" y1="' + mid + '" y2="' + mid + '" stroke="currentColor" opacity=".25"/>' +
+    rows.map((r, i) => bar(r.fii_net_cr, i, 0.5, "#4f8cff") + bar(r.dii_net_cr, i, bw / 2, "#f5a524")).join("") + '</svg>';
+  const l = f.latest || rows[rows.length - 1], t20 = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const tile = (k, v) => '<div><div class="k">' + k + '</div><div class="v ' + cls(v) + '">₹' + num(v, 0) + ' Cr</div></div>';
+  return '<div class="card"><div class="row"><div class="k">FII / DII activity</div><span class="badge">' + esc(l.date) + '</span></div>' +
+    '<div class="grid">' + tile("FII net (latest)", l.fii_net_cr) + tile("DII net (latest)", l.dii_net_cr) + tile("FII 5 sessions", f.fii_net_5d_cr) + tile("DII 5 sessions", f.dii_net_5d_cr) + tile("FII " + rows.length + " sessions", t20("fii_net_cr")) + tile("DII " + rows.length + " sessions", t20("dii_net_cr")) + '</div>' +
+    '<div class="note" style="margin-top:10px"><span style="color:#4f8cff">■</span> FII/FPI &nbsp; <span style="color:#f5a524">■</span> DII · daily net, last ' + rows.length + ' sessions</div>' + svg + '</div>' +
+    '<div class="card"><div class="k">Daily net flows (₹ crore)</div><div style="overflow-x:auto"><table><tr><th>Date</th><th>FII</th><th>DII</th></tr>' +
+    f.rows.slice(-30).reverse().map((r) => '<tr><td>' + esc(r.date) + '</td><td class="' + cls(r.fii_net_cr) + '">' + (r.fii_net_cr == null ? "–" : num(r.fii_net_cr, 0)) + '</td><td class="' + cls(r.dii_net_cr) + '">' + (r.dii_net_cr == null ? "–" : num(r.dii_net_cr, 0)) + '</td></tr>').join("") + '</table></div>' +
+    '<div class="note">Source: ' + esc(f.source || "") + ' · ' + esc(f.note || "") + '</div></div>';
 }
 async function loadQuotes() {
   if (!D) return;
@@ -801,15 +877,17 @@ function render(soft) {
   if (!D) return;
   if (soft && tab === "explore" && document.activeElement && document.activeElement.id === "q") return;   // never steal focus while typing
   const y = window.scrollY;
-  $("#app").innerHTML = {signals: signalsView, positions: positionsView, explore: exploreView, market: marketView, record: recordView}[tab]();
+  $("#app").innerHTML = {signals: signalsView, positions: positionsView, explore: exploreView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
   if (tab === "record") drawEquity();
   if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
   window.scrollTo(0, y);
 }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
+  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
-  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); if (tab === "market") loadMarketIntel(); }
+  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); }
+  else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
+  else if (d.fiiRetry) { FII = null; render(); fiiOpen(); }
   else if (d.marketRefresh) loadMarketIntel(true);
   else if (d.ptoggle) { POSOPEN.has(d.ptoggle) ? POSOPEN.delete(d.ptoggle) : POSOPEN.add(d.ptoggle); render(); }
   else if (d.pf) { const [g, v] = d.pf.split(":"); POSF[g] = v; render(); }
@@ -849,7 +927,7 @@ window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await loadData(); render(); paintLive(); await loadQuotes();
   setInterval(() => { if (!document.hidden && marketOpen()) loadQuotes(); }, 60000);
-  setInterval(() => { if (!document.hidden && tab === "market" && marketOpen()) loadMarketIntel(true); }, 5 * 60000);
+  setInterval(() => { if (!document.hidden && (tab === "market" || tab === "movers") && marketOpen()) loadMarketIntel(true); }, 5 * 60000);
   setInterval(() => { if (!document.hidden) loadData().then(() => render(true)); }, 10 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && QTIME && Date.now() - QTIME > 90000) loadQuotes(); });
 })();
