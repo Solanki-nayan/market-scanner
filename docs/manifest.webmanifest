@@ -1,6 +1,6 @@
 {
-  "name": "Kestrel",
-  "short_name": "Kestrel",
+  "name": "Stopline",
+  "short_name": "Stopline",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
