@@ -352,6 +352,7 @@ function evaluate(p, price) {
     if (p.style !== "MID" && price <= p.stop) ev.push(["STOP", "🛑 STOP level hit"]);       // MID uses a trailing stop that is not published
     else if (p.style !== "MID" && price <= p.stop * 1.01) ev.push(["NEARSTOP", "⚠️ within 1% of the stop"]);
     if (price >= p.target) ev.push(["TARGET", "🎯 TARGET reached"]);
+    else if (price >= p.target * 0.99) ev.push(["NEARTARGET", "📈 within 1% of the target, consider booking"]);
   } else if (p.status === "PENDING") {
     if (price > p.chase_limit) ev.push(["CHASE", "⛔ trading above the skip level, do not chase this entry"]);
   }
