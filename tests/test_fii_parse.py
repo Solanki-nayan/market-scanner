@@ -16,3 +16,21 @@ def test_nested_wide_does_not_collide():
 def test_buy_sell_fallback():
     out = normalise_rows([{"date": "2026-12-15", "fiiBuy": 10, "fiiSell": 4, "diiBuy": 5, "diiSell": 9}])
     assert out[0]["fii_net_cr"] == 6 and out[0]["dii_net_cr"] == -4
+
+
+def test_deals_parser_and_screens():
+    import numpy as np
+    import pandas as pd
+    from scanner.market_intelligence import parse_deals
+    from scanner import screens
+    csv = ("Date,Symbol,Security Name,Client Name,Buy/Sell,Quantity Traded,Trade Price / Wght. Avg. Price,Remarks\n"
+           "15-DEC-2026,ABC,ABC Ltd,XYZ FUND,BUY,1000000,250.5,-\n")
+    r = parse_deals(csv, "bulk")
+    assert r and r[0]["symbol"] == "ABC" and r[0]["side"] == "BUY" and abs(r[0]["value_cr"] - 25.05) < 0.01
+    idx = pd.bdate_range("2026-01-01", periods=120)
+    close = np.linspace(100, 150, 120)
+    close[-1] = 156.0
+    df = pd.DataFrame({"Open": close, "High": close * 1.005, "Low": close * 0.99, "Close": close, "Volume": [1e6] * 119 + [3e6]}, index=idx)
+    out = screens.build({"AAA": df}, {"AAA": "Tech"}, {"AAA": 61.0}, "2026-06-15")
+    assert out["near_high"][0]["symbol"] == "AAA" and out["near_high"][0]["breakout"] is True
+    assert out["vol_spikes"][0]["vol_ratio"] > 2 and out["vol_spikes"][0]["deliv_pct"] == 61.0

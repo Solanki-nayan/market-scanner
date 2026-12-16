@@ -115,6 +115,7 @@ input.sz{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--l
   <button data-t="signals"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Signals</button>
   <button data-t="positions"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Positions</button>
   <button data-t="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Explore</button>
+  <button data-t="screens"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Screens</button>
   <button data-t="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
   <button data-t="movers"><svg viewBox="0 0 24 24"><path d="M7 17V7M7 7l-3 3M7 7l3 3M17 7v10M17 17l-3-3M17 17l3-3"/></svg>Movers</button>
   <button data-t="fii"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>FII/DII</button>
@@ -466,6 +467,53 @@ function fiiView() {
     f.rows.slice(-30).reverse().map((r) => '<tr><td>' + esc(r.date) + '</td><td class="' + cls(r.fii_net_cr) + '">' + (r.fii_net_cr == null ? "–" : num(r.fii_net_cr, 0)) + '</td><td class="' + cls(r.dii_net_cr) + '">' + (r.dii_net_cr == null ? "–" : num(r.dii_net_cr, 0)) + '</td></tr>').join("") + '</table></div>' +
     '<div class="note">Source: ' + esc(f.source || "") + ' · ' + esc(f.note || "") + '</div></div>';
 }
+// ------------------------------------------------------------------ Screens tab: 52-week highs/lows, volume spikes, breadth, bulk/block deals
+let SC = "high", DEALS = null, DEALS_TRIED = false, DEALSIDE = "ALL";
+async function dealsOpen() {
+  if (DEALS_TRIED) return; DEALS_TRIED = true;
+  try { const r = await fetch("deals.json?ts=" + Date.now(), {cache: "no-store"}); DEALS = r.ok ? await r.json() : {available: false, error: "deals.json not published yet (run the Market Intelligence workflow)"}; }
+  catch (e) { DEALS = {available: false, error: "Could not load deals.json"}; }
+  if (tab === "screens") render(true);
+}
+function screenTable(rows, mode) {
+  if (!rows.length) return '<div class="note">Nothing matches today.</div>';
+  return '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Day</th><th>' + (mode === "low" ? "From low" : "From high") + '</th><th>Vol×</th><th>Deliv</th></tr>' + rows.map((r) =>
+    '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b>' + (r.breakout && mode !== "low" ? ' <span class="badge">breakout</span>' : "") + '<div class="note" style="margin:0">₹' + num(r.close) + (r.sector ? " · " + esc(r.sector) : "") + '</div></td>' +
+    '<td class="' + cls(r.chg_pct) + '">' + pct(r.chg_pct) + '</td><td>' + (mode === "low" ? "+" + num(r.from_low_pct, 1) : num(r.from_high_pct, 1)) + '%</td>' +
+    '<td class="' + (r.vol_ratio >= 2 ? "up" : "") + '">' + num(r.vol_ratio, 1) + '×</td><td>' + (r.deliv_pct == null ? "–" : num(r.deliv_pct, 0) + "%") + '</td></tr>').join("") + '</table></div>';
+}
+function breadthCard() {
+  const rg = D.regime || {}, b = rg.breadth || {};
+  if (b.pct50 == null) return '<div class="card"><div class="note">Breadth data is not in the latest scan.</div></div>';
+  const read = b.pct50 < 35 ? "Weak: most stocks are below their 50-day average. Trade lighter or wait." : b.pct50 < 55 ? "Mixed: a selective market. Prefer only the strongest setups." : "Healthy: broad participation supports trend trades.";
+  const bar = (v) => '<div class="bar" style="margin:3px 0 8px"><i style="width:' + Math.max(0, Math.min(100, v)) + '%"></i></div>';
+  return '<div class="card"><div class="row"><div class="k">Market breadth · Nifty 500 universe</div><span class="badge">' + esc(rg.state || "") + '</span></div>' +
+    '<div class="row" style="font-size:13px"><span>Above 50-day average</span><b>' + num(b.pct50, 0) + '%</b></div>' + bar(b.pct50) +
+    '<div class="row" style="font-size:13px"><span>Above 200-day average</span><b>' + num(b.pct200, 0) + '%</b></div>' + bar(b.pct200) +
+    '<div class="grid"><div><div class="k">52w highs</div><div class="v up">' + (b.highs ?? "–") + '</div></div><div><div class="k">52w lows</div><div class="v dn">' + (b.lows ?? "–") + '</div></div><div><div class="k">Adv / Dec</div><div class="v">' + (b.adv ?? "–") + " / " + (b.dec ?? "–") + '</div></div></div>' +
+    '<div class="note">' + (rg.vix != null ? "India VIX " + num(rg.vix, 1) + " · " : "") + (rg.close ? "Nifty " + num(rg.close, 0) + " vs 50-EMA " + num(rg.ema50, 0) + ", 200-EMA " + num(rg.ema200, 0) + ". " : "") + read + '</div></div>';
+}
+function dealsCard() {
+  if (!DEALS) return '<div class="card"><div class="note">Loading deals…</div></div>';
+  if (!DEALS.available) return '<div class="card"><div class="k">Bulk and block deals</div><div class="note warn">' + esc(DEALS.error || "Not available yet.") + '</div></div>';
+  const rows = DEALS.rows.filter((r) => DEALSIDE === "ALL" || r.side.startsWith(DEALSIDE));
+  const seg = (v, l) => '<button class="sm' + (DEALSIDE === v ? " on" : "") + '" data-sc="side:' + v + '">' + l + '</button>';
+  return '<div class="card"><div class="k">Bulk and block deals</div><div class="chips">' + seg("ALL", "All") + seg("BUY", "Buy") + seg("SELL", "Sell") + '</div>' +
+    '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Client</th><th>Side</th><th>₹ Cr</th></tr>' + rows.slice(0, 40).map((r) =>
+      '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b><div class="note" style="margin:0">' + esc(r.kind) + " · ₹" + num(r.price) + '</div></td><td style="font-size:12px">' + esc(r.client) + '</td><td class="' + (r.side.startsWith("BUY") ? "up" : "dn") + '">' + esc(r.side) + '</td><td>' + num(r.value_cr, 1) + '</td></tr>').join("") + '</table></div>' +
+    '<div class="note">' + esc(DEALS.note || "") + " Updated " + esc((DEALS.generated_at || "").slice(0, 10)) + '.</div></div>';
+}
+function screensView() {
+  const S = (D && D.screens) || {}, chip = (v, l) => '<button class="sm' + (SC === v ? " on" : "") + '" data-sc="' + v + '">' + l + '</button>';
+  let h = banner() + '<div class="chips" style="flex-wrap:wrap">' + chip("high", "52w high") + chip("vol", "Volume spike") + chip("low", "52w low") + chip("breadth", "Breadth") + chip("deals", "Deals") + '</div>';
+  if (SC === "breadth") return h + breadthCard();
+  if (SC === "deals") return h + dealsCard();
+  if (!S.near_high) return h + '<div class="card"><div class="note">Screens appear after the next scan (they are computed from the same daily candles).</div></div>';
+  const meta = {high: ["Near 52-week high (within 2%)", S.near_high, "high", "A stock at its highs with big volume and high delivery is a stronger breakout than one on thin volume."],
+    vol: ["Volume spike (2× or more the 20-day average)", S.vol_spikes, "high", "A spike alone is not a signal: check the direction of the day and whether delivery is high."],
+    low: ["Near 52-week low (within 2%)", S.near_low, "low", "Stocks at lows are weak. This list is for avoiding or for short-side awareness, not a buy list."]}[SC];
+  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">As of ' + esc(S.asof || "") + " close · " + meta[1].length + " shown of " + S.universe + " liquid stocks" + (S.has_delivery ? "" : " · delivery % not available") + '</div>' + screenTable(meta[1], meta[2]) + '<div class="note">' + meta[3] + ' Liquid stocks only (₹5 Cr+ average daily value). Tap a row for the chart.</div></div>';
+}
 async function loadQuotes() {
   if (!D) return;
   if (!W()) { QSTATE = "off"; paintLive(); return; }
@@ -601,6 +649,7 @@ function checklist(s) {
   add(f.rsi != null ? f.rsi <= 75 : null, "Not overheated", f.rsi != null ? "RSI " + num(f.rsi, 0) : "unknown");
   add(rr != null ? rr >= 2 : null, "Reward vs risk", rr != null ? "R:R " + num(rr, 1) : "unknown");
   add(riskPct <= 12, "Stop distance sane", num(riskPct, 1) + "% below entry");
+  if (f.deliv_pct != null) add(f.deliv_pct >= 40, "Delivery", num(f.deliv_pct, 0) + "% of shares delivered");
   add(!(s.flags || []).length, "No event flags", (s.flags || []).length ? s.flags.join("; ") : "none (earnings, etc.)", true);
   add(s.news_tag ? s.news_tag !== "negative" : null, "News tone", s.news_tag || "unknown");
   add(q ? q.price <= s.chase_limit : null, "Price still near entry", q ? "₹" + num(q.price) + " vs skip level ₹" + num(s.chase_limit) : "no live price", true);
@@ -970,7 +1019,7 @@ function render(soft) {
   if (!D) return;
   if (soft && tab === "explore" && document.activeElement && document.activeElement.id === "q") return;   // never steal focus while typing
   const y = window.scrollY;
-  $("#app").innerHTML = {signals: signalsView, positions: positionsView, explore: exploreView, today: todayView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
+  $("#app").innerHTML = {signals: signalsView, positions: positionsView, explore: exploreView, today: todayView, screens: screensView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
   if (tab === "record") drawEquity();
   if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
   window.scrollTo(0, y);
@@ -985,12 +1034,13 @@ document.addEventListener("input", (e) => {
   }
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
+  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
-  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); t.scrollIntoView({inline: "center", block: "nearest"}); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); }
+  if (d.t) { tab = d.t; document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b === t)); t.scrollIntoView({inline: "center", block: "nearest"}); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") dealsOpen(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
   else if (d.fiiRetry) { FII = null; render(); fiiOpen(); }
   else if (d.jm) { const [id, m] = d.jm.split("|"); jSet(id, {mood: (jGet()[id] || {}).mood === m ? null : m}); render(true); }
+  else if (d.sc) { if (d.sc.startsWith("side:")) DEALSIDE = d.sc.slice(5); else SC = d.sc; render(); }
   else if (d.marketRefresh) loadMarketIntel(true);
   else if (d.ptoggle) { POSOPEN.has(d.ptoggle) ? POSOPEN.delete(d.ptoggle) : POSOPEN.add(d.ptoggle); render(); }
   else if (d.pf) { const [g, v] = d.pf.split(":"); POSF[g] = v; render(); }

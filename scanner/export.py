@@ -61,7 +61,7 @@ CLOSED_COLS = ["signal_id", "symbol", "name", "style", "setup", "status", "issue
 
 
 def build(cfg, data_date: str, generated_at: str, regime: dict, signals: list, tracker, prices: dict,
-          ctx=None) -> dict:
+          ctx=None, screens: dict | None = None) -> dict:
     open_df = tracker.active()
     closed = tracker.df[tracker.df["status"].astype(str).str.startswith("CLOSED")]
     closed = closed.sort_values("exit_date").tail(200)
@@ -83,6 +83,7 @@ def build(cfg, data_date: str, generated_at: str, regime: dict, signals: list, t
         "candles": {s: _candles(prices.get(s)) for s in symbols},
         "quote_symbols": {s: f"{s}.NS" for s in symbols},
         "indices": INDEX_QUOTES,
+        "screens": screens or {},
     }
     return _clean(out)
 

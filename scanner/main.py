@@ -233,15 +233,21 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         state.save()
         if not args.demo:
             _write_latest(messages)
-            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx)
+            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo)
     return 0
 
 
-def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx) -> None:
+def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, sectors=None, demo=False) -> None:
     """Phone dashboard data (docs/data.json). Never allowed to break the scan."""
     try:
-        from . import export
-        payload = export.build(cfg, data_date, now.isoformat(timespec="minutes"), regime, picked, tracker, prices, ctx)
+        from . import export, screens
+        scr = {}
+        try:
+            deliv = None if demo else disclosed.fetch_delivery(date.fromisoformat(data_date))
+            scr = screens.build(prices, sectors, deliv, data_date)
+        except Exception as exc:
+            print(f"[dashboard] screens skipped: {exc}")
+        payload = export.build(cfg, data_date, now.isoformat(timespec="minutes"), regime, picked, tracker, prices, ctx, scr)
         export.write(Path(DATA_DIR).parent / "docs" / "data.json", payload)
     except Exception as exc:
         print(f"[dashboard] could not write docs/data.json: {exc}")

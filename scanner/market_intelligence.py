@@ -7,6 +7,7 @@ Intraday quotes are requested by the dashboard through the Cloudflare Worker.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import re
 import time
@@ -408,6 +409,64 @@ def fetch_fii_dii() -> dict[str, Any]:
     return payload
 
 
+DEAL_URLS = (("bulk", "https://nsearchives.nseindia.com/content/equities/bulk.csv"),
+             ("block", "https://nsearchives.nseindia.com/content/equities/block.csv"))
+
+
+def parse_deals(text: str, kind: str) -> list[dict]:
+    """NSE bulk/block deal CSV -> rows. Column names are matched loosely because NSE changes spacing."""
+    df = pd.read_csv(io.StringIO(text), skipinitialspace=True)
+    cols = {_nk(c): c for c in df.columns}
+
+    def pick(*names):
+        for n in names:
+            if _nk(n) in cols:
+                return cols[_nk(n)]
+        for k, c in cols.items():
+            if any(_nk(n) in k for n in names):
+                return c
+        return None
+    c_date, c_sym, c_cli, c_bs = pick("Date"), pick("Symbol"), pick("Client Name"), pick("Buy/Sell", "BuySell")
+    c_qty, c_px = pick("Quantity Traded", "Quantity"), pick("Trade Price", "Wght. Avg. Price", "Price")
+    if not (c_sym and c_qty and c_px):
+        return []
+    out = []
+    for _, r in df.iterrows():
+        qty, px = _to_float(r[c_qty]), _to_float(r[c_px])
+        if qty is None or px is None:
+            continue
+        out.append({"kind": kind, "date": str(r[c_date]).strip() if c_date else "", "symbol": str(r[c_sym]).strip(),
+                    "client": str(r[c_cli]).strip() if c_cli else "", "side": str(r[c_bs]).strip().upper()[:4] if c_bs else "",
+                    "qty": int(qty), "price": round(px, 2), "value_cr": round(qty * px / 1e7, 2)})
+    return out
+
+
+def fetch_deals() -> dict[str, Any]:
+    """Latest bulk and block deals from NSE's free archive. Fail-soft: keeps the previous file on failure."""
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; market-scanner)", "Accept": "text/csv,*/*"}
+    rows, errors = [], []
+    for kind, url in DEAL_URLS:
+        try:
+            r = requests.get(url, headers=headers, timeout=20)
+            r.raise_for_status()
+            rows += parse_deals(r.text, kind)
+        except Exception as exc:
+            errors.append(f"{kind}: {exc}")
+    path = ROOT / "docs" / "deals.json"
+    if rows:
+        rows.sort(key=lambda x: -x["value_cr"])
+        payload = {"schema": 1, "generated_at": _now_utc(), "available": True, "source": "NSE India (bulk.csv / block.csv)",
+                   "rows": rows[:150], "note": "Disclosed after the close. A large deal is not a recommendation; sellers can be as informed as buyers."}
+        _write_json(path, payload)
+        print(f"[market-intel] deals refreshed: {len(rows)} rows")
+        return payload
+    print("[market-intel] deals unavailable: " + "; ".join(errors))
+    if not path.exists():
+        _write_json(path, {"schema": 1, "generated_at": _now_utc(), "available": False, "error": "; ".join(errors)[:600], "rows": []})
+    return {"available": False}
+
+
+
 def _write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -433,6 +492,10 @@ def main(argv: list[str] | None = None) -> int:
         result = fetch_fii_dii()
         if not result.get("available"):
             print("[market-intel] FII/DII source has not returned a parseable update")
+        try:
+            fetch_deals()
+        except Exception as exc:
+            print(f"[market-intel] deals failed: {exc}")
     return 1 if failed else 0
 
 

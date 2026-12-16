@@ -1,0 +1,45 @@
+"""Simple daily screens for the dashboard: near 52-week high/low, breakouts, volume spikes.
+
+Descriptive only (never scored, never traded automatically). Uses the daily candles the scan already holds;
+delivery % is attached when NSE's free bhavcopy is available.
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+MIN_BARS = 60
+MIN_TURNOVER_CR = 5.0      # ignore illiquid names
+
+
+def _row(sym, sector, close, prev, hi, lo, vr, turn, deliv, breakout):
+    return {"symbol": sym, "sector": sector or None, "close": round(close, 2), "chg_pct": round((close / prev - 1) * 100, 2),
+            "high52": round(hi, 2), "low52": round(lo, 2), "from_high_pct": round((close / hi - 1) * 100, 2),
+            "from_low_pct": round((close / lo - 1) * 100, 2), "vol_ratio": round(vr, 2), "turnover_cr": round(turn, 1),
+            "deliv_pct": None if deliv is None else round(deliv, 1), "breakout": bool(breakout)}
+
+
+def build(prices: dict, sectors: dict | None = None, deliv: dict | None = None, asof: str = "") -> dict:
+    sectors, deliv = sectors or {}, deliv or {}
+    rows = []
+    for sym, df in prices.items():
+        try:
+            if df is None or len(df) < MIN_BARS:
+                continue
+            d = df.tail(253)
+            close, prev = float(d["Close"].iloc[-1]), float(d["Close"].iloc[-2])
+            vol = d["Volume"].astype(float)
+            avg_v = float(vol.iloc[-21:-1].mean())
+            turn = float((d["Close"].iloc[-21:-1] * vol.iloc[-21:-1]).mean()) / 1e7
+            if not (close > 0 and prev > 0 and avg_v > 0) or turn < MIN_TURNOVER_CR:
+                continue
+            hi, lo = float(d["High"].max()), float(d["Low"].min())
+            prior_hi = float(d["High"].iloc[:-1].max())
+            rows.append(_row(sym, sectors.get(sym), close, prev, hi, lo, float(vol.iloc[-1]) / avg_v, turn,
+                             deliv.get(sym), close >= prior_hi))
+        except Exception:
+            continue
+    near_high = sorted((r for r in rows if r["from_high_pct"] >= -2.0), key=lambda r: (-r["breakout"], -r["from_high_pct"]))[:40]
+    near_low = sorted((r for r in rows if r["from_low_pct"] <= 2.0), key=lambda r: r["from_low_pct"])[:25]
+    spikes = sorted((r for r in rows if r["vol_ratio"] >= 2.0), key=lambda r: -r["vol_ratio"])[:30]
+    return {"asof": asof, "universe": len(rows), "near_high": near_high, "near_low": near_low, "vol_spikes": spikes,
+            "has_delivery": bool(deliv)}
