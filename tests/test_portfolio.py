@@ -5,7 +5,7 @@ from scanner.config import Config
 
 
 def _df(rows):
-    cols = ["signal_id", "symbol", "style", "status", "fill_date", "fill_price", "exit_date", "exit_price", "stop", "entry", "score"]
+    cols = ["signal_id", "symbol", "style", "status", "fill_date", "fill_price", "exit_date", "exit_price", "stop", "entry", "score", "r_net"]
     return pd.DataFrame(rows, columns=cols)
 
 
@@ -14,29 +14,21 @@ def _prices(sym, start="2026-12-01", n=10, px=100.0):
     return {sym: pd.DataFrame({"Open": px, "High": px, "Low": px, "Close": px, "Volume": 1e6}, index=idx)}
 
 
-def test_cash_limits_and_pnl():
+def test_equal_amount_no_limits():
     cfg = Config()
-    cfg.capital = 100000.0
-    df = _df([
-        ["a", "AAA", "SHORT", "CLOSED_TARGET", "2026-12-01", 100.0, "2026-12-03", 110.0, 90.0, 100.0, 80],
-        ["b", "BBB", "LONG", "OPEN", "2026-12-01", 100.0, None, None, 50.0, 100.0, 70],
-        ["c", "CCC", "LONG", "PENDING", None, None, None, None, 50.0, 100.0, 60],
-    ])
-    prices = {**_prices("AAA"), **_prices("BBB"), **_prices("CCC")}
-    pf = portfolio.build(df, prices, cfg, "2026-12-10")
-    a = pf["alloc"]
-    assert a["a"]["taken"] and a["a"]["qty"] == 100          # 1% of 100k risk / Rs 10 per share
-    assert a["a"]["pnl"] > 900                               # ~ +Rs 1000 minus costs
-    assert a["b"]["qty"] == 100                              # 10% of 100k at Rs 100
+    cfg.per_trade_amount = 10000.0
+    rows = [[f"s{i}", f"S{i}", "SHORT", "OPEN", "2026-12-01", 100.0, None, None, 90.0, 100.0, 70, None] for i in range(200)]   # 200 positions at once
+    rows.append(["w", "W", "LONG", "CLOSED_TARGET", "2026-12-01", 200.0, "2026-12-03", 220.0, 180.0, 200.0, 80, 0.95])
+    rows.append(["p", "P", "SWING", "PENDING", None, None, None, None, 90.0, 100.0, 60, None])
+    prices = {**{f"S{i}": _prices(f"S{i}")[f"S{i}"] for i in range(200)}, **_prices("W", px=220.0), **_prices("P")}
+    pf = portfolio.build(_df(rows), prices, cfg, "2026-12-10")
+    assert all(pf["alloc"][f"s{i}"]["taken"] and pf["alloc"][f"s{i}"]["qty"] == 100 for i in range(200))   # nothing is skipped
+    assert pf["alloc"]["w"]["qty"] == 50 and pf["alloc"]["w"]["pnl"] > 900                              # equal ~Rs 10,000 each
+    assert pf["alloc"]["p"]["planned"] and pf["alloc"]["p"]["qty"] == 100
     s = pf["sleeves"]
-    assert s["TRADE"]["closed"] == 1 and s["INVEST"]["open"] == 1
-    assert s["INVEST"]["equity"] < 100000 + 1 and s["INVEST"]["cash"] >= 0
+    assert s["TRADE"]["open"] == 200 and s["INVEST"]["closed"] == 1 and s["INVEST"]["win_rate"] == 100.0
+    assert s["TRADE"]["total_pnl"] < 0                                                                 # only costs were paid at flat prices
 
 
-def test_not_taken_when_no_cash():
-    cfg = Config()
-    cfg.capital = 1000.0
-    df = _df([["a", "AAA", "LONG", "OPEN", "2026-12-01", 500.0, None, None, 400.0, 500.0, 70],
-              ["b", "BBB", "LONG", "OPEN", "2026-12-01", 450.0, None, None, 400.0, 450.0, 60]])
-    pf = portfolio.build(df, {**_prices("AAA"), **_prices("BBB")}, cfg, "2026-12-10")
-    assert not pf["alloc"]["a"]["taken"] and pf["alloc"]["a"]["reason"] == "no cash"   # 10% of Rs 1000 < one share
+def test_empty_history():
+    assert portfolio.build(_df([]), {}, Config(), "2026-12-10")["sleeves"] == {}
