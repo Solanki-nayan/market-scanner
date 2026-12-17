@@ -14,7 +14,7 @@ on:
       mode:
         description: "Which market-intelligence data to refresh"
         type: choice
-        options: [universe, flows, refresh]
+        options: [universe, flows, refresh, financials]
         default: refresh
 
 permissions:

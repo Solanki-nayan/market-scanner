@@ -476,7 +476,7 @@ def _write_json(path: Path, payload: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("universe", "flows", "refresh"), nargs="?", default="refresh")
+    parser.add_argument("mode", choices=("universe", "flows", "refresh", "financials"), nargs="?", default="refresh")
     parser.add_argument("--limit", type=int, default=TARGET_STOCKS)
     args = parser.parse_args(argv)
     failed = False
@@ -488,6 +488,13 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             failed = True
             print(f"[market-intel] universe refresh failed: {exc}")
+    if args.mode in ("financials", "universe", "refresh"):
+        try:
+            from . import financials
+            financials.build(financials.tracked_symbols(ROOT / "docs" / "data.json"), ROOT / "data" / "financials_cache.json",
+                             ROOT / "docs" / "financials.json")
+        except Exception as exc:          # never let this stop the other refreshes
+            print(f"[market-intel] financials skipped: {exc}")
     if args.mode in ("flows", "refresh"):
         result = fetch_fii_dii()
         if not result.get("available"):

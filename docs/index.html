@@ -256,6 +256,11 @@ async function loadFromLog() {
       open: rows.filter((r) => r.status === "OPEN").length, pending: rows.filter((r) => r.status === "PENDING").length, invalid: rows.filter((r) => r.status === "INVALID").length},
     quote_symbols: Object.fromEntries(syms.map((x) => [x, x + ".NS"])), indices: INDICES};
 }
+let FIN = null;
+async function finLoad() {
+  try { const r = await fetch("financials.json?ts=" + Date.now(), {cache: "no-store"}); FIN = r.ok ? await r.json() : {stocks: {}}; } catch (e) { FIN = {stocks: {}}; }
+  if (SHEET) paintSheet(); else if (tab === "today" || tab === "screens") render(true);
+}
 async function loadData() {
   try {
     const r = await fetch("data.json?ts=" + Date.now(), {cache: "no-store"});
@@ -268,6 +273,7 @@ async function loadData() {
       D = {fallback: true, empty: true, data_date: "?", regime: {}, sectors: [], signals: [], positions: [], closed: [], stats: {}, candles: {}, quote_symbols: {}, indices: INDICES};
     }
   }
+  if (!FIN) finLoad();
   $("#asof").textContent = D.empty ? "no scan data yet" : (D.fallback ? "Scan log " : "Scan ") + D.data_date + " close" + (D.generated_at ? " · " + String(D.generated_at).replace("T", " ").slice(0, 16) : "");
   return true;
 }
@@ -564,6 +570,14 @@ function breadthCard() {
     '<div class="row" style="font-size:13px"><span>Above 200-day average</span><b>' + (pct200 == null ? "–" : num(pct200, 0) + "%") + '</b></div>' + bar(pct200) +
     '<div class="note">52-week highs ' + (b.highs ?? "–") + ' vs lows ' + (b.lows ?? "–") + (rg.vix != null ? " · India VIX " + num(rg.vix, 1) : "") + '</div></div>';
 }
+function resultsCard() {
+  if (!FIN) return '<div class="card"><div class="note">Loading…</div></div>';
+  const held = new Set((D.positions || []).filter((p) => p.status === "OPEN").map((p) => p.symbol)), sig = new Set((D.signals || []).map((x) => x.symbol));
+  const rows = Object.entries(FIN.stocks || {}).filter(([, f]) => f.next_results && daysTo(f.next_results) != null && daysTo(f.next_results) >= 0).sort((a, b) => a[1].next_results.localeCompare(b[1].next_results));
+  return '<div class="card"><div class="k">Upcoming results · stocks the system tracks</div>' + (rows.length ? '<table><tr><th>Stock</th><th>Date</th><th>In</th><th></th></tr>' + rows.slice(0, 60).map(([sym, f]) => { const d = daysTo(f.next_results);
+    return '<tr data-open="' + esc(sym) + '" style="cursor:pointer"><td><b>' + esc(sym) + '</b></td><td>' + esc(f.next_results) + '</td><td class="' + (d <= 7 ? "warn" : "") + '">' + d + 'd</td><td style="font-size:11.5px">' + (held.has(sym) ? "holding" : sig.has(sym) ? "new idea" : "") + '</td></tr>'; }).join("") + '</table>' : '<div class="note">No upcoming results dates found yet. The list fills after the next Market Intelligence run.</div>') +
+    '<div class="note">Yahoo\'s results dates for Indian stocks are patchy, so a missing date does not mean no results are due. Positions can gap through their stop on results day.</div></div>';
+}
 function dealsCard() {
   if (!DEALS) return '<div class="card"><div class="note">Loading deals…</div></div>';
   if (!DEALS.available) return '<div class="card"><div class="k">Bulk and block deals</div><div class="note warn">' + esc(DEALS.error || "Not available yet.") + '</div></div>';
@@ -576,8 +590,9 @@ function dealsCard() {
 }
 function screensView() {
   const S = (D && D.screens) || {}, chip = (v, l) => '<button class="sm' + (SC === v ? " on" : "") + '" data-sc="' + v + '">' + l + '</button>';
-  let h = banner() + '<div class="chips" style="flex-wrap:wrap">' + chip("high", "52w high") + chip("vol", "Volume spike") + chip("low", "52w low") + chip("deals", "Deals") + '</div>';
+  let h = banner() + '<div class="chips" style="flex-wrap:wrap">' + chip("high", "52w high") + chip("vol", "Volume spike") + chip("low", "52w low") + chip("results", "Results") + chip("deals", "Deals") + '</div>';
   if (SC === "deals") return h + dealsCard();
+  if (SC === "results") return h + resultsCard();
   if (!S.near_high) return h + '<div class="card"><div class="note">Screens appear after the next scan (they are computed from the same daily candles).</div></div>';
   const meta = {high: ["Near 52-week high (within 2%)", S.near_high, "high", "A stock at its highs with big volume and high delivery is a stronger breakout than one on thin volume."],
     vol: ["Volume spike (2× or more the 20-day average)", S.vol_spikes, "high", "A spike alone is not a signal: check the direction of the day and whether delivery is high."],
@@ -754,6 +769,8 @@ function todayView() {
   h += '<div class="card"><div class="k">Done on the last scan</div>' +
     (bought.length || sold.length ? bought.map((p) => line(p, "🛒 bought " + (A[p.signal_id].qty) + " @ ₹" + num(p.fill_price))).join("") + sold.map((c) => line(c, (c.exit_reason === "TARGET" ? "🎯 sold at target" : c.exit_reason === "STOP" ? "🛑 sold at stop" : "⏱ sold on time limit") + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R")).join("") : '<div class="note">No new buys or sells on the last scan.</div>') + '</div>';
   h += (queued.length ? '<div class="card"><div class="k">Waiting for the next open</div>' + queued.slice(0, 12).map((p) => { const a = A[p.signal_id]; return line(p, "buy " + (a ? a.qty : "") + " if open ≤ ₹" + num(p.chase_limit)); }).join("") + '</div>' : "");
+  const soon = FIN ? P.filter((p) => p.status === "OPEN" && FIN.stocks[p.symbol] && daysTo(FIN.stocks[p.symbol].next_results) != null && daysTo(FIN.stocks[p.symbol].next_results) >= 0 && daysTo(FIN.stocks[p.symbol].next_results) <= 7) : [];
+  if (soon.length) h += '<div class="card"><div class="k">Results due within 7 days (open holdings)</div>' + soon.map((p) => line(p, esc(FIN.stocks[p.symbol].next_results) + " · in " + daysTo(FIN.stocks[p.symbol].next_results) + "d")).join("") + '<div class="note">The autopilot holds through results by rule. These are the trades that can gap.</div></div>';
   h += '<div class="card"><div class="note" style="margin:0">How it works: every idea is bought at the NEXT session\'s open (skipped if it opens above its skip level), with about ₹' + num((pf.rules || {}).per_trade_amount, 0) + ' per trade (whole shares, so anywhere from ₹' + num((pf.rules || {}).per_trade_min, 0) + ' to ₹' + num((pf.rules || {}).per_trade_max, 0) + '; a share that costs more than that is bought as 1 share' + ((pf.rules || {}).oversized ? ', ' + (pf.rules || {}).oversized + ' such now' : '') + '), and sold at its stop, target or time limit. There is no cash or position limit, so all predictions are measured equally. Costs of about ' + num((pf.rules || {}).cost_pct, 1) + '% per round trip are deducted. Paper money only.</div></div>';
   return h;
 }
@@ -1005,6 +1022,27 @@ function openSheet(sym, ctx) {
   loadQuotes();
 }
 function closeSheet() { SHEET = null; $("#sheet").classList.remove("on"); document.body.style.overflow = ""; }
+const crf = (v) => v == null ? "–" : "₹" + num(v, 0) + " Cr";
+function miniBars(rows, label) {
+  if (!rows || !rows.length) return "";
+  const mx = Math.max(1, ...rows.map((r) => Math.abs(r[1])));
+  return '<div class="k" style="margin:10px 0 2px">' + label + '</div>' + rows.map((r) => '<div class="fb" style="grid-template-columns:62px 1fr 74px;margin:3px 0"><div class="d" style="font-size:11px">' + esc(r[0].slice(0, 7)) + '</div><div class="tr" style="margin:0"><i style="left:0;width:' + Math.max(2, Math.abs(r[1]) / mx * 100) + '%;background:' + (r[1] >= 0 ? "var(--acc)" : "var(--dn)") + '"></i></div><div style="font-size:11.5px;text-align:right">' + num(r[1], 0) + '</div></div>').join("");
+}
+function daysTo(d) { return d ? Math.round((Date.parse(d) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) : null; }
+function finCard(sym) {
+  const link = '<a class="sm" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.screener.in/company/' + encodeURIComponent(sym) + '/consolidated/">Open on Screener ↗</a>';
+  const f = FIN && FIN.stocks && FIN.stocks[sym];
+  if (!f) return '<div class="card" style="margin:10px 0"><div class="k">Financials</div><div class="note">' + (FIN ? "No financial data for this stock yet. It appears after the next Market Intelligence run for tracked stocks." : "Loading…") + '</div>' + link + '</div>';
+  const g = (k, mult = 1, dp = 1, suf = "") => f[k] == null ? "–" : num(f[k] * mult, dp) + suf, nr = f.next_results, dn = daysTo(nr);
+  const cell = (k, v) => '<div><div class="k">' + k + '</div><div class="v" style="font-size:15px">' + v + '</div></div>';
+  return '<div class="card" style="margin:10px 0"><div class="row"><div class="k">Financials · ' + esc(f.sector || "") + '</div>' + link + '</div>' +
+    (nr ? '<div class="note ' + (dn != null && dn <= 7 ? "warn" : "") + '">Next results: <b>' + esc(nr) + '</b>' + (dn != null ? " (in " + dn + " days)" : "") + (dn != null && dn <= 7 ? ": gap risk around results." : "") + '</div>' : '<div class="note">Next results date not available.</div>') +
+    '<div class="grid">' + cell("PE", g("trailingPE")) + cell("P/B", g("priceToBook")) + cell("ROE", g("returnOnEquity", 100, 0, "%")) + cell("Debt/Equity", g("debtToEquity", 0.01, 2)) + cell("Net margin", g("profitMargins", 100, 0, "%")) + cell("Op. margin", g("operatingMargins", 100, 0, "%")) + cell("Revenue growth", g("revenueGrowth", 100, 0, "%")) + cell("Profit growth", g("earningsGrowth", 100, 0, "%")) + cell("Market cap", crf(f.marketCap == null ? null : f.marketCap / 1e7)) + '</div>' +
+    (f.promoter_pct != null || f.heldPercentInsiders != null ? '<div class="note">Holding: ' + (f.promoter_pct != null ? "promoters " + num(f.promoter_pct, 1) + "%" + (f.pledge_pct != null ? " (pledged " + num(f.pledge_pct, 1) + "%)" : "") + " (NSE)" : "insiders " + num(f.heldPercentInsiders * 100, 1) + "% (Yahoo)") + (f.heldPercentInstitutions != null ? " · institutions " + num(f.heldPercentInstitutions * 100, 1) + "%" : "") + '</div>' : "") +
+    (f.q_revenue_yoy != null || f.q_profit_yoy != null ? '<div class="note">Latest quarter vs a year ago: revenue ' + (f.q_revenue_yoy == null ? "–" : (f.q_revenue_yoy >= 0 ? "+" : "") + num(f.q_revenue_yoy, 0) + "%") + " · profit " + (f.q_profit_yoy == null ? "–" : (f.q_profit_yoy >= 0 ? "+" : "") + num(f.q_profit_yoy, 0) + "%") + '</div>' : "") +
+    miniBars(f.annual_revenue, "Revenue by year (₹ Cr)") + miniBars(f.annual_profit, "Net profit by year (₹ Cr)") + miniBars(f.q_revenue, "Revenue by quarter (₹ Cr)") + miniBars(f.q_profit, "Net profit by quarter (₹ Cr)") +
+    '<div class="note">Source: Yahoo Finance' + (f.promoter_pct != null ? " and NSE" : "") + ", updated " + esc(f.asof || "") + '. Free data can be patchy or late for Indian stocks: cross-check on Screener.</div></div>';
+}
 function paintSheet() {
   const S = SHEET, o = S.o, sym = S.sym, q = quote(sym), s = (D.signals || []).find((x) => x.symbol === sym);
   const watched = WATCH.includes(sym), f = (s && s.feat) || {};
@@ -1025,6 +1063,7 @@ function paintSheet() {
       (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
       ((s.flags || []).length ? '<div class="note warn">⚠ ' + s.flags.map(esc).join("; ") + "</div>" : "") + ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "");
   } else if (!o) h += '<div class="note">Not a scanner signal: this is just a live look-up. Prices are ≈15 min delayed.</div>';
+  h += finCard(sym);
   $("#pane").innerHTML = h; drawSheetChart();
 }
 async function drawSheetChart() {
