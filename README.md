@@ -1,7 +1,7 @@
 # Market Scanner (free sources, daily strategies + intraday market intelligence)
 
-The existing rule-based strategy scanner continues to scan the Nifty 500 for swing, short-term, mid-term and long-term
-setups. A separate market-intelligence module builds a daily liquidity-ranked universe of up to 2,000 NSE EQ stocks,
+The rule-based strategy scanner scans a **liquidity-ranked universe of up to 2,000 NSE stocks** (plus the Nifty 500 and your
+watchlist) for swing, short-term, mid-term and long-term setups. A separate market-intelligence module builds a daily liquidity-ranked universe of up to 2,000 NSE EQ stocks,
 shows intraday gainers/losers in the dashboard, and tracks daily FII/DII cash-market flows.
 
 **Cost target: Rs 0.** GitHub Actions, Yahoo Finance via `yfinance`, NSE security master, NSE CM Market MCP quotes,
@@ -22,7 +22,8 @@ Why several triggers: GitHub's cron is **best-effort** (runs can start late or b
 otherwise). So reliability is built into the program, not trusted to one timer:
 
 1. **Data gate.** A scan runs only if the stocks' newest candle is the expected session, Nifty has the same candle, and at
-   least 95% of stocks have it. Stragglers are excluded (never scanned on a day-old price).
+   least **80%** of stocks have it (the last evening trigger and manual runs accept **70%**; it was 95% for the old 500-stock
+   universe). Override with `MIN_FRESH_SHARE` / `PARTIAL_FRESH_SHARE`. Stragglers are excluded (never scanned on a day-old price).
 2. **Idempotent.** `data/state.json` records what is done, so extra triggers cost a few seconds and never duplicate alerts.
 3. **Catch-up.** If the evening scan never completed, the next morning's run does it first, before the open, so the entries
    are still actionable.
@@ -40,14 +41,21 @@ GitHub also pauses schedules on **public** repos after 60 days without repo acti
 
 | Style | Setup | Hold |
 |---|---|---|
-| SWING | 20-day breakout on 1.5x volume; pullback to rising 20-EMA with reversal candle | days to ~3 weeks |
+| SWING | 20-day breakout on 1.5x volume (pullback to the 20-EMA exists but is switched off) | days to ~3 weeks |
 | SHORT | Relative-strength leader (top 20% of the universe) near its 52-week high | weeks |
 | MID | Weekly Stage-2 trend + fresh 10-week breakout; **trailing stop** under the 10-week low | months |
 | LONG | Above rising 200-DMA + fundamentals score >= 60 (ROE, debt, growth, margin, P/E) | years, in tranches |
 
 Accuracy and safety features:
-- **Market condition (5 levels)**: strong bullish / bullish / sideways / bearish / strong bearish, from a transparent points
-  score: Nifty vs its 50/200-EMA, breadth (% of stocks above their 50-EMA), and India VIX. It also shows advancers/decliners,
+- **Market condition (5 levels)**: strong bullish / bullish / sideways / bearish / strong bearish. The statement is built from a
+  **checklist of true/false conditions that is printed in every report and on the dashboard** (up to 10): Nifty above its
+  **20**/50/200-EMA, 50-EMA above 200-EMA, **breadth above the 50-EMA for large, mid and small caps separately**, short-term
+  breadth (above the 20-EMA), advancers vs decliners, India VIX below 22. A points score picks the level, and the label is then
+  **capped by the checklist**: bullish needs 60%+ of the conditions met (strong bullish 80%+), bearish needs 60%+ failed.
+  So a label can no longer say "bullish" while most conditions fail. Large / mid / small = NSE Nifty 100 / Midcap 150 /
+  Smallcap 250 lists (cached), or a liquidity-rank proxy (top 100 / 101-250 / rest) if they cannot be downloaded; the report
+  says which. Breadth, relative-strength ranks and sector strength use only stocks above the price/turnover floor, so the
+  illiquid tail of the 2,000 universe cannot distort them. (The backtest keeps the original 3-part score: it has no segment data.) It also shows advancers/decliners,
   new highs vs lows and sector breadth. The market filter is the **more cautious** of the trend gate and this reading, so VIX and
   breadth can only tighten it. Bear market switches off swing/short/mid; sideways keeps only score >= 75 and halves risk;
   VIX above 28 cuts risk by a further 25%.
@@ -66,8 +74,15 @@ Accuracy and safety features:
   item of **disclosed** exchange data and is labelled as such; everything else in "Context" is **inferred from price**. If NSE blocks
   the download or publishes late, the field is simply missing and the scan carries on.
 - **One idea per stock**: if a stock qualifies for several tactical styles you get one alert ("Also qualifies as ...").
-  Caps: 3 SWING, 3 SHORT, 2 MID, 8 tactical in total, max 2 per sector; LONG max 3.
-- **Realistic fills**: signal after the close, assumed fill at next open, void if it opens above the "skip" level; gap-downs
+  Caps: **at most 3 of each type** (SWING, SHORT TERM, MID TERM, LONG TERM), 9 tactical in total, max 2 per sector.
+- **Why fewer than 3?** Whenever a type has fewer than 3 ideas the report prints a funnel, e.g. "800 eligible → 300 in an
+  uptrend → 6 breakouts today → 0 on 1.5x volume. Nothing got past: volume", plus signals lost to cooldown, market filter,
+  sector filter or caps. Strict swing rules fire roughly once a week (65 trades in the 2-year backtest), which is why swing is
+  often empty. When SWING has fewer than 3, up to the missing number of **SWING WATCH** names are shown: uptrend stocks 0-3%
+  below their 20-day high with good relative strength, with the trigger price. They are **not signals, never logged and never
+  counted in the track record**.
+- **Colours**: SHORT TERM is buy-side (a shorter holding period, not short selling), so it is teal, never red.
+- **Realistic fills**: signal after the close, fill at the **next session's open** (`same_day_fill = False`, now the real default and the same rule the backtest uses), void if it opens above the "skip" level; gap-downs
   book at the open; a candle touching both stop and target counts as a stop; costs (0.30%) are subtracted.
 - **Corporate actions**: if Yahoo re-adjusts history for a split/bonus/dividend, logged levels are rescaled automatically
   (no fake stop-outs). Headlines mentioning split / bonus / record date add a visible warning.
@@ -77,7 +92,13 @@ Accuracy and safety features:
   and every closed trade records its return **vs Nifty** (alpha). That is how the system can be validated and tuned honestly.
 
 
-## Market intelligence (new)
+## Paper-trade amount (about Rs 10,000, whole shares)
+Every paper trade buys **about** `PER_TRADE_AMOUNT` (Rs 10,000), not exactly: shares are whole, so the quantity is chosen to land
+as close to 10,000 as possible inside **Rs 9,000 - 11,000** (`PER_TRADE_BAND_PCT`, default 10). A stock whose single share costs
+more than the band is still bought as **1 share** so every pick can be verified after the close; it is flagged ("one share
+costs more than the band") and counted as "oversized" on the dashboard. Each signal shows `Paper-trade check: N sh ≈ Rs X`.
+
+## Market intelligence
 
 This is separate from the Nifty 500 strategy engine: the daily strategy universe and its backtest remain unchanged.
 
@@ -119,6 +140,14 @@ python -m scanner.market_intelligence universe --limit 2000
 python -m scanner.market_intelligence flows
 ```
 
+## Universe
+The scan reads `data/market-universe.csv` (up to 2,000 liquidity-ranked NSE stocks, rebuilt at 07:30 IST by the
+**market-intelligence** workflow) and adds the Nifty 500 and your watchlist. Run **market-intelligence** once (mode `refresh`)
+before the first scan; if the file is missing the scan falls back to the Nifty 500 and says so. `SCAN_UNIVERSE=nifty500`
+switches back. The 2,000 scan needs more Yahoo downloads (about 25 batches), so expect a longer run (well inside the 60-minute
+limit). The download-coverage guard is now 70% (`MIN_DATA_COVERAGE`) because some listed names have no Yahoo history.
+The **backtest still uses the Nifty 500**, so its numbers describe the old universe.
+
 ## Setup (about 10 minutes)
 
 1. Create a GitHub repo and upload everything in this folder, including the hidden `.github` folder.
@@ -130,7 +159,9 @@ python -m scanner.market_intelligence flows
 
 ### Upgrading from an older version
 Upload the new files over the old ones (keep your `data/signals_log.csv` and `data/watchlist.txt`). The first run creates
-`data/state.json`. If your log has signals that were built from a stale (previous-day) candle, delete those rows once:
+`data/state.json`. **This version also repairs the log automatically**: any trade recorded as bought at the signal-day close
+(old same-day mode) is re-played with the next-open rule (some may become "not taken" if the open was above the skip level).
+The log shipped with this version had no such rows, so nothing changes there; the fix stops new ones from being created. The schedule files (`.github/workflows`) are unchanged. If your log has signals that were built from a stale (previous-day) candle, delete those rows once:
 they fill retroactively at a price you could not have traded.
 
 ## Manual runs (Actions > Run workflow)
@@ -178,7 +209,7 @@ closed signals (the message reminds you); paper trade 4-6 weeks first.
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                                  # 90+ tests, no internet needed
+python -m pytest                                  # 140+ tests (network calls are fail-soft)
 python -m scanner.main scan --demo --dry-run      # offline pipeline test on synthetic data
 python -m scanner.main scan --dry-run             # real data, print only
 python -m scanner.backtest --demo --years 1       # offline backtest smoke test
@@ -198,8 +229,8 @@ better in the high bucket. Treat signals as a shortlist to study, not as trades 
 ## Not included (on purpose)
 
 MACD / extra SMAs / Supertrend / MFI (they repeat what the trend and momentum rules already measure), VWAP (needs intraday data),
-order blocks / fair value gaps / liquidity sweeps (subjective, not testable), and FII/DII flows, promoter transactions,
-pledged shares and bulk/block deals (no free source that is proven to work from GitHub's servers). Add one only if you can show it
+order blocks / fair value gaps / liquidity sweeps (subjective, not testable), and promoter transactions,
+pledged shares (no free source that is proven to work from GitHub's servers). Add one only if you can show it
 helps in the backtest or the track record.
 
 ## Known limits

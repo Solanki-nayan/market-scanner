@@ -190,9 +190,32 @@ class Tracker:
         self.df.at[idx, "stock_ret_pct"] = round(s_ret, 3)
         self.df.at[idx, "alpha_pct"] = round(s_ret - b_ret, 3)
 
+    RESET_COLS = ["fill_date", "fill_price", "exit_date", "exit_price", "exit_reason", "r_gross", "r_net",
+                  "bench_ret_pct", "stock_ret_pct", "alpha_pct"]
+
+    def migrate_to_next_open(self) -> int:
+        """One-time repair for logs written in the old same-day-fill mode (bought at the signal-day close, which an
+        evening alert cannot trade). In next-open mode a fill can never be dated on the issue day, so every such row is put
+        back to PENDING with its fill / exit fields cleared; update() then replays it from the candles with the real rule
+        (fill at the next open, skipped above the 'skip' level, stop wins ties, costs deducted). Idempotent."""
+        if self.same_day or self.df.empty:
+            return 0
+        st = self.df["status"].astype(str)
+        mask = (st.isin(["OPEN"]) | st.str.startswith("CLOSED")) & self.df["fill_date"].notna() \
+            & (self.df["fill_date"].astype(str).str[:10] == self.df["issue_date"].astype(str).str[:10])
+        n = int(mask.sum())
+        if n:
+            for c in self.RESET_COLS:
+                self.df.loc[mask, c] = pd.NA if c in STR_COLS else float("nan")
+            self.df.loc[mask, "status"] = "PENDING"
+            note = "re-filled at the next open (was same-day close fill)"
+            old = self.df.loc[mask, "notes"].fillna("").astype(str)
+            self.df.loc[mask, "notes"] = [f"{o}; {note}" if o else note for o in old]
+        return n
+
     def update(self, prices: dict, bench: pd.DataFrame | None = None) -> int:
         """Replay all unfinished signals against the latest candles. Returns how many changed."""
-        changed = 0
+        changed = self.migrate_to_next_open()
         for idx in self.df.index[self.df["status"].isin(OPEN_STATES)]:
             row = self.df.loc[idx]
             d = prices.get(row["symbol"])

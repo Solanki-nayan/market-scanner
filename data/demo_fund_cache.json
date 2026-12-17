@@ -1,0 +1,302 @@
+{
+ "DEMOBRK2": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOFLAT01": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOFLAT03": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOFLAT05": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOMID1": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOMID2": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOMOM1": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOMOM2": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOPB1": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOPB2": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOUP01": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP02": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOUP03": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOUP04": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOUP05": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP06": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 160.0,
+   "earningsGrowth": -0.05,
+   "profitMargins": 0.03,
+   "returnOnEquity": 0.06,
+   "revenueGrowth": 0.01,
+   "sector": "Technology",
+   "trailingPE": 70.0
+  }
+ },
+ "DEMOUP10": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP11": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP12": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP13": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP14": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP15": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP16": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP17": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ },
+ "DEMOUP19": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 25.0,
+   "earningsGrowth": 0.19,
+   "profitMargins": 0.17,
+   "returnOnEquity": 0.22,
+   "revenueGrowth": 0.16,
+   "sector": "Technology",
+   "trailingPE": 24.0
+  }
+ }
+}

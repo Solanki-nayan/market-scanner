@@ -35,6 +35,19 @@ def isolate_project_files(tmp_path, monkeypatch):
         c.fund_cache = tmp_path / "data" / "fundamentals_cache.json"
         c.state_file = tmp_path / "data" / "state.json"
         c.signals_log = tmp_path / "data" / "signals_log.csv"
+        c.market_universe = tmp_path / "data" / "market-universe.csv"     # absent: tests use their own small universe
+        c.segments_cache = tmp_path / "data" / "segments_cache.csv"
         return c
 
     monkeypatch.setattr(main, "Config", make)
+
+
+@pytest.fixture(autouse=True)
+def no_network_for_segments(monkeypatch):
+    """The NSE index lists are never downloaded in tests (segments fall back to the liquidity-rank proxy)."""
+    from scanner import segments
+
+    def blocked(url):
+        raise RuntimeError("network disabled in tests")
+
+    monkeypatch.setattr(segments, "fetch_index_list", blocked)

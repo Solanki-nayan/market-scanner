@@ -30,8 +30,9 @@ class Config:
     # ---- your money (used only for the illustrative position-size line) ----
     capital: float = field(default_factory=lambda: _env_float("CAPITAL", 100_000.0))
     risk_pct_per_trade: float = field(default_factory=lambda: _env_float("RISK_PCT", 1.0))
-    same_day_fill: bool = True              # paper trades are bought on the signal day at the entry (close) price instead of waiting for the next open
-    per_trade_amount: float = field(default_factory=lambda: _env_float("PER_TRADE_AMOUNT", 10_000.0))   # accuracy test: EVERY paper trade buys this many rupees, no cash or position limit
+    same_day_fill: bool = False             # False (default, matches the README and the backtest): a signal is filled at the NEXT session's open and skipped if it opens above the "skip" level. True = legacy "bought at the signal-day close", which nobody can actually trade after an evening alert
+    per_trade_amount: float = field(default_factory=lambda: _env_float("PER_TRADE_AMOUNT", 10_000.0))   # accuracy test: every paper trade buys about this many rupees (no cash or position limit)
+    per_trade_band_pct: float = field(default_factory=lambda: _env_float("PER_TRADE_BAND_PCT", 10.0))   # ... but whole shares only, so the amount may land anywhere in target +/- this % (9,000 - 11,000 for 10,000)
     invest_position_pct: float = 10.0       # Investing account: equal-weight, each LONG holding = this % of capital (so at most ~10 holdings)
     max_position_pct: float = 20.0          # one position never above this % of capital
     neutral_regime_risk_factor: float = 0.5  # halve risk when the market filter is NEUTRAL
@@ -44,7 +45,19 @@ class Config:
     max_atr_pct: float = 6.0                # skip stocks whose daily range is wilder than this
     # A scan should not silently treat a heavily incomplete universe as representative.
     # Override with MIN_DATA_COVERAGE (0.0-1.0) for environments with known Yahoo limits.
-    min_data_coverage: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_DATA_COVERAGE", 0.80))))
+    # (0.70 because the wide 2,000-stock universe contains names Yahoo has no usable history for)
+    min_data_coverage: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_DATA_COVERAGE", 0.70))))
+
+    # ---- scan universe ----
+    # True: scan the liquidity-ranked NSE universe built daily by scanner.market_intelligence (data/market-universe.csv,
+    # up to 2,000 stocks) plus the Nifty 500 and your watchlist. False (or SCAN_UNIVERSE=nifty500): Nifty 500 only.
+    wide_universe: bool = field(default_factory=lambda: os.getenv("SCAN_UNIVERSE", "").strip().lower() != "nifty500")
+    scan_universe_size: int = 2000
+    # Market-cap segments used for breadth: NSE Nifty 100 / Midcap 150 / Smallcap 250 lists when they can be downloaded,
+    # otherwise a proxy from the liquidity rank (top 100 = large, 101-250 = mid, rest = small).
+    segment_proxy_large: int = 100
+    segment_proxy_mid: int = 250
+    min_segment_stocks: int = 20            # a segment needs this many eligible stocks to be reported
 
     # ---- signal rules ----
     min_rr: float = 1.8
@@ -52,8 +65,9 @@ class Config:
     long_candidates: int = 40               # how many uptrend stocks get a fundamentals check
     long_min_fund_score: float = 60.0
     # Fewer, better, more spread-out ideas: caps per style, for all tactical styles together, and per sector.
-    max_signals: dict = field(default_factory=lambda: {"SWING": 3, "SHORT": 3, "MID": 2, "LONG": 3})
-    max_tactical_total: int = 8             # SWING + SHORT + MID together
+    max_signals: dict = field(default_factory=lambda: {"SWING": 3, "SHORT": 3, "MID": 3, "LONG": 3})   # at most 3 ideas of EACH type
+    max_tactical_total: int = 9             # SWING + SHORT + MID together (3 + 3 + 3)
+    swing_watch_max: int = 3                # display-only "near breakout" names shown when fewer than 3 SWING signals fire (never logged or tracked)
     max_open_positions: int = 0             # 0 = no cap. If set, open + pending ideas never exceed it (paper-trade logs fill up fast, so keep 0 while collecting results)
     breakeven_r: float | None = None        # exit rule to TEST in the backtest (variants): stop moves to entry after +this many R
     earnings_warn_days: int = 7             # warn when results are due within this many days
@@ -90,8 +104,8 @@ class Config:
 
     # ---- data readiness gate (a scan only runs on complete data) ----
     # Among successfully downloaded symbols, this share must have the same latest session.
-    partial_fresh_share: float = 0.60       # manual / last-attempt runs may scan with this share of stocks fresh (the rest are left out and the report says so)
-    min_fresh_share: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_FRESH_SHARE", 0.95))))
+    partial_fresh_share: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("PARTIAL_FRESH_SHARE", 0.70))))   # manual / last-attempt runs may scan with this share of stocks fresh (the rest are left out and the report says so)
+    min_fresh_share: float = field(default_factory=lambda: min(1.0, max(0.0, _env_float("MIN_FRESH_SHARE", 0.80))))          # scheduled runs need this share (was 95% for the 500-stock universe)
 
     # ---- news (free: Google News RSS + keyword scoring; warning only, never changes the score) ----
     use_news: bool = True
@@ -106,6 +120,8 @@ class Config:
     signals_log: Path = DATA_DIR / "signals_log.csv"
     fund_cache: Path = DATA_DIR / "fundamentals_cache.json"
     universe_cache: Path = DATA_DIR / "universe_cache.csv"
+    market_universe: Path = DATA_DIR / "market-universe.csv"     # built by scanner.market_intelligence (workflow: market-intelligence)
+    segments_cache: Path = DATA_DIR / "segments_cache.csv"
     universe_fallback: Path = DATA_DIR / "universe_fallback.csv"
     watchlist: Path = DATA_DIR / "watchlist.txt"
     state_file: Path = DATA_DIR / "state.json"

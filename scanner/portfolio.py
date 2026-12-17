@@ -2,8 +2,11 @@
 
 Purpose: measure how good the predictions are, not to simulate a limited account. So there is NO cash limit and NO cap on
 the number of positions: every idea the scanner issues is bought at its recorded fill and sold at its recorded exit
-(stop, target or time limit). Every trade gets the SAME rupee amount (cfg.per_trade_amount), so profit and loss differ only
-because the prediction was right or wrong and by how far, which is exactly what the R:R and win rate show.
+(stop, target or time limit). Every trade gets ABOUT the same rupee amount (cfg.per_trade_amount, 10,000 by default),
+so profit and loss differ only because the prediction was right or wrong and by how far, which is exactly what the R:R
+and win rate show. Whole shares only, so the amount is not exactly 10,000: the share count is chosen so the amount lands as
+close to the target as possible inside the band target +/- cfg.per_trade_band_pct (9,000 - 11,000). A stock whose single
+share costs more than the top of the band is still bought as 1 share (so every pick can be verified) and is flagged.
 
 Two groups are reported separately (same rules): TRADE (SWING/SHORT/MID) and INVEST (LONG).
 Deterministic: replayed from the tracker history on every scan.
@@ -22,15 +25,37 @@ def sleeve_of(style: str) -> str:
     return "INVEST" if style == "LONG" else "TRADE"
 
 
-def _qty(amount: float, price: float) -> int:
-    return max(1, math.floor(amount / price)) if price and price > 0 else 0
+def band(amount: float, band_pct: float) -> tuple:
+    lo, hi = amount * (1 - band_pct / 100.0), amount * (1 + band_pct / 100.0)
+    return lo, hi
+
+
+def _qty(amount: float, price: float, band_pct: float = 10.0) -> int:
+    """Whole shares whose cost is closest to `amount` while staying inside amount +/- band_pct%.
+    No share count fits the band (price above the band, or between two multiples): the closest cost wins, minimum 1 share."""
+    if not price or price <= 0:
+        return 0
+    lo, hi = band(amount, band_pct)
+    base = math.floor(amount / price)
+    cands = [q for q in {max(1, base - 1), max(1, base), base + 1, base + 2} if q >= 1]
+    inside = [q for q in cands if lo <= q * price <= hi]
+    pool = inside or cands
+    return min(pool, key=lambda q: (abs(q * price - amount), q))
+
+
+def in_band(qty: int, price: float, amount: float, band_pct: float) -> bool:
+    lo, hi = band(amount, band_pct)
+    return qty > 0 and lo <= qty * price <= hi
 
 
 def build(df: pd.DataFrame, prices: dict, cfg, asof: str) -> dict:
     amount = float(cfg.per_trade_amount)
+    bp = float(getattr(cfg, "per_trade_band_pct", 10.0))
+    lo, hi = band(amount, bp)
+    rules = {"per_trade_amount": amount, "per_trade_min": round(lo), "per_trade_max": round(hi), "cost_pct": cfg.round_trip_cost_pct}
     half = cfg.round_trip_cost_pct / 200
     if df is None or df.empty:
-        return {"asof": asof, "sleeves": {}, "alloc": {}, "rules": {"per_trade_amount": amount, "cost_pct": cfg.round_trip_cost_pct}}
+        return {"asof": asof, "sleeves": {}, "alloc": {}, "rules": rules}
     st = df["status"].astype(str)
     taken = df[(st == "OPEN") | st.str.startswith("CLOSED")]
     taken = taken[taken["fill_date"].astype(str).str.len() >= 10]
@@ -53,17 +78,19 @@ def build(df: pd.DataFrame, prices: dict, cfg, asof: str) -> dict:
     for _, r in taken.iterrows():
         sid, sl = r["signal_id"], sleeve_of(r["style"])
         fill = float(r["fill_price"])
-        q = _qty(amount, fill)
+        q = _qty(amount, fill, bp)
         closed = st[r.name].startswith("CLOSED") and pd.notna(r.get("exit_price"))
         ex = float(r["exit_price"]) if closed else (close_on(r["symbol"], asof) or fill)
         pnl = q * (ex - fill) - q * fill * half - (q * ex * half if closed else 0.0)
-        alloc[sid] = {"sleeve": sl, "taken": True, "qty": q, "cost": round(q * fill, 2), "pnl": round(pnl, 2) if closed else None}
+        alloc[sid] = {"sleeve": sl, "taken": True, "qty": q, "cost": round(q * fill, 2), "pnl": round(pnl, 2) if closed else None,
+                      "in_band": in_band(q, fill, amount, bp)}
         rows.append({"sid": sid, "sleeve": sl, "sym": r["symbol"], "fill_date": str(r["fill_date"])[:10],
                      "exit_date": str(r["exit_date"])[:10] if closed else None, "qty": q, "fill": fill, "ex": ex,
                      "closed": closed, "pnl": pnl, "r": float(r["r_net"]) if closed and pd.notna(r.get("r_net")) else None})
     for _, r in df[st == "PENDING"].iterrows():
-        q = _qty(amount, float(r["entry"]))
-        alloc[r["signal_id"]] = {"sleeve": sleeve_of(r["style"]), "taken": True, "qty": q, "cost": round(q * float(r["entry"]), 2), "planned": True}
+        q = _qty(amount, float(r["entry"]), bp)
+        alloc[r["signal_id"]] = {"sleeve": sleeve_of(r["style"]), "taken": True, "qty": q, "cost": round(q * float(r["entry"]), 2), "planned": True,
+                                 "in_band": in_band(q, float(r["entry"]), amount, bp)}
 
     # daily cumulative profit curve per sleeve
     ref = max((p for p in prices.values() if p is not None and len(p)), key=len, default=None)
@@ -105,5 +132,5 @@ def build(df: pd.DataFrame, prices: dict, cfg, asof: str) -> dict:
             "return_on_invested_pct": round((realised + unreal) / sum(x["qty"] * x["fill"] for x in mine) * 100, 2) if mine else None,
             "curve": curve[sl][-260:],
         }
-    return {"asof": asof, "sleeves": sleeves, "alloc": alloc,
-            "rules": {"per_trade_amount": amount, "cost_pct": cfg.round_trip_cost_pct}}
+    rules["oversized"] = sum(1 for a in alloc.values() if a.get("taken") and a.get("in_band") is False)   # one share costs more than the band
+    return {"asof": asof, "sleeves": sleeves, "alloc": alloc, "rules": rules}

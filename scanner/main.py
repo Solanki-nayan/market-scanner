@@ -23,12 +23,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import data, demo, disclosed, events, fundamentals, news, report, strategies, telegram
+from . import data, demo, disclosed, events, fundamentals, news, report, segments, strategies, telegram
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
 from .state import State
 from .tracker import Tracker
-from .universe import load_universe
+from .universe import load_scan_universe, load_universe
 
 NOT_CONFIGURED = (
     "[error] Telegram is not configured: TELEGRAM_BOT_TOKEN and/or TELEGRAM_CHAT_ID is empty.\n"
@@ -102,7 +102,7 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         universe, source = demo.universe(), "synthetic demo data, not real"
         prices, bench = demo.load_market(universe)
     else:
-        universe, source = load_universe(cfg)
+        universe, source = load_scan_universe(cfg, load_universe)
         try:
             prices, bench = data.load_market(universe, cfg)
         except DataError as exc:
@@ -155,31 +155,40 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         return 0
 
     vix = None if args.demo else data.load_vix()
+    seg_map, seg_source = ({}, "") if args.demo else segments.load_segments(universe, cfg)
     regime = strategies.market_regime(bench)
-    signals, cands, ctx, n_scanned = strategies.scan_universe(fresh_prices, names, bench, regime, cfg, sectors, vix)
+    signals, cands, ctx, n_scanned = strategies.scan_universe(fresh_prices, names, bench, regime, cfg, sectors, vix, seg_map)
     regime = ctx.regime
+    n_cands_all = len(cands)
 
     # long-term: fundamentals only for the strongest uptrend stocks that are not already logged
     cands = [c for c in cands if not tracker.is_blocked(c["symbol"], "LONG", data_date, cfg.cooldown_days["LONG"])]
     cands.sort(key=lambda c: c["rs"], reverse=True)
     cands = cands[: cfg.long_candidates]
+    long_info = {"candidates": n_cands_all, "checked": 0, "passed": 0}
     if cands:
         funds = fundamentals.get_fundamentals(
             [(c["symbol"], t_of[c["symbol"]]) for c in cands], cfg,
             fetcher=demo.fake_info if args.demo else None,
             cache_path=(DATA_DIR / "demo_fund_cache.json") if args.demo else None,
         )
+        long_info["checked"] = sum(1 for c in cands if funds.get(c["symbol"]))
         for c in cands:
             sig = strategies.long_term_signal(c, funds.get(c["symbol"]), cfg)
             if sig:
                 signals.append(sig)
+                long_info["passed"] += 1
 
     fresh = [s for s in signals if not tracker.is_blocked(s.symbol, s.style, data_date, cfg.cooldown_days[s.style])]
     kept, suppressed = strategies.apply_regime(fresh, regime, cfg)
+    kept_regime = list(kept)
     n_regime_kept = len(kept)
     kept = [s for s in kept if strategies.sector_ok(s, ctx, cfg)]
     sector_blocked = n_regime_kept - len(kept)
     picked = strategies.pick_top(kept, cfg, sectors)
+    funnel = strategies.build_funnel(ctx, signals, fresh, kept_regime, kept, picked, long_info)
+    watch = strategies.pick_watch([w for w in ctx.watch if not tracker.is_blocked(w["symbol"], "SWING", data_date, cfg.cooldown_days["SWING"])],
+                                  picked, cfg, sectors, regime.get("state", "UNKNOWN"))
     slots = max(0, cfg.max_open_positions - len(tracker.active())) if cfg.max_open_positions > 0 else len(picked)   # optional portfolio cap
     if len(picked) > slots:
         print(f"[scan] open-position cap: {len(tracker.active())} active, keeping {slots} of {len(picked)} new ideas")
@@ -208,8 +217,16 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     if stale:
         warnings.append(f"{len(stale)} stock(s) did not have the {report._date(data_date)} candle yet and were left "
                         "out of this scan.")
-    if source.startswith(("built-in", "cached")):
+    if source.startswith(("built-in", "cached")) or "unavailable" in source:
         warnings.append(f"Universe: {source}.")
+    if seg_map and "proxy" in seg_source:
+        warnings.append(f"Market-cap segments for breadth: {seg_source}.")
+    if not (regime.get("breadth") or {}).get("segments"):
+        warnings.append("Segment-wise breadth is not available today (no segment had enough stocks), so the market "
+                        "condition uses overall breadth only.")
+    if stale:
+        warnings.append(f"Market condition and ranks are based on the {len(fresh_prices)} stocks that had the candle "
+                        f"({len(fresh_prices) / max(1, len(universe)):.0%} of the universe).")
     if args.demo:
         warnings.append("DEMO MODE: synthetic prices, results mean nothing.")
 
@@ -220,7 +237,7 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         data_date=data_date, regime=regime, signals=picked, suppressed=suppressed + sector_blocked,
         sector_blocked=sector_blocked, stats=tracker.stats(),
         universe_source=source, n_scanned=n_scanned, n_universe=len(universe), headlines=headlines,
-        warnings=warnings,
+        warnings=warnings, funnel=funnel, watch=watch,
     )
     messages = report.build_scan_messages(run, cfg)
     telegram.send_messages(messages, cfg, dry_run=args.dry_run)
@@ -233,11 +250,12 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         state.save()
         if not args.demo:
             _write_latest(messages)
-            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo)
+            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo, funnel, watch)
     return 0
 
 
-def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, sectors=None, demo=False) -> None:
+def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, sectors=None, demo=False,
+                     funnel=None, watch=None) -> None:
     """Phone dashboard data (docs/data.json). Never allowed to break the scan."""
     try:
         from . import export, screens
@@ -248,6 +266,8 @@ def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, 
         except Exception as exc:
             print(f"[dashboard] screens skipped: {exc}")
         payload = export.build(cfg, data_date, now.isoformat(timespec="minutes"), regime, picked, tracker, prices, ctx, scr)
+        payload["funnel"] = export._clean(funnel or {})
+        payload["swing_watch"] = export._clean(watch or [])
         export.write(Path(DATA_DIR).parent / "docs" / "data.json", payload)
     except Exception as exc:
         print(f"[dashboard] could not write docs/data.json: {exc}")

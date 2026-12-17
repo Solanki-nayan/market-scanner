@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from .config import Config
+from . import portfolio
 
 STYLE_META = {
     "SWING": ("🟢", "SWING", "hold ~3-15 sessions"),
@@ -15,11 +16,11 @@ STYLE_META = {
 }
 
 REGIME_TEXT = {
-    "BULL": "🟢 <b>Market filter: BULLISH</b> - Nifty above its 50 and 200 EMA. All setups active.",
-    "NEUTRAL": "🟡 <b>Market filter: NEUTRAL</b> - Nifty above the 200 EMA but below the 50 EMA. "
-               "Only top-score swing/short/mid setups shown; position size halved.",
-    "BEAR": "🔴 <b>Market filter: BEARISH</b> - Nifty below its 200 EMA. Swing/short/mid setups are switched off; "
-            "only long-term ideas shown.",
+    "BULL": "🟢 <b>Market filter: BULLISH</b> - most trend and breadth conditions are met. All setups active.",
+    "NEUTRAL": "🟡 <b>Market filter: NEUTRAL</b> - conditions are mixed (see the checklist). Only setups scoring "
+               f"75+ are shown, short-term momentum is off and position size is halved.",
+    "BEAR": "🔴 <b>Market filter: BEARISH</b> - Nifty is below its 200-EMA or most trend and breadth conditions are failing. "
+            "Swing/short/mid setups are switched off; only long-term ideas shown.",
     "UNKNOWN": "⚪ <b>Market filter: UNKNOWN</b> - Nifty data unavailable; treated as neutral.",
 }
 
@@ -40,6 +41,8 @@ class ScanRun:
     headlines: dict = field(default_factory=dict)
     warnings: list = field(default_factory=list)
     sector_blocked: int = 0
+    funnel: dict = field(default_factory=dict)      # why each style produced what it did (strategies.build_funnel)
+    watch: list = field(default_factory=list)       # display-only near-breakout swing names
 
 
 @dataclass
@@ -86,20 +89,37 @@ LEVEL_TEXT = {"STRONG_BULL": "strong bullish", "BULL": "bullish", "SIDEWAYS": "s
               "STRONG_BEAR": "strong bearish"}
 
 
+SEG_NAME = {"LARGE": "Large", "MID": "Mid", "SMALL": "Small"}
+
+
 def _regime_line(regime: dict) -> str:
     line = REGIME_TEXT.get(regime["state"], REGIME_TEXT["UNKNOWN"])
+    conds = regime.get("conditions") or []
     if regime.get("level") in LEVEL_TEXT:
-        line += f"\nMarket condition: <b>{LEVEL_TEXT[regime['level']]}</b> (Nifty trend + breadth + India VIX)"
+        if conds:
+            line += (f"\nMarket condition: <b>{LEVEL_TEXT[regime['level']]}</b> - "
+                     f"{regime.get('met', 0)} of {regime.get('total', 0)} conditions met")
+        else:
+            line += f"\nMarket condition: <b>{LEVEL_TEXT[regime['level']]}</b> (Nifty trend + breadth + India VIX)"
     if regime.get("close"):
-        line += f"\nNifty {regime['close']:,.0f} · 50-EMA {regime['ema50']:,.0f} · 200-EMA {regime['ema200']:,.0f}"
+        e20 = regime.get("ema20")
+        line += (f"\nNifty {regime['close']:,.0f} · " + (f"20-EMA {e20:,.0f} · " if e20 else "")
+                 + f"50-EMA {regime['ema50']:,.0f} · 200-EMA {regime['ema200']:,.0f}")
+    for c in conds:
+        line += f"\n{'✅' if c['ok'] else '❌'} {esc(c['label'])}" + (f" ({esc(c['detail'])})" if c.get("detail") else "")
     b = regime.get("breadth")
     if b:
-        line += (f"\nBreadth: {b['pct50']:.0f}% of stocks above their 50-EMA, {b['pct200']:.0f}% above their 200-EMA · "
-                 f"{b['highs']} new 52-week highs vs {b['lows']} lows")
-        if b.get("adv") is not None and (b["adv"] + b["dec"]) > 0:
+        line += (f"\nBreadth (all stocks): {b['pct50']:.0f}% above 50-EMA"
+                 + (f", {b['pct20']:.0f}% above 20-EMA" if b.get("pct20") is not None else "")
+                 + f", {b['pct200']:.0f}% above 200-EMA · {b['highs']} new 52-week highs vs {b['lows']} lows")
+        segs = b.get("segments") or {}
+        if segs:
+            line += "\nBy segment (above 50-EMA / 20-EMA): " + " · ".join(
+                f"{SEG_NAME[k]} {v['pct50']:.0f}% / {v['pct20']:.0f}%" for k, v in segs.items() if k in SEG_NAME)
+        if not conds and b.get("adv") is not None and (b["adv"] + b["dec"]) > 0:
             line += f"\nAdvancers/decliners today: {b['adv']}/{b['dec']}"
         if regime["state"] == "NEUTRAL" and regime.get("close") and regime["close"] > regime["ema50"] > regime["ema200"]:
-            line += "\n⚠️ Nifty looks strong but breadth is weak, so the filter is held at NEUTRAL."
+            line += "\n⚠️ Nifty's trend is up, but breadth or short-term conditions are not supportive, so the filter is held at NEUTRAL."
     vix = regime.get("vix")
     if vix is not None:
         line += f"\nIndia VIX {vix:.1f}" + (" · elevated, position size cut further" if vix > 28 else
@@ -124,6 +144,11 @@ def _fmt_signal(i: int, s, cfg: Config, state: str, vix=None) -> str:
         (f"Size ≈ {qty} sh (~{inr(cap)}, risking {inr(risk_amt)})" if qty > 0
          else "Size: stop is too wide for your per-trade risk setting"),
     ]
+    pq = portfolio._qty(cfg.per_trade_amount, s.entry, cfg.per_trade_band_pct)
+    if pq > 0:
+        ok = portfolio.in_band(pq, s.entry, cfg.per_trade_amount, cfg.per_trade_band_pct)
+        lines.append(f"Paper-trade check: {pq} sh ≈ {inr(pq * s.entry)} bought at the next open (target ₹{cfg.per_trade_amount:,.0f} ± "
+                     f"{cfg.per_trade_band_pct:.0f}%)" + ("" if ok else " - one share costs more than the band, bought as 1 share"))
     lines += [f"• {esc(r)}" for r in s.reasons]
     extra = []
     if s.feat.get("adx") is not None:
@@ -151,6 +176,54 @@ def _fmt_signal(i: int, s, cfg: Config, state: str, vix=None) -> str:
         lines.append(f"ℹ️ <b>Corporate event in headlines:</b> {esc(', '.join(s.news_events))} - price levels may jump or "
                      "be re-adjusted; check the ex-date before entering")
     return "\n".join(lines)
+
+
+def _fmt_watch(i: int, w: dict) -> str:
+    return "\n".join([
+        f"<b>{i}. {esc(w['symbol'])}</b>" + (f" · {esc(w['sector'])}" if w.get("sector") else ""),
+        f"Trigger: close above {inr(w['trigger'])} (its 20-day high) on 1.5x+ volume · now {inr(w['close'])} ({w['gap_pct']:.1f}% below)",
+        f"If it triggers: stop ≈ {inr(w['stop'])} · target ≈ {inr(w['target'])} (reference levels)",
+        f"RSI {w['rsi']:.0f} · relative-strength rank {w['rs_rank']:.0f} · ADX {w['adx']:.0f}",
+    ])
+
+
+STYLE_LABEL = {"SWING": "SWING", "SHORT": "SHORT TERM", "MID": "MID TERM", "LONG": "LONG TERM"}
+
+
+def _why_block(style: str, f: dict, picked: int, cap: int) -> str | None:
+    """A short, honest explanation of why a style has fewer than `cap` ideas today."""
+    if not f:
+        return None
+    head = f"🔎 <b>{STYLE_LABEL[style]}: {picked} of {cap}</b> - "
+    if style == "LONG":
+        if not f.get("candidates"):
+            return head + "no stock passed the long-term trend filter today."
+        return head + (f"{f['candidates']} uptrend candidates, {f.get('checked', 0)} had their fundamentals checked, "
+                       f"{f.get('passed', 0)} scored 60+ ({f.get('signals', 0)} signal(s), {f.get('after_cooldown', 0)} after cooldown).")
+    stages = f.get("stages") or []
+    if not stages or not any(c for _k, _l, c in stages):
+        return head + "no stock reached the first rule (see the data coverage line above)."
+    parts, stop_label = [], None
+    for _key, label, count in stages:
+        parts.append(f"{count} {label.split(' (')[0]}")
+        if count == 0:
+            stop_label = label
+            break
+    txt = head + " → ".join(parts) + "."
+    if stop_label:
+        txt += f" Nothing got past: {stop_label}."
+    lost = []
+    if f.get("signals", 0) > f.get("after_cooldown", 0):
+        lost.append(f"{f['signals'] - f['after_cooldown']} in cooldown / already open")
+    if f.get("after_cooldown", 0) > f.get("after_market", 0):
+        lost.append(f"{f['after_cooldown'] - f['after_market']} held back by the market filter")
+    if f.get("after_market", 0) > f.get("after_sector", 0):
+        lost.append(f"{f['after_market'] - f['after_sector']} dropped by the sector filter")
+    if f.get("after_sector", 0) > f.get("picked", 0):
+        lost.append(f"{f['after_sector'] - f['picked']} cut by the caps (one idea per stock, max per sector)")
+    if lost:
+        txt += " Signals lost after the rules: " + "; ".join(lost) + "."
+    return txt
 
 
 def _stats_block(stats: dict, cfg: Config) -> str:
@@ -210,8 +283,23 @@ def build_scan_messages(run: ScanRun, cfg: Config) -> list:
     else:
         blocks.append("No setups passed the filters today. That is normal: most days have very few, "
                       "and no trade is a valid position.")
+    if run.watch:
+        w_lines = [f"👀 <b>SWING WATCH</b> (NOT signals: near a breakout, not triggered yet; never logged or tracked)"]
+        w_lines += [_fmt_watch(i, w) for i, w in enumerate(run.watch, 1)]
+        w_lines.append("<i>Act only if the trigger happens on a later close. If it does not, ignore it.</i>")
+        blocks.append("\n\n".join(w_lines))
     if run.suppressed:
         blocks.append(f"{run.suppressed} setup(s) were held back by the market filter or quality score.")
+    why = []
+    for style in ("SWING", "SHORT", "MID", "LONG"):
+        n = sum(1 for s in run.signals if s.style == style)
+        cap = cfg.max_signals.get(style, 3)
+        if n < cap:
+            t = _why_block(style, (run.funnel or {}).get(style), n, cap)
+            if t:
+                why.append(t)
+    if why:
+        blocks.append("<b>Why fewer than 3 per type</b> (rules applied in order)\n" + "\n".join(why))
 
     if run.headlines.get("items"):
         hl = run.headlines

@@ -34,7 +34,7 @@ h1{font-size:17px;margin:0;line-height:1.1}.sub{font-size:11.5px;color:var(--mut
 .k{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}.v{font-weight:700;font-variant-numeric:tabular-nums}
 .sym{font-weight:800;font-size:17px;letter-spacing:-.01em}
 .badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
-.badge.SWING{background:#4f6bff22;color:var(--acc)}.badge.SHORT{background:#e5484d22;color:var(--dn)}.badge.MID{background:#8b5cf622;color:var(--acc2)}.badge.LONG{background:#0e9f6e22;color:var(--up)}
+.badge.SWING{background:#4f6bff22;color:var(--acc)}.badge.SHORT{background:#0891b222;color:#0891b2}.badge.MID{background:#8b5cf622;color:var(--acc2)}.badge.LONG{background:#0e9f6e22;color:var(--up)}
 .pill{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:12px;color:#fff}
 .note{font-size:12.5px;color:var(--mut);margin:7px 0 0}
 .sm{border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer}
@@ -125,6 +125,7 @@ input.sz{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--l
 "use strict";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const SL = {SWING: "Swing", SHORT: "Short term", MID: "Mid term", LONG: "Long term"}, sl = (k) => SL[k] || k;
 const num = (x, d = 2) => (x === null || x === undefined || isNaN(x)) ? "–" : Number(x).toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
 const pct = (x) => (x === null || x === undefined || isNaN(x)) ? "–" : (x >= 0 ? "+" : "") + num(x, 2) + "%";
 const cls = (x) => x > 0 ? "up" : x < 0 ? "dn" : "mut";
@@ -663,18 +664,18 @@ function todayView() {
   const tile = (sl) => { const x = S[sl]; if (!x) return ""; return '<div class="card" style="margin:0"><div class="k">' + esc(x.label) + '</div><div class="v ' + cls(x.total_pnl) + '" style="font-size:21px">' + (x.total_pnl >= 0 ? "+" : "−") + '₹' + num(Math.abs(x.total_pnl), 0) + '</div><div class="note" style="margin:0">' + x.trades + ' trades · ' + x.open + ' open · ' + x.closed + ' closed</div><div class="note" style="margin:2px 0 0">Win rate <b>' + (x.win_rate == null ? "–" : num(x.win_rate, 0) + "%") + '</b> · avg ' + (x.avg_r == null ? "–" : (x.avg_r >= 0 ? "+" : "") + num(x.avg_r, 2) + "R") + '</div></div>'; };
   const P = D.positions || [], C = D.closed || [];
   const bought = P.filter((p) => p.status === "OPEN" && p.fill_date === day && (A[p.signal_id] || {}).taken), sold = C.filter((c) => c.exit_date === day && (A[c.signal_id] || {}).taken);
-  const queued = P.filter((p) => p.status === "PENDING"), line = (p, text) => '<div class="row" style="margin:7px 0;font-size:13.5px"><span><b>' + esc(p.symbol) + '</b> <span class="badge ' + esc(p.style) + '">' + esc(p.style) + '</span></span><span class="mut" style="font-size:12.5px;text-align:right">' + text + '</span></div>';
-  let h = banner() + '<div class="card"><div class="k">Autopilot · runs by itself</div><div class="note" style="margin:2px 0 8px">The system buys and sells every idea on its own, with the same amount per trade and no limits, to measure prediction accuracy. You do not need to act. Last scan: ' + esc(day || "–") + ' · market ' + esc((D.regime || {}).state || "–") + '</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' + tile("TRADE") + tile("INVEST") + '</div></div>';
+  const queued = P.filter((p) => p.status === "PENDING"), line = (p, text) => '<div class="row" style="margin:7px 0;font-size:13.5px"><span><b>' + esc(p.symbol) + '</b> <span class="badge ' + esc(p.style) + '">' + esc(sl(p.style)) + '</span></span><span class="mut" style="font-size:12.5px;text-align:right">' + text + '</span></div>';
+  let h = banner() + '<div class="card"><div class="k">Autopilot · runs by itself</div><div class="note" style="margin:2px 0 8px">The system buys and sells every idea on its own, with about the same amount per trade and no limits, to measure prediction accuracy. You do not need to act. Last scan: ' + esc(day || "–") + ' · market ' + esc((D.regime || {}).state || "–") + '</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' + tile("TRADE") + tile("INVEST") + '</div></div>';
   h += '<div class="card"><div class="k">Done on the last scan</div>' +
     (bought.length || sold.length ? bought.map((p) => line(p, "🛒 bought " + (A[p.signal_id].qty) + " @ ₹" + num(p.fill_price))).join("") + sold.map((c) => line(c, (c.exit_reason === "TARGET" ? "🎯 sold at target" : c.exit_reason === "STOP" ? "🛑 sold at stop" : "⏱ sold on time limit") + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R")).join("") : '<div class="note">No new buys or sells on the last scan.</div>') + '</div>';
-  h += (queued.length ? '<div class="card"><div class="k">Waiting to be bought (older ideas)</div>' + queued.slice(0, 12).map((p) => { const a = A[p.signal_id]; return line(p, "buy " + (a ? a.qty : "") + " if open ≤ ₹" + num(p.chase_limit)); }).join("") + '</div>' : "");
-  h += '<div class="card"><div class="note" style="margin:0">How it works: every idea is bought on the day it is suggested, at its entry price, with about ₹' + num((pf.rules || {}).per_trade_amount, 0) + ' per trade, and sold at its stop, target or time limit. There is no cash or position limit, so all predictions are measured equally. Costs of about ' + num((pf.rules || {}).cost_pct, 1) + '% per round trip are deducted. Paper money only.</div></div>';
+  h += (queued.length ? '<div class="card"><div class="k">Waiting for the next open</div>' + queued.slice(0, 12).map((p) => { const a = A[p.signal_id]; return line(p, "buy " + (a ? a.qty : "") + " if open ≤ ₹" + num(p.chase_limit)); }).join("") + '</div>' : "");
+  h += '<div class="card"><div class="note" style="margin:0">How it works: every idea is bought at the NEXT session\'s open (skipped if it opens above its skip level), with about ₹' + num((pf.rules || {}).per_trade_amount, 0) + ' per trade (whole shares, so anywhere from ₹' + num((pf.rules || {}).per_trade_min, 0) + ' to ₹' + num((pf.rules || {}).per_trade_max, 0) + '; a share that costs more than that is bought as 1 share' + ((pf.rules || {}).oversized ? ', ' + (pf.rules || {}).oversized + ' such now' : '') + '), and sold at its stop, target or time limit. There is no cash or position limit, so all predictions are measured equally. Costs of about ' + num((pf.rules || {}).cost_pct, 1) + '% per round trip are deducted. Paper money only.</div></div>';
   return h;
 }
 function signalsView() {
   const all = D.signals || [], sigs = all.filter((s) => style === "ALL" || s.style === style);
   const styles = ["ALL", ...new Set(all.map((s) => s.style))];
-  let h = banner() + '<div class="chips">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
+  let h = banner() + '<div class="chips">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s === "ALL" ? s : sl(s)) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
   if (D.empty) return h + '<div class="card">No scan data yet. Tap ▶ (top right) to run a scan, or open <b>Explore</b> to look up any stock live.</div>';
   if (!sigs.length) h += '<div class="card">No signals for this scan. That is normal: the filters are strict and the market state can switch setups off.</div>';
   sigs.forEach((s) => {
@@ -682,7 +683,7 @@ function signalsView() {
     const upT = cs.length > 1 ? cs[cs.length - 1][4] >= cs[0][4] : true, q = quote(s.symbol);
     const warn = q && q.price > s.chase_limit;
     h += '<div class="card sigcard" data-open="' + esc(s.symbol) + '" data-sty="' + esc(s.style) + '">' +
-      '<div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(s.style) + '</span></div>' + spark(cs, upT) + "</div>" +
+      '<div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(sl(s.style)) + '</span></div>' + spark(cs, upT) + "</div>" +
       '<div class="mut" style="font-size:12.5px">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
       '<div class="row" style="margin-top:8px"><div class="v" style="font-size:16px">' + (livePrice(s.symbol) || '<span class="mut">no live price</span>') + '</div><div class="k">score ' + num(s.score, 0) + " · R:R " + num(rr, 1) + "</div></div>" +
       '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(s.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(s.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(s.target) + '</div></div><div><div class="k">Skip &gt;</div><div class="v warn">' + num(s.chase_limit) + "</div></div></div>" +
@@ -690,6 +691,13 @@ function signalsView() {
       (warn ? '<div class="note warn">⚠ Trading above the skip level: do not chase.</div>' : "") +
       ((s.flags || []).length ? '<div class="note warn">⚠ ' + (s.flags || []).map(esc).join("; ") + "</div>" : "") + "</div>";
   });
+  const W = (style === "ALL" || style === "SWING") ? (D.swing_watch || []) : [];
+  if (W.length) h += '<div class="card"><div class="k">Swing watch · not signals, never tracked</div><div class="note" style="margin:2px 0 6px">Near a 20-day breakout but not triggered yet. Act only if it closes above the trigger on 1.5x+ volume.</div>' +
+    W.map((w) => '<div class="row sigcard" data-open="' + esc(w.symbol) + '" style="padding:8px 0;border-top:1px solid var(--line)"><div><span class="sym" style="font-size:15px">' + esc(w.symbol) + '</span><div class="note" style="margin:0">trigger ₹' + num(w.trigger) + ' · now ₹' + num(w.close) + ' (' + num(w.gap_pct, 1) + '% below)</div></div><div style="text-align:right" class="note">stop ₹' + num(w.stop) + '<br>target ₹' + num(w.target) + '</div></div>').join("") + "</div>";
+  const F = D.funnel || {}, why = ["SWING", "SHORT", "MID"].filter((k) => (style === "ALL" || style === k) && F[k] && all.filter((x) => x.style === k).length < 3);
+  if (why.length) h += '<div class="card"><div class="k">Why fewer than 3 per type</div>' + why.map((k) => {
+    const f = F[k], st = f.stages || [], stop = st.find((x) => x[2] === 0);
+    return '<div style="margin:8px 0;font-size:12.5px"><b>' + esc(sl(k)) + '</b> · ' + all.filter((x) => x.style === k).length + ' of 3<div class="mut">' + st.filter((x) => !stop || st.indexOf(x) <= st.indexOf(stop)).map((x) => num(x[2], 0) + " " + esc(x[1].split(" (")[0])).join(" → ") + (stop ? '. Nothing got past: ' + esc(stop[1]) + "." : "") + "</div></div>"; }).join("") + "</div>";
   return h + '<div class="note" style="text-align:center;margin:14px 0">A rules-based screen, not advice. The backtest showed no proven edge yet: use it as a shortlist and paper trade first.</div>';
 }
 function sessionsSince(dateStr) {                       // weekdays since a date (holidays not known, so "about")
@@ -711,7 +719,7 @@ function posMetrics(p) {
 function posCard(m) {
   const p = m.p, id = p.signal_id || (p.symbol + p.issue_date + p.style), open = POSOPEN.has(id), al = allocOf(p), qy = al && al.taken ? {qty: al.qty} : null;
   const sty = esc(p.style);
-  let h = '<div class="card pc"><div class="row" data-ptoggle="' + esc(id) + '" style="cursor:pointer;flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + sty + '">' + sty + '</span> <span class="badge">' + (al && !al.taken ? "NOT TAKEN" : esc(p.status)) + "</span>" +
+  let h = '<div class="card pc"><div class="row" data-ptoggle="' + esc(id) + '" style="cursor:pointer;flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + sty + '">' + esc(sl(sty)) + '</span> <span class="badge">' + (al && !al.taken ? "NOT TAKEN" : esc(p.status)) + "</span>" +
     '<div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.name) + "</div></div>" +
     '<div style="text-align:right;white-space:nowrap">' + (m.price != null ? '<div class="v" style="font-size:16px">' + livePrice(p.symbol) + '</div><div class="v ' + cls(m.pnlPct) + '" style="font-size:12.5px">' + (m.isOpen ? "P&amp;L " : "vs entry ") + pct(m.pnlPct) + (m.r != null ? " · " + (m.r >= 0 ? "+" : "") + num(m.r, 2) + "R" : "") + "</div>" : '<div class="note" style="margin:0">no live price</div>') + "</div></div>";
   if (m.price != null) {
@@ -747,7 +755,7 @@ function portfolioHeader() {
   const S = PF().sleeves || {}; if (!Object.keys(S).length) return "";
   const t = (x) => '<div><div class="k">' + esc(x.label) + '</div><div class="v ' + cls(x.total_pnl) + '" style="font-size:19px">' + (x.total_pnl >= 0 ? "+" : "−") + '₹' + num(Math.abs(x.total_pnl), 0) + '</div><div class="note" style="margin:0">' + x.trades + " trades · " + x.open + " open · " + x.closed + ' closed</div>' +
     '<div class="note" style="margin:2px 0 0">Win rate <b>' + (x.win_rate == null ? "–" : num(x.win_rate, 0) + "%") + '</b> (' + x.wins + '/' + x.closed + ')</div><div class="note" style="margin:0">Avg ' + (x.avg_r == null ? "–" : (x.avg_r >= 0 ? "+" : "") + num(x.avg_r, 2) + "R") + (x.avg_win_r != null && x.avg_loss_r != null ? " · win " + num(x.avg_win_r, 1) + "R / loss " + num(x.avg_loss_r, 1) + "R" : "") + '</div><div class="note" style="margin:0">Open: ' + x.open_in_profit + ' of ' + x.open + ' in profit</div></div>';
-  return '<div class="card"><div class="k">Prediction scoreboard · same ₹' + num((PF().rules || {}).per_trade_amount, 0) + ' on every trade, no limits</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">' + Object.values(S).map(t).join("") + '</div><canvas id="pfc" style="height:120px;margin-top:10px"></canvas><div class="note"><span style="color:#4f8cff">■</span> Trading &nbsp;<span style="color:#f5a524">■</span> Investing · cumulative profit/loss (₹)</div><div class="note">Win rate counts closed trades only. A win rate under 50% is fine if the average win (in R) is bigger than the average loss. Judge it after about 30 closed trades.</div></div>';
+  return '<div class="card"><div class="k">Prediction scoreboard · about ₹' + num((PF().rules || {}).per_trade_amount, 0) + ' (₹' + num((PF().rules || {}).per_trade_min, 0) + '–' + num((PF().rules || {}).per_trade_max, 0) + ') on every trade, no limits</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">' + Object.values(S).map(t).join("") + '</div><canvas id="pfc" style="height:120px;margin-top:10px"></canvas><div class="note"><span style="color:#4f8cff">■</span> Trading &nbsp;<span style="color:#f5a524">■</span> Investing · cumulative profit/loss (₹)</div><div class="note">Win rate counts closed trades only. A win rate under 50% is fine if the average win (in R) is bigger than the average loss. Judge it after about 30 closed trades.</div></div>';
 }
 function drawPF() {
   const cv = $("#pfc"); if (!cv) return; const S = PF().sleeves || {}, dpr = window.devicePixelRatio || 1, W_ = cv.clientWidth, H_ = cv.clientHeight; cv.width = W_ * dpr; cv.height = H_ * dpr;
@@ -799,12 +807,27 @@ function exploreView() {
   if (!W()) h += '<div class="card note">Lookups and live prices need the Cloudflare Worker (workerUrl in config.js).</div>';
   return h;
 }
+function condList(R) {
+  const c = R.conditions || []; if (!c.length) return "";
+  return '<div class="k" style="margin-top:10px">Why this label · ' + (R.met != null ? R.met + " of " + R.total + " conditions met" : "") + '</div>' +
+    c.map((x) => '<div class="row" style="font-size:12.5px;margin:3px 0"><span>' + (x.ok ? "✅" : "❌") + " " + esc(x.label) + '</span><span class="mut">' + esc(x.detail || "") + "</span></div>").join("");
+}
+function segBreadth(R) {
+  const S = (R.breadth || {}).segments; if (!S) return "";
+  const nm = {LARGE: "Large cap", MID: "Mid cap", SMALL: "Small cap"};
+  return '<div class="k" style="margin-top:10px">Breadth by market-cap segment (stocks above their EMA)</div>' + ["LARGE", "MID", "SMALL"].filter((k) => S[k]).map((k) => {
+    const v = S[k], w = (x) => Math.max(0, Math.min(100, x || 0));
+    return '<div style="margin:6px 0;font-size:12.5px"><div class="row"><span>' + nm[k] + ' <span class="mut">(' + v.n + ' stocks)</span></span><span>50-EMA <b>' + num(v.pct50, 0) + '%</b> · 20-EMA <b>' + num(v.pct20, 0) + '%</b></span></div>' +
+      '<div style="height:6px;border-radius:3px;background:var(--line);overflow:hidden"><div style="width:' + w(v.pct50) + '%;height:100%;background:var(--acc)"></div></div></div>';
+  }).join("");
+}
 function marketView() {
   const R = D.regime || {}, lv = LEVEL[R.level] || ["Unknown", "#667085"], b = R.breadth || null;
   let h = banner() + '<div class="card"><div class="row">' + (R.level ? '<span class="pill" style="background:' + lv[1] + '">' + lv[0] + '</span><span class="k">setups: ' + esc(R.state || "?") + "</span>" : '<span class="k">Market condition appears after the next scan</span>') + "</div>" +
-    '<div class="grid">' + (R.close != null ? '<div><div class="k">Nifty (last close)</div><div class="v">' + num(R.close, 0) + '</div></div><div><div class="k">50-EMA</div><div class="v">' + num(R.ema50, 0) + '</div></div><div><div class="k">200-EMA</div><div class="v">' + num(R.ema200, 0) + "</div></div>" : "") +
+    '<div class="grid">' + (R.close != null ? '<div><div class="k">Nifty (last close)</div><div class="v">' + num(R.close, 0) + '</div></div>' + (R.ema20 != null ? '<div><div class="k">20-EMA</div><div class="v">' + num(R.ema20, 0) + '</div></div>' : "") + '<div><div class="k">50-EMA</div><div class="v">' + num(R.ema50, 0) + '</div></div><div><div class="k">200-EMA</div><div class="v">' + num(R.ema200, 0) + "</div></div>" : "") +
     (R.vix != null ? '<div><div class="k">India VIX</div><div class="v">' + num(R.vix, 1) + "</div></div>" : "") + "</div>" +
     (b ? '<div class="note">' + num(b.pct50, 0) + "% of stocks above 50-EMA · " + num(b.pct200, 0) + "% above 200-EMA · highs/lows " + b.highs + "/" + b.lows + (b.adv != null ? " · adv/dec " + b.adv + "/" + b.dec : "") + "</div>" : "") +
+    segBreadth(R) + condList(R) +
     (R.sector_breadth != null ? '<div class="note">Sector breadth: ' + num(R.sector_breadth, 0) + "% of sectors up over 3 months</div>" : "") + "</div>";
   const tabs = [["today", "Today (live)"], ["strength", "Strength"], ["ret", "3m return"]];
   let body = "";
@@ -854,7 +877,7 @@ function recordView() {
   if (!list.length) h += '<div class="card">No trades match this filter.</div>';
   list.slice(0, 80).forEach((c) => {
     const win = (c.r_net || 0) > 0, why = {TARGET: "🎯 Target hit", STOP: "🛑 Stop hit", TIME: "⏱ Time exit"}[c.exit_reason] || esc(c.exit_reason || "Closed");
-    h += '<div class="card" style="border-left:4px solid var(--' + (win ? "up" : "dn") + ')"><div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(c.symbol) + '</span> <span class="badge ' + esc(c.style) + '">' + esc(c.style) + '</span><div class="mut" style="font-size:12px">' + why + " · " + esc(c.setup || "") + '</div></div>' +
+    h += '<div class="card" style="border-left:4px solid var(--' + (win ? "up" : "dn") + ')"><div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(c.symbol) + '</span> <span class="badge ' + esc(c.style) + '">' + esc(sl(c.style)) + '</span><div class="mut" style="font-size:12px">' + why + " · " + esc(c.setup || "") + '</div></div>' +
       '<div style="text-align:right;white-space:nowrap"><div class="v ' + cls(c.rs) + '" style="font-size:17px">' + (c.rs == null ? "–" : (c.rs >= 0 ? "+" : "−") + "₹" + num(Math.abs(c.rs), 0)) + '</div><div class="v ' + cls(c.r_net) + '" style="font-size:12.5px">' + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R · " + pct(c.gross) + "</div></div></div>" +
       '<div class="lad3" style="margin-top:8px"><div><div class="k">Bought</div><div class="v">' + num(c.fill_price) + '</div><div class="note" style="margin:0">' + esc(c.fill_date || "") + '</div></div><div><div class="k">Held</div><div class="v">' + (c.held == null ? "–" : c.held + " d") + '</div><div class="note" style="margin:0">' + (c.qty ? c.qty + " shares" : "") + '</div></div><div><div class="k">Sold</div><div class="v">' + num(c.exit_price) + '</div><div class="note" style="margin:0">' + esc(c.exit_date || "") + "</div></div></div>" +
       (c.stop ? '<div class="note">Plan was: stop ₹' + num(c.stop) + " · target ₹" + num(c.target) + ". Idea issued " + esc(c.issue_date || "") + ".</div>" : '<div class="note">Idea issued ' + esc(c.issue_date || "") + (c.alpha_pct != null ? " · vs Nifty over the trade " + pct(c.alpha_pct) : "") + ".</div>") + "</div>";
@@ -865,11 +888,11 @@ function styleTable2(all) {
   const by = {}; all.forEach((c) => (by[c.style] ||= []).push(c));
   return '<div class="card"><div class="k">By style (autopilot trades)</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th><th>P&amp;L ₹</th></tr>' + Object.entries(by).map(([k, a]) => {
     const w = a.filter((c) => (c.r_net || 0) > 0).length, r = a.reduce((x, c) => x + (c.r_net || 0), 0) / a.length, pl = a.reduce((x, c) => x + (c.rs || 0), 0);
-    return '<tr><td><span class="badge ' + esc(k) + '">' + esc(k) + '</span></td><td>' + a.length + '</td><td>' + num(w / a.length * 100, 0) + '%</td><td class="' + cls(r) + '">' + (r >= 0 ? "+" : "") + num(r, 2) + '</td><td class="' + cls(pl) + '">' + (pl >= 0 ? "+" : "−") + num(Math.abs(pl), 0) + '</td></tr>'; }).join("") + '</table></div>';
+    return '<tr><td><span class="badge ' + esc(k) + '">' + esc(sl(k)) + '</span></td><td>' + a.length + '</td><td>' + num(w / a.length * 100, 0) + '%</td><td class="' + cls(r) + '">' + (r >= 0 ? "+" : "") + num(r, 2) + '</td><td class="' + cls(pl) + '">' + (pl >= 0 ? "+" : "−") + num(Math.abs(pl), 0) + '</td></tr>'; }).join("") + '</table></div>';
 }
 function styleTable(st) {
   const by = st.by_style || {};
-  return '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th><th>Total R</th></tr>' + Object.entries(by).map(([k, v]) => '<tr><td><span class="badge ' + esc(k) + '">' + esc(k) + "</span></td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + '</td><td class="' + cls(v.total_r) + '">' + (v.closed ? num(v.total_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
+  return '<div class="card"><div class="k">By style</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th><th>Total R</th></tr>' + Object.entries(by).map(([k, v]) => '<tr><td><span class="badge ' + esc(k) + '">' + esc(sl(k)) + "</span></td><td>" + v.closed + "</td><td>" + (v.win_rate != null ? num(v.win_rate, 0) + "%" : "–") + '</td><td class="' + cls(v.avg_r) + '">' + (v.avg_r != null ? num(v.avg_r, 2) : "–") + '</td><td class="' + cls(v.total_r) + '">' + (v.closed ? num(v.total_r, 2) : "–") + "</td></tr>").join("") + "</table></div>";
 }
 function drawEquity(cur) {
   const cv = $("#eq"); if (!cv || !(D.closed || []).length) return;
@@ -900,7 +923,7 @@ function closeSheet() { SHEET = null; $("#sheet").classList.remove("on"); docume
 function paintSheet() {
   const S = SHEET, o = S.o, sym = S.sym, q = quote(sym), s = (D.signals || []).find((x) => x.symbol === sym);
   const watched = WATCH.includes(sym), f = (s && s.feat) || {};
-  let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(o.style) + "</span>" : "") + '</div><div><button class="sm" data-act="watch">' + (watched ? "★ Watching" : "☆ Watch") + '</button> <button class="sm" data-act="close">✕</button></div></div>' +
+  let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div><button class="sm" data-act="watch">' + (watched ? "★ Watching" : "☆ Watch") + '</button> <button class="sm" data-act="close">✕</button></div></div>' +
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (EXTRA[sym] || {}).name || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
     '<div class="chips" style="margin:8px 0"><button class="sm' + (S.mode === "daily" ? " on" : "") + '" data-mode="daily">6 months</button><button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today (5 min)</button></div>' +
