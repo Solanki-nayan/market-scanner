@@ -194,6 +194,29 @@
    "trailingPE": 94.55176
   }
  },
+ "APOLLOHOSP": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 73.041,
+   "earningsGrowth": 0.319,
+   "freeCashflow": -4870125056,
+   "industry": "Medical Care Facilities",
+   "interest_cover": 8.472339230553215,
+   "marketCap": 1377169440768,
+   "operatingCashflow": 30236999680,
+   "pegRatio": 3.69,
+   "priceToBook": 12.984672,
+   "profitMargins": 0.08051,
+   "profit_cagr": 0.33336300616284453,
+   "returnOnAssets": 0.09115,
+   "returnOnEquity": 0.22528,
+   "revenueGrowth": 0.208,
+   "revenue_cagr": 0.14846702644087806,
+   "roce": 0.19197485301229353,
+   "sector": "Healthcare",
+   "trailingPE": 61.244324
+  }
+ },
  "ASAHIINDIA": {
   "fetched": "2026-11-30",
   "info": {
@@ -239,6 +262,49 @@
    "trailingPE": 15.1142645
   }
  },
+ "AZAD": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 36.236,
+   "earningsGrowth": -0.051,
+   "freeCashflow": -5564838912,
+   "industry": "Specialty Industrial Machinery",
+   "interest_cover": 9.510427552364941,
+   "marketCap": 172698042368,
+   "operatingCashflow": -867000000,
+   "pegRatio": 2.12,
+   "priceToBook": 10.799732,
+   "profitMargins": 0.20053,
+   "profit_cagr": 1.5030577479831755,
+   "returnOnAssets": 0.05391,
+   "returnOnEquity": 0.089549996,
+   "revenueGrowth": 0.311,
+   "revenue_cagr": 0.35003746546329717,
+   "roce": 0.1103184353508091,
+   "sector": "Industrials",
+   "trailingPE": 128.50073
+  }
+ },
+ "BAJFINANCE": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 342.416,
+   "earningsGrowth": 0.284,
+   "industry": "Credit Services",
+   "marketCap": 6794389749760,
+   "operatingCashflow": -1009277075456,
+   "pegRatio": 0.94,
+   "priceToBook": 5.4153996,
+   "profitMargins": 0.4375,
+   "profit_cagr": 0.18228156986859512,
+   "returnOnAssets": 0.038399998,
+   "returnOnEquity": 0.19026,
+   "revenueGrowth": 0.267,
+   "revenue_cagr": 0.22576659990078096,
+   "sector": "Financial Services",
+   "trailingPE": 30.822313
+  }
+ },
  "BALRAMCHIN": {
   "fetched": "2026-12-02",
   "info": {
@@ -269,6 +335,29 @@
    "revenue_cagr": 0.0733642950449469,
    "sector": "Financial Services",
    "trailingPE": 6.2718344
+  }
+ },
+ "BBOX": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 109.552,
+   "earningsGrowth": 0.258,
+   "freeCashflow": 1034512512,
+   "industry": "Information Technology Services",
+   "interest_cover": 4.001255020080321,
+   "marketCap": 182785081344,
+   "operatingCashflow": 1025600000,
+   "pegRatio": 3.22,
+   "priceToBook": 12.902902,
+   "profitMargins": 0.03469,
+   "profit_cagr": 1.0937120353591,
+   "returnOnAssets": 0.0716,
+   "returnOnEquity": 0.20944999,
+   "revenueGrowth": 0.222,
+   "revenue_cagr": 0.0022637492399826264,
+   "roce": 0.12627034734048873,
+   "sector": "Technology",
+   "trailingPE": 74.14985
   }
  },
  "BEML": {
@@ -305,6 +394,29 @@
    "roce": 0.16686345595172622,
    "sector": "Communication Services",
    "trailingPE": 39.651505
+  }
+ },
+ "BHEL": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 22.496,
+   "earningsGrowth": 1.185,
+   "freeCashflow": 27911962624,
+   "industry": "Specialty Industrial Machinery",
+   "interest_cover": 3.8298598705887024,
+   "marketCap": 1574937165824,
+   "operatingCashflow": 89264996352,
+   "pegRatio": 0.72,
+   "priceToBook": 5.8811293,
+   "profitMargins": 0.07595,
+   "profit_cagr": 0.35909687050936556,
+   "returnOnAssets": 0.02678,
+   "returnOnEquity": 0.11255,
+   "revenueGrowth": 0.272,
+   "revenue_cagr": 0.1349247485898457,
+   "roce": 0.06595519083171028,
+   "sector": "Industrials",
+   "trailingPE": 54.69165
   }
  },
  "BOSCHLTD": {
@@ -428,6 +540,29 @@
    "trailingPE": 55.97087
   }
  },
+ "DATAPATTNS": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 0.435,
+   "earningsGrowth": -0.561,
+   "freeCashflow": 1706262528,
+   "industry": "Aerospace & Defense",
+   "interest_cover": 686.9245283018868,
+   "marketCap": 280446074880,
+   "operatingCashflow": 2395800064,
+   "pegRatio": 5.08,
+   "priceToBook": 16.43008,
+   "profitMargins": 0.31353,
+   "profit_cagr": 0.2983498284100037,
+   "returnOnAssets": 0.10479999,
+   "returnOnEquity": 0.14752,
+   "revenueGrowth": -0.567,
+   "revenue_cagr": 0.2681426495729944,
+   "roce": 0.2035297800735697,
+   "sector": "Industrials",
+   "trailingPE": 116.68763
+  }
+ },
  "DLF": {
   "fetched": "2026-11-30",
   "info": {
@@ -521,6 +656,29 @@
    "revenueGrowth": 0.243,
    "sector": "Healthcare",
    "trailingPE": 40.94538
+  }
+ },
+ "ENDURANCE": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 18.799,
+   "earningsGrowth": 0.207,
+   "freeCashflow": 5170637312,
+   "industry": "Auto Parts",
+   "interest_cover": 23.591190518308863,
+   "marketCap": 413225254912,
+   "operatingCashflow": 19952001024,
+   "pegRatio": 3.85,
+   "priceToBook": 5.720155,
+   "profitMargins": 0.060549997,
+   "profit_cagr": 0.2566549098250819,
+   "returnOnAssets": 0.06959,
+   "returnOnEquity": 0.15086001,
+   "revenueGrowth": 0.336,
+   "revenue_cagr": 0.18233533922890688,
+   "roce": 0.16295830151214297,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 41.352757
   }
  },
  "ENGINERSIN": {
@@ -973,6 +1131,27 @@
    "trailingPE": 161.85144
   }
  },
+ "LGEINDIA": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 5.472,
+   "earningsGrowth": 0.256,
+   "freeCashflow": 6596568576,
+   "industry": "Consumer Electronics",
+   "interest_cover": 57.660531243839934,
+   "marketCap": 1199594536960,
+   "operatingCashflow": 23290929152,
+   "pegRatio": 8.05,
+   "priceToBook": 13.616402,
+   "profitMargins": 0.07186,
+   "returnOnAssets": 0.107930005,
+   "returnOnEquity": 0.24545999,
+   "revenueGrowth": 0.195,
+   "roce": 0.2763971278071034,
+   "sector": "Technology",
+   "trailingPE": 63.298714
+  }
+ },
  "LODHA": {
   "fetched": "2026-12-02",
   "info": {
@@ -1068,6 +1247,29 @@
    "revenueGrowth": 1.124,
    "sector": "Financial Services",
    "trailingPE": 70.99645
+  }
+ },
+ "MEDANTA": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 31.147,
+   "earningsGrowth": 0.392,
+   "freeCashflow": -978640000,
+   "industry": "Medical Care Facilities",
+   "interest_cover": 10.16277311462805,
+   "marketCap": 408017469440,
+   "operatingCashflow": 9536740352,
+   "pegRatio": 0.84,
+   "priceToBook": 9.434256,
+   "profitMargins": 0.122379996,
+   "profit_cagr": 0.1950067919517937,
+   "returnOnAssets": 0.08898,
+   "returnOnEquity": 0.15226,
+   "revenueGrowth": 0.336,
+   "revenue_cagr": 0.17196242422536856,
+   "roce": 0.15025977320788128,
+   "sector": "Healthcare",
+   "trailingPE": 66.791374
   }
  },
  "MEESHO": {
@@ -1434,6 +1636,51 @@
    "trailingPE": 74.924995
   }
  },
+ "STARHEALTH": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 0.828,
+   "earningsGrowth": 5.054,
+   "freeCashflow": 32821700608,
+   "industry": "Insurance - Life",
+   "interest_cover": 12.77536684358414,
+   "marketCap": 360691367936,
+   "operatingCashflow": 28127899648,
+   "pegRatio": 2.52,
+   "priceToBook": 4.270408,
+   "profitMargins": 0.050279997,
+   "profit_cagr": -0.03436784202906973,
+   "returnOnAssets": 0.03489,
+   "returnOnEquity": 0.114779994,
+   "revenueGrowth": 3.927,
+   "revenue_cagr": 0.14026698809265503,
+   "sector": "Financial Services",
+   "trailingPE": 34.652344
+  }
+ },
+ "SUNPHARMA": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 3.619,
+   "earningsGrowth": -0.362,
+   "freeCashflow": 75429437440,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 45.61030952170193,
+   "marketCap": 4999254376448,
+   "operatingCashflow": 107794997248,
+   "pegRatio": 3.72,
+   "priceToBook": 5.591321,
+   "profitMargins": 0.17793,
+   "profit_cagr": 0.10649894433841345,
+   "returnOnAssets": 0.081999995,
+   "returnOnEquity": 0.13104,
+   "revenueGrowth": 0.119,
+   "revenue_cagr": 0.10390670085310827,
+   "roce": 0.17940134057262047,
+   "sector": "Healthcare",
+   "trailingPE": 45.593
+  }
+ },
  "SUNTV": {
   "fetched": "2026-11-30",
   "info": {
@@ -1460,6 +1707,29 @@
    "trailingPE": 71.66362
   }
  },
+ "TATACONSUM": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 10.772,
+   "earningsGrowth": 0.159,
+   "freeCashflow": 18272161792,
+   "industry": "Packaged Foods",
+   "interest_cover": 16.856235860760417,
+   "marketCap": 1137971953664,
+   "operatingCashflow": 26045399040,
+   "pegRatio": 3.89,
+   "priceToBook": 5.139736,
+   "profitMargins": 0.07886,
+   "profit_cagr": 0.08611325596691377,
+   "returnOnAssets": 0.04463,
+   "returnOnEquity": 0.0759,
+   "revenueGrowth": 0.14,
+   "revenue_cagr": 0.1387405639185082,
+   "roce": 0.08294547448534563,
+   "sector": "Consumer Defensive",
+   "trailingPE": 66.96564
+  }
+ },
  "TECHM": {
   "fetched": "2026-11-30",
   "info": {
@@ -1471,6 +1741,29 @@
    "revenueGrowth": 0.156,
    "sector": "Technology",
    "trailingPE": 14.561234
+  }
+ },
+ "TORNTPHARM": {
+  "fetched": "2026-12-17",
+  "info": {
+   "debtToEquity": 76.781,
+   "earningsGrowth": -0.195,
+   "freeCashflow": 35968536576,
+   "industry": "Drug Manufacturers - Specialty & Generic",
+   "interest_cover": 8.466245548363618,
+   "marketCap": 1952618512384,
+   "operatingCashflow": 44367101952,
+   "pegRatio": 8.98,
+   "priceToBook": 10.619372,
+   "profitMargins": 0.12209,
+   "profit_cagr": 0.20215483995583905,
+   "returnOnAssets": 0.0802,
+   "returnOnEquity": 0.15653,
+   "revenueGrowth": 0.508,
+   "revenue_cagr": 0.13269297536029145,
+   "roce": 0.09054779122807846,
+   "sector": "Healthcare",
+   "trailingPE": 86.71452
   }
  },
  "TRENT": {
