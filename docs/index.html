@@ -113,7 +113,7 @@ input.sz{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--l
 <nav><div class="in" id="nav">
   <button data-t="today" data-g="today"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>Today</button>
   <button data-t="signals" data-g="ideas"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Ideas</button>
-  <button data-t="positions" data-g="trades"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Trades</button>
+  <button data-t="positions" data-g="trades"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Portfolio</button>
   <button data-t="market" data-g="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
 </div></nav>
 <div id="sheet"><div class="bg" data-act="close"></div><div class="pane" id="pane"></div></div>
@@ -616,24 +616,16 @@ function livePrice(sym) {
   const c = chgOf(q);
   return '<span class="num' + flashCls(sym) + '" style="border-radius:6px;padding:0 3px">₹' + num(q.price) + '</span> <span class="num ' + cls(c) + '" style="font-size:12.5px;font-weight:700">' + pct(c) + "</span>";
 }
-function sizeCfg() { const c = parseFloat(store.get("szcap", "")), r = parseFloat(store.get("szrisk", "")); return {cap: c > 0 ? c : (D.capital || 100000), rp: r > 0 ? r : (D.risk_pct || 1)}; }
-function qtyFor(entry, stop, capOv, rpOv) {
-  const z = sizeCfg(), cap = capOv || z.cap, rp = rpOv || z.rp, risk = entry - stop;
-  if (!(risk > 0)) return null;
-  let q = Math.floor((cap * rp / 100) / risk); const maxq = Math.floor(cap * 0.2 / entry); q = Math.max(0, Math.min(q, maxq));
-  return {qty: q, cost: q * entry, risk: q * risk, cap, rp};
+const PF = () => (D && D.portfolio) || {};
+const sigId = (s) => s.signal_id || (s.issue_date + "-" + s.symbol + "-" + s.style);
+function allocOf(s) { return (PF().alloc || {})[sigId(s)] || null; }
+function autoLine(s) {
+  const a = allocOf(s); if (!a) return '<div class="note">🤖 Autopilot: queued for the next scan.</div>';
+  const sl = ((PF().sleeves || {})[a.sleeve] || {}).label || "";
+  return a.taken ? '<div class="note">🤖 Autopilot ' + (a.planned ? "will buy" : "bought") + " <b>" + a.qty + " shares</b> (₹" + num(a.cost, 0) + ") in the " + esc(sl) + " account.</div>"
+    : '<div class="note warn">🤖 Not taken: the ' + esc(sl) + " account had no free cash. Tracked for signal quality only.</div>";
 }
-function sizeCalc(o, entryOv) {   // returns the inner HTML of the result block
-  const z = sizeCfg(), e = entryOv > 0 ? entryOv : o.entry, qy = qtyFor(e, o.stop, z.cap, z.rp);
-  if (!qy) return '<div class="note warn">Entry must be above the stop.</div>';
-  const reward = qy.qty * (o.target - e), open = (D.positions || []).filter((p) => p.status === "OPEN").length, openRisk = open * z.cap * z.rp / 100, tot = (openRisk + qy.risk) / z.cap * 100;
-  return '<div class="grid"><div><div class="k">Quantity</div><div class="v">' + qy.qty + '</div></div><div><div class="k">Cost</div><div class="v">₹' + num(qy.cost, 0) + '</div></div><div><div class="k">% of capital</div><div class="v">' + num(qy.cost / z.cap * 100, 1) + '%</div></div>' +
-    '<div><div class="k">Risk if stopped</div><div class="v dn">₹' + num(qy.risk, 0) + '</div></div><div><div class="k">Reward at target</div><div class="v up">₹' + num(reward, 0) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(qy.risk > 0 ? reward / qy.risk : null, 1) + '</div></div></div>' +
-    (qy.qty < 1 ? '<div class="note warn">Capital is too small for even 1 share at this risk.</div>' : '') +
-    (open <= 12 ? '<div class="note">If all ' + open + ' open positions plus this one were stopped out: about ' + num(tot, 1) + '% of capital. ' + (tot > 6 ? '<span class="warn">That is a lot of simultaneous risk.</span>' : '') + '</div>' : '<div class="note">The paper log holds ' + open + ' open ideas, so portfolio risk is not shown here. Only take as many as you can really afford.</div>');
-}
-
-// ------------------------------------------------------------------ checklist, journal, today
+// ------------------------------------------------------------------ quality checks and the autopilot Today page
 function checklist(s) {
   const f = s.feat || {}, q = quote(s.symbol), risk = s.entry - s.stop, rr = risk > 0 ? (s.target - s.entry) / risk : null, riskPct = risk / s.entry * 100, reg = (D.regime || {}).state || f.regime;
   const it = [];
@@ -654,58 +646,23 @@ function checklist(s) {
 }
 function checkDots(c) { return '<div class="ck">' + c.items.map((x) => '<i class="' + (x.ok === true ? "ok" : x.ok === false ? "no" : "na") + '" title="' + esc(x.label) + '"></i>').join("") + '</div>'; }
 function checkFull(c) {
-  return '<div class="card" style="margin:10px 0"><div class="row"><div class="k">Pre-trade checklist · ' + c.pass + "/" + c.total + ' passed</div><span class="vd ' + c.verdict + '">' + c.verdict + '</span></div>' +
+  return '<div class="card" style="margin:10px 0"><div class="row"><div class="k">Quality checks · ' + c.pass + "/" + c.total + ' passed (information only)</div></div>' +
     c.items.map((x) => '<div class="row" style="font-size:13px;margin:5px 0"><span>' + (x.ok === true ? "✅" : x.ok === false ? "❌" : "➖") + " " + esc(x.label) + '</span><span class="mut" style="font-size:12px;text-align:right">' + esc(x.detail) + '</span></div>').join("") +
-    '<div class="note">Rule-based screen of the scanner\'s own data. A red item is a reason to look again, not a prediction.</div></div>';
-}
-const MOODS = ["Planned", "Confident", "FOMO", "Hesitant", "Revenge"];
-function jGet() { try { return JSON.parse(store.get("journal", "{}")) || {}; } catch (e) { return {}; } }
-function jSet(id, patch) { const j = jGet(); j[id] = Object.assign({}, j[id] || {}, patch, {ts: Date.now()}); store.set("journal", JSON.stringify(j)); }
-function jId(p) { return p.signal_id || (p.symbol + p.issue_date + p.style); }
-function journalBox(id) {
-  const e = jGet()[id] || {};
-  return '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="k">My journal</div><div class="mood">' +
-    MOODS.map((m) => '<button class="sm' + (e.mood === m ? " on" : "") + '" data-jm="' + esc(id) + '|' + m + '">' + m + '</button>').join("") + '</div>' +
-    '<textarea class="jn" data-jn="' + esc(id) + '" placeholder="Why did I take this trade? How did I feel? What would I do differently?">' + esc(e.note || "") + '</textarea>' +
-    '<div class="note" style="margin:3px 0 0">Saved on this device only.</div></div>';
-}
-function journalStats(all) {
-  const j = jGet(), by = {};
-  all.forEach((c) => { const m = (j[jId(c)] || {}).mood; if (m && c.r_net != null) (by[m] ||= []).push(c.r_net); });
-  const ks = Object.keys(by); if (!ks.length) return "";
-  return '<div class="card"><div class="k">Results by mood (from your journal)</div><table><tr><th>Mood</th><th>Trades</th><th>Win rate</th><th>Avg R</th></tr>' + MOODS.filter((m) => by[m]).map((m) => {
-    const a = by[m], w = a.filter((x) => x > 0).length, av = a.reduce((x, y) => x + y, 0) / a.length;
-    return '<tr><td>' + m + '</td><td>' + a.length + '</td><td>' + num(w / a.length * 100, 0) + '%</td><td class="' + cls(av) + '">' + (av >= 0 ? "+" : "") + num(av, 2) + '</td></tr>';
-  }).join("") + '</table><div class="note">Tag trades on the Positions and Record tabs. After 20+ tagged trades this shows which states cost you money.</div></div>';
+    '<div class="note">The autopilot follows its own rules. These checks only explain the setup.</div></div>';
 }
 function todayView() {
-  const P = (D.positions || []).map(posMetrics), acts = [], act = (c, icon, sym, title, text, open) => acts.push({c, h: '<div class="act ' + c + '"' + (open ? ' data-open="' + esc(sym) + '"' : "") + ' style="cursor:pointer"><div class="v" style="font-size:14px">' + icon + " " + esc(sym) + " · " + title + '</div><div class="note" style="margin:2px 0 0">' + text + '</div></div>'});
-  P.forEach((m) => {
-    const p = m.p; if (m.price == null) return;
-    if (m.isOpen) {
-      const held = sessionsSince(p.fill_date), left = p.max_hold ? p.max_hold - held : null;
-      if (m.state === "stop" && p.style !== "MID") act("dn", "🛑", p.symbol, "stop level reached", "₹" + num(m.price) + " vs stop ₹" + num(p.stop) + ". Plan says exit.", 1);
-      else if (m.state === "target") act("up", "🎯", p.symbol, "target reached", "₹" + num(m.price) + " vs target ₹" + num(p.target) + ". Book profit (" + (m.r != null ? "+" + num(m.r, 1) + "R" : "") + ").", 1);
-      else if (p.style !== "MID" && m.toStop != null && m.toStop <= 2) act("warn", "⚠️", p.symbol, "within " + num(m.toStop, 1) + "% of stop", "Price ₹" + num(m.price) + ", stop ₹" + num(p.stop) + ".", 1);
-      else if (m.toTgt != null && m.toTgt <= 2) act("up", "📈", p.symbol, "within " + num(m.toTgt, 1) + "% of target", "Price ₹" + num(m.price) + ", target ₹" + num(p.target) + ".", 1);
-      else if (m.r != null && m.r >= 1 && p.style === "SWING") act("up", "🔒", p.symbol, "up " + num(m.r, 1) + "R: consider stop to breakeven", "Rule of thumb, not a scanner order. Breakeven is ₹" + num(m.base) + ".", 1);
-      if (left != null && left <= 3 && m.state === "") act("warn", "⏱", p.symbol, left <= 0 ? "time limit reached" : "about " + left + " sessions to time exit", "Held ~" + held + " of max " + p.max_hold + " sessions.", 1);
-    } else if (p.status === "PENDING") {
-      act(m.price > p.chase_limit ? "dn" : "", m.price > p.chase_limit ? "⛔" : "🛒", p.symbol, m.price > p.chase_limit ? "above skip level: skip" : "buy window", m.price > p.chase_limit ? "₹" + num(m.price) + " > ₹" + num(p.chase_limit) + ". Do not chase." : "Enter at open if ≤ ₹" + num(p.chase_limit) + ". Stop ₹" + num(p.stop) + ", target ₹" + num(p.target) + ".", 1);
-    }
-  });
-  const order = {dn: 0, up: 1, warn: 2, "": 3}; acts.sort((a, b) => order[a.c] - order[b.c]);
-  const latest = (D.signals || []).reduce((a, s) => (s.issue_date > a ? s.issue_date : a), ""), fresh = (D.signals || []).filter((s) => s.issue_date === latest).map((s) => ({s, c: checklist(s)})).sort((a, b) => b.s.score - a.s.score);
-  const open = P.filter((m) => m.isOpen), j = jGet(), unjournaled = open.filter((m) => !(j[jId(m.p)] || {}).note && !(j[jId(m.p)] || {}).mood).length;
-  const z = sizeCfg(), riskNow = open.length * z.cap * z.rp / 100;
-  let h = banner() + '<div class="card"><div class="k">Today</div><div class="grid" style="margin-top:6px"><div><div class="k">Market</div><div class="v">' + esc((D.regime || {}).state || "–") + '</div></div><div><div class="k">Needs action</div><div class="v ' + (acts.length ? "warn" : "") + '">' + acts.length + '</div></div><div><div class="k">New ideas</div><div class="v">' + fresh.length + '</div></div></div>' +
-    '<div class="note">Open paper positions ' + open.length + (open.length <= 12 ? ' · risk if all stopped ≈ ₹' + num(riskNow, 0) + ' (' + num(riskNow / z.cap * 100, 1) + '% of capital)' : ' · paper log, not a real portfolio') + ((D.regime || {}).state && D.regime.state !== "BULL" ? ' · <span class="warn">market not in BULL: trade lighter</span>' : "") + '</div></div>';
-  h += '<div class="card"><div class="k">Needs action now</div>' + (acts.length ? acts.slice(0, 12).map((a) => a.h).join("") + (acts.length > 12 ? '<div class="note">+ ' + (acts.length - 12) + ' more: see the Positions tab.</div>' : "") + '<div class="note">Based on delayed live prices and the scanner\'s plan. Confirm at your broker.</div>' : '<div class="note">Nothing needs action. ' + (QSTATE === "off" ? "Live prices are not connected, so this only reflects the last scan." : "No position is near its stop or target.") + '</div>') + '</div>';
-  h += '<div class="card"><div class="row"><div class="k">New ideas · ' + (latest || "no scan yet") + '</div></div>' + (fresh.length ? fresh.slice(0, 6).map(({s, c}) => '<div style="cursor:pointer;margin:9px 0" data-open="' + esc(s.symbol) + '" data-sty="' + esc(s.style) + '"><div class="row"><div><span class="sym" style="font-size:16px">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(s.style) + '</span></div><div><span class="vd ' + c.verdict + '">' + c.verdict + ' · ' + c.pass + '/' + c.total + '</span></div></div><div class="note" style="margin:2px 0 0">Entry ' + num(s.entry) + ' · stop ' + num(s.stop) + ' · target ' + num(s.target) + '</div>' + checkDots(c) + '</div>').join("") : '<div class="note">No new signals in the latest scan. That is normal: filters are strict.</div>') + '</div>';
-  if (unjournaled) h += '<div class="card"><div class="note" style="margin:0">📝 ' + unjournaled + ' open positions have no journal note. Open them on the Positions tab and write one line on why you took them.</div></div>';
+  const pf = PF(), S = pf.sleeves || {}, day = D.data_date, A = pf.alloc || {};
+  const tile = (sl) => { const x = S[sl]; if (!x) return ""; return '<div class="card" style="margin:0"><div class="k">' + esc(x.label) + ' account</div><div class="v ' + cls(x.return_pct) + '" style="font-size:22px">₹' + num(x.equity, 0) + '</div><div class="note ' + cls(x.return_pct) + '" style="margin:0">' + pct(x.return_pct) + ' since start</div><div class="note" style="margin:2px 0 0">' + x.open + ' holdings · cash ₹' + num(x.cash, 0) + '</div></div>'; };
+  const P = D.positions || [], C = D.closed || [];
+  const bought = P.filter((p) => p.status === "OPEN" && p.fill_date === day && (A[p.signal_id] || {}).taken), sold = C.filter((c) => c.exit_date === day && (A[c.signal_id] || {}).taken);
+  const queued = P.filter((p) => p.status === "PENDING"), line = (p, text) => '<div class="row" style="margin:7px 0;font-size:13.5px"><span><b>' + esc(p.symbol) + '</b> <span class="badge ' + esc(p.style) + '">' + esc(p.style) + '</span></span><span class="mut" style="font-size:12.5px;text-align:right">' + text + '</span></div>';
+  let h = banner() + '<div class="card"><div class="k">Autopilot · runs by itself</div><div class="note" style="margin:2px 0 8px">The system buys and sells on its own in two equal paper accounts. You do not need to act. Last scan: ' + esc(day || "–") + ' · market ' + esc((D.regime || {}).state || "–") + '</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' + tile("TRADE") + tile("INVEST") + '</div></div>';
+  h += '<div class="card"><div class="k">Done on the last scan</div>' +
+    (bought.length || sold.length ? bought.map((p) => line(p, "🛒 bought " + (A[p.signal_id].qty) + " @ ₹" + num(p.fill_price))).join("") + sold.map((c) => line(c, (c.exit_reason === "TARGET" ? "🎯 sold at target" : c.exit_reason === "STOP" ? "🛑 sold at stop" : "⏱ sold on time limit") + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R")).join("") : '<div class="note">No buys or sells on the last scan.</div>') + '</div>';
+  h += '<div class="card"><div class="k">Queued for the next open</div>' + (queued.length ? queued.slice(0, 12).map((p) => { const a = A[p.signal_id]; return line(p, a && a.taken ? "buy " + a.qty + " if open ≤ ₹" + num(p.chase_limit) : "no cash: skipped"); }).join("") : '<div class="note">Nothing queued. New ideas appear after the next scan.</div>') + '</div>';
+  h += '<div class="card"><div class="note" style="margin:0">Rules: each Trading idea risks ' + num(((pf.rules || {}).trade_risk_pct), 1) + '% of the account (max ' + num(((pf.rules || {}).max_position_pct), 0) + '% in one stock). Investing holds equal ' + num(((pf.rules || {}).invest_position_pct), 0) + '% positions. Ideas are bought at the next open if the account has cash, and sold at the stop, target or time limit. Costs of about ' + num(((pf.rules || {}).cost_pct), 1) + '% per round trip are deducted. This is paper money: nothing is traded for real.</div></div>';
   return h;
 }
-// ------------------------------------------------------------------ views
 function signalsView() {
   const all = D.signals || [], sigs = all.filter((s) => style === "ALL" || s.style === style);
   const styles = ["ALL", ...new Set(all.map((s) => s.style))];
@@ -721,7 +678,7 @@ function signalsView() {
       '<div class="mut" style="font-size:12.5px">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
       '<div class="row" style="margin-top:8px"><div class="v" style="font-size:16px">' + (livePrice(s.symbol) || '<span class="mut">no live price</span>') + '</div><div class="k">score ' + num(s.score, 0) + " · R:R " + num(rr, 1) + "</div></div>" +
       '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(s.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(s.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(s.target) + '</div></div><div><div class="k">Skip &gt;</div><div class="v warn">' + num(s.chase_limit) + "</div></div></div>" +
-      (() => { const c = checklist(s); return '<div class="row" style="margin-top:6px"><div class="k">Checklist ' + c.pass + "/" + c.total + '</div><span class="vd ' + c.verdict + '">' + c.verdict + '</span></div>' + checkDots(c); })() +
+      autoLine(s) +
       (warn ? '<div class="note warn">⚠ Trading above the skip level: do not chase.</div>' : "") +
       ((s.flags || []).length ? '<div class="note warn">⚠ ' + (s.flags || []).map(esc).join("; ") + "</div>" : "") + "</div>";
   });
@@ -744,9 +701,9 @@ function posMetrics(p) {
   return m;
 }
 function posCard(m) {
-  const p = m.p, id = p.signal_id || (p.symbol + p.issue_date + p.style), open = POSOPEN.has(id), qy = qtyFor(m.base, p.stop);
+  const p = m.p, id = p.signal_id || (p.symbol + p.issue_date + p.style), open = POSOPEN.has(id), al = allocOf(p), qy = al && al.taken ? {qty: al.qty} : null;
   const sty = esc(p.style);
-  let h = '<div class="card pc"><div class="row" data-ptoggle="' + esc(id) + '" style="cursor:pointer;flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + sty + '">' + sty + '</span> <span class="badge">' + esc(p.status) + "</span>" +
+  let h = '<div class="card pc"><div class="row" data-ptoggle="' + esc(id) + '" style="cursor:pointer;flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + sty + '">' + sty + '</span> <span class="badge">' + (al && !al.taken ? "NOT TAKEN" : esc(p.status)) + "</span>" +
     '<div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.name) + "</div></div>" +
     '<div style="text-align:right;white-space:nowrap">' + (m.price != null ? '<div class="v" style="font-size:16px">' + livePrice(p.symbol) + '</div><div class="v ' + cls(m.pnlPct) + '" style="font-size:12.5px">' + (m.isOpen ? "P&amp;L " : "vs entry ") + pct(m.pnlPct) + (m.r != null ? " · " + (m.r >= 0 ? "+" : "") + num(m.r, 2) + "R" : "") + "</div>" : '<div class="note" style="margin:0">no live price</div>') + "</div></div>";
   if (m.price != null) {
@@ -758,7 +715,7 @@ function posCard(m) {
       '<div class="lad3" data-ptoggle="' + esc(id) + '" style="cursor:pointer"><div><div class="k dn">Stop</div><div class="v">' + num(p.stop) + '</div><div class="note dn" style="margin:0">' + (m.state === "stop" ? "⚠ hit" : num(m.toStop, 1) + "% away") + '</div></div>' +
       '<div><div class="k">' + (m.isOpen ? "Bought" : "Buy at") + '</div><div class="v">' + num(m.base) + '</div><div class="note ' + cls(m.pnlPct) + '" style="margin:0">' + pct(m.pnlPct) + '</div></div>' +
       '<div><div class="k up">Target</div><div class="v">' + num(p.target) + '</div><div class="note up" style="margin:0">' + (m.state === "target" ? "🎯 reached" : "+" + num(m.toTgt, 1) + "% away") + '</div></div></div>' +
-      (!m.isOpen && m.price > p.chase_limit ? '<div class="note warn">⚠ Above the skip level ₹' + num(p.chase_limit) + ": do not chase this entry.</div>" : "");
+      (!m.isOpen && m.price > p.chase_limit ? '<div class="note warn">Above the skip level ₹' + num(p.chase_limit) + ": the autopilot will skip this entry.</div>" : "");
   } else {
     h += '<div class="lad3" data-ptoggle="' + esc(id) + '" style="cursor:pointer;margin-top:12px"><div><div class="k dn">Stop</div><div class="v">' + num(p.stop) + '</div></div><div><div class="k">' + (m.isOpen ? "Bought" : "Buy at") + '</div><div class="v">' + num(m.base) + '</div></div><div><div class="k up">Target</div><div class="v">' + num(p.target) + '</div></div></div><div class="note">No live price yet.</div>';
   }
@@ -768,32 +725,46 @@ function posCard(m) {
     const gap = m.isOpen && p.fill_price && p.entry ? (p.fill_price / p.entry - 1) * 100 : null;
     const step = (icon, title, text) => '<div style="display:flex;gap:10px;margin:9px 0"><div style="width:22px;text-align:center">' + icon + '</div><div><div class="v" style="font-size:13px">' + title + '</div><div class="note" style="margin:1px 0 0">' + text + "</div></div></div>";
     h += '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:4px">' +
-      step("💡", "Suggested " + esc(p.issue_date || "?"), "Plan: buy near ₹" + num(p.entry) + ", stop ₹" + num(p.stop) + ", target ₹" + num(p.target) + " (planned R:R " + num(p.entry > p.stop ? (p.target - p.entry) / (p.entry - p.stop) : null, 1) + ") · " + esc(p.setup || "") + " · score " + num(p.score, 0)) +
+      step("💡", "Idea issued " + esc(p.issue_date || "?"), "Plan: buys near ₹" + num(p.entry) + ", stop ₹" + num(p.stop) + ", target ₹" + num(p.target) + " (planned R:R " + num(p.entry > p.stop ? (p.target - p.entry) / (p.entry - p.stop) : null, 1) + ") · " + esc(p.setup || "") + " · score " + num(p.score, 0)) +
       (m.isOpen ? step("🛒", "Bought " + esc(p.fill_date || "?") + " at ₹" + num(p.fill_price), (gap != null ? "Filled " + (gap >= 0 ? "+" : "") + num(gap, 2) + "% vs the planned entry. " : "") + "Held about " + held + " sessions" + (p.max_hold ? " of max " + p.max_hold + (left != null ? " (about " + left + " left)" : "") : "") + ".")
                 : step("⏳", "Waiting to buy", "Fills at the next market open if it opens at or below ₹" + num(p.chase_limit) + ". Otherwise the idea is skipped.")) +
       step("📍", "Now" + (m.price != null ? " ₹" + num(m.price) : ""), m.price != null ? "Today " + pct(m.today) + " · " + (m.isOpen ? "unrealised " : "vs entry ") + pct(m.pnlPct) + (m.r != null ? " (" + (m.r >= 0 ? "+" : "") + num(m.r, 2) + "R)" : "") + (qy && m.isOpen ? " · about ₹" + num(qy.qty * (m.price - m.base), 0) + " at your size (" + qy.qty + " shares)" : "") : "Live price unavailable.") +
       step("🛑", "Exit rules", "Stop ₹" + num(p.stop) + " (" + (m.price != null ? num(m.toStop, 1) + "% away" : "risk ₹" + num(m.risk, 2) + "/share") + "), target ₹" + num(p.target) + (m.price != null ? " (+" + num(m.toTgt, 1) + "% away)" : "") + (p.style === "MID" ? ". MID uses a trailing stop, so the real stop may be higher than shown." : ".")) +
-      '<div class="grid"><div><div class="k">Sector</div><div class="v" style="font-size:13px">' + esc(p.sector || "–") + '</div></div><div><div class="k">Risk / share</div><div class="v">₹' + num(m.risk, 2) + '</div></div><div><div class="k">Size at your risk</div><div class="v">' + (qy ? qy.qty + " sh" : "–") + '</div></div></div>' + journalBox(jId(p)) + '</div>';
+      '<div class="grid"><div><div class="k">Sector</div><div class="v" style="font-size:13px">' + esc(p.sector || "–") + '</div></div><div><div class="k">Risk / share</div><div class="v">₹' + num(m.risk, 2) + '</div></div><div><div class="k">Shares (autopilot)</div><div class="v">' + (qy ? qy.qty + " sh" : "not taken") + '</div></div></div></div>';
   }
   return h + "</div>";
 }
+function portfolioHeader() {
+  const S = PF().sleeves || {}; if (!Object.keys(S).length) return "";
+  const t = (x) => '<div><div class="k">' + esc(x.label) + '</div><div class="v ' + cls(x.return_pct) + '" style="font-size:19px">₹' + num(x.equity, 0) + '</div><div class="note ' + cls(x.return_pct) + '" style="margin:0">' + pct(x.return_pct) + ' · cash ₹' + num(x.cash, 0) + '</div><div class="note" style="margin:1px 0 0">' + x.open + " holdings · " + x.closed + " sold" + (x.win_rate != null ? " · win " + num(x.win_rate, 0) + "%" : "") + '</div></div>';
+  return '<div class="card"><div class="k">Autopilot accounts</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">' + Object.values(S).map(t).join("") + '</div><canvas id="pfc" style="height:120px;margin-top:10px"></canvas><div class="note"><span style="color:#4f8cff">■</span> Trading &nbsp;<span style="color:#f5a524">■</span> Investing · return since start</div></div>';
+}
+function drawPF() {
+  const cv = $("#pfc"); if (!cv) return; const S = PF().sleeves || {}, dpr = window.devicePixelRatio || 1, W_ = cv.clientWidth, H_ = cv.clientHeight; cv.width = W_ * dpr; cv.height = H_ * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const lines = [["TRADE", "#4f8cff"], ["INVEST", "#f5a524"]].map(([k, c]) => [((S[k] || {}).curve || []).map((x) => (x[1] / S[k].capital - 1) * 100), c]).filter(([a]) => a.length > 1);
+  if (!lines.length) return; const all = lines.flatMap(([a]) => a), lo = Math.min(...all, 0), hi = Math.max(...all, 0.01), n = Math.max(...lines.map(([a]) => a.length)), y = (v) => 8 + (hi - v) / (hi - lo || 1) * (H_ - 16), x = (i, len) => 6 + i / Math.max(1, len - 1) * (W_ - 12);
+  g.strokeStyle = "rgba(128,128,128,.4)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(6, y(0)); g.lineTo(W_ - 6, y(0)); g.stroke(); g.setLineDash([]);
+  lines.forEach(([a, c]) => { g.beginPath(); a.forEach((v, i) => i ? g.lineTo(x(i, a.length), y(v)) : g.moveTo(x(i, a.length), y(v))); g.strokeStyle = c; g.lineWidth = 2.2; g.stroke(); });
+}
 function positionsView() {
   const P = D.positions || [];
-  let h = banner();
-  if (!P.length) return h + '<div class="card">No open or pending signals.</div>';
+  let h = banner() + portfolioHeader();
+  if (!P.length) return h + '<div class="card">No holdings yet. The autopilot buys at the next market open after a scan.</div>';
   let rows = P.map(posMetrics);
+  const notTaken = rows.filter((m) => { const a = allocOf(m.p); return a && !a.taken; }); rows = rows.filter((m) => !notTaken.includes(m));
   const live = rows.filter((m) => m.isOpen && m.r != null), prof = live.filter((m) => m.r > 0).length, avgR = live.length ? live.reduce((a, m) => a + m.r, 0) / live.length : null;
   h += '<div class="card"><div class="grid" style="margin-top:0"><div><div class="k">Open</div><div class="v" style="font-size:20px">' + rows.filter((m) => m.isOpen).length + '</div></div><div><div class="k">Pending</div><div class="v" style="font-size:20px">' + rows.filter((m) => !m.isOpen).length + '</div></div><div><div class="k">In profit</div><div class="v up" style="font-size:20px">' + prof + '<span class="mut" style="font-size:13px"> / ' + live.length + '</span></div></div><div><div class="k">Avg live R</div><div class="v ' + cls(avgR) + '" style="font-size:20px">' + (avgR == null ? "–" : (avgR >= 0 ? "+" : "") + num(avgR, 2)) + '</div></div></div></div>';
   const chip = (grp, val, label) => '<button class="sm' + (POSF[grp] === val ? " on" : "") + '" data-pf="' + grp + ':' + val + '">' + label + "</button>";
   const styles = [...new Set(P.map((p) => p.style))];
-  h += '<div class="chips">' + chip("status", "ALL", "All") + chip("status", "OPEN", "Open") + chip("status", "PENDING", "Pending") + "</div>" +
+  h += '<div class="chips">' + chip("status", "ALL", "All") + chip("status", "OPEN", "Open") + chip("status", "PENDING", "Queued") + chip("status", "NOT", "Not taken (" + notTaken.length + ")") + "</div>" +
        '<div class="chips">' + chip("style", "ALL", "Any style") + styles.map((s) => chip("style", s, esc(s))).join("") + "</div>" +
        '<div class="chips"><span class="k" style="align-self:center">Sort</span>' + chip("sort", "new", "Newest") + chip("sort", "best", "Best R") + chip("sort", "worst", "Worst R") + chip("sort", "stop", "Nearest stop") + "</div>";
-  rows = rows.filter((m) => (POSF.status === "ALL" || m.p.status === POSF.status) && (POSF.style === "ALL" || m.p.style === POSF.style));
+  rows = (POSF.status === "NOT" ? notTaken : rows).filter((m) => (POSF.status === "ALL" || POSF.status === "NOT" || m.p.status === POSF.status) && (POSF.style === "ALL" || m.p.style === POSF.style));
   const key = {new: (m) => -(Date.parse(m.p.issue_date) || 0), best: (m) => -(m.r ?? -99), worst: (m) => (m.r ?? 99), stop: (m) => (m.toStop == null ? 99 : -m.toStop)}[POSF.sort];
   rows.sort((a, c) => key(a) - key(c));
   h += rows.length ? rows.map(posCard).join("") : '<div class="card">No positions match this filter.</div>';
-  return h + '<div class="chips"><button class="sm" data-expo="1">' + (EXPO ? "Hide" : "Show") + " portfolio exposure</button></div>" + (EXPO ? exposureCard() : "");
+  return h + (POSF.status === "NOT" ? '<div class="note">These older ideas arrived when the account had no free cash, so the autopilot did not buy them. They stay on file to measure signal quality only.</div>' : "");
 }
 function exposureCard() {
   const P = D.positions || [], cap = D.capital || 0, rp = D.risk_pct || 0, mx = D.max_open_positions;
@@ -849,28 +820,25 @@ function marketView() {
   return h + marketIntelView() + '<div class="card"><div class="k">Live indices</div>' + (idx ? '<div class="grid">' + idx + "</div>" : '<div class="note">' + (W() ? "No live index data right now." : "Set workerUrl in config.js for live indices.") + "</div>") + "</div>";
 }
 let REC = {style: "ALL", res: "ALL"};
-function tradeCalc(c) {                                  // money result of one closed trade at the user's capital / risk setting
-  const cap = D.capital || 100000, rp = D.risk_pct || 1, fill = c.fill_price, ex = c.exit_price;
-  const gross = fill && ex ? (ex / fill - 1) * 100 : null, net = c.r_net;
-  let rs = null, qty = null;
-  if (c.stop && fill > c.stop) { const q = qtyFor(fill, c.stop); if (q) { qty = q.qty; rs = qty * (ex - fill) - qty * fill * 0.003; } }
-  if (rs == null && net != null) rs = net * cap * rp / 100;
+function tradeCalc(c) {                                  // money result of one closed trade in the autopilot account
+  const a = allocOf(c), fill = c.fill_price, ex = c.exit_price, gross = fill && ex ? (ex / fill - 1) * 100 : null;
+  const taken = a && a.taken, qty = taken ? a.qty : 0, rs = taken && a.pnl != null ? a.pnl : null;
   const held = c.fill_date && c.exit_date ? Math.max(0, Math.round((Date.parse(c.exit_date) - Date.parse(c.fill_date)) / 86400000)) : null;
   return {gross, rs, qty, held};
 }
 function recordView() {
-  const st = D.stats || {}, al = st.alpha || {}, all = (D.closed || []).map((c) => ({...c, ...tradeCalc(c)}));
+  const st = D.stats || {}, al = st.alpha || {}, full = (D.closed || []).map((c) => ({...c, ...tradeCalc(c)})), all = full.filter((c) => c.rs != null), notTaken = full.length - all.length;
   let h = banner();
-  if (!all.length) return h + '<div class="card">No closed trades yet. A trade closes when it hits its stop or target, or runs out of time. Open ideas are on the Positions tab.</div>' + styleTable(st);
+  if (!all.length) return h + '<div class="card">No closed trades yet. A trade closes when it hits its stop or target, or runs out of time. Holdings are on the Portfolio tab.</div>';
   const wins = all.filter((c) => (c.r_net || 0) > 0), loss = all.filter((c) => (c.r_net || 0) <= 0), sum = (a, f) => a.reduce((x, c) => x + (f(c) || 0), 0);
   const totRs = sum(all, (c) => c.rs), totR = sum(all, (c) => c.r_net), gw = sum(wins, (c) => c.rs), gl = Math.abs(sum(loss, (c) => c.rs));
   const avgW = wins.length ? sum(wins, (c) => c.r_net) / wins.length : null, avgL = loss.length ? sum(loss, (c) => c.r_net) / loss.length : null;
   const heldAvg = all.filter((c) => c.held != null).length ? sum(all, (c) => c.held) / all.filter((c) => c.held != null).length : null;
-  h += '<div class="card"><div class="k">Closed trades · net of costs</div><div class="v ' + cls(totRs) + '" style="font-size:28px;margin-top:4px">' + (totRs >= 0 ? "+" : "−") + "₹" + num(Math.abs(totRs), 0) + '</div><div class="note" style="margin:0">' + (totR >= 0 ? "+" : "") + num(totR, 2) + "R total · at ₹" + num(D.capital, 0) + " capital, " + num(D.risk_pct, 1) + "% risk per trade (1R ≈ ₹" + num((D.capital || 0) * (D.risk_pct || 0) / 100, 0) + ')</div>' +
+  h += '<div class="card"><div class="k">Closed trades · net of costs</div><div class="v ' + cls(totRs) + '" style="font-size:28px;margin-top:4px">' + (totRs >= 0 ? "+" : "−") + "₹" + num(Math.abs(totRs), 0) + '</div><div class="note" style="margin:0">' + (totR >= 0 ? "+" : "") + num(totR, 2) + "R total · autopilot accounts, real cash limits" + '</div>' +
     '<div class="grid"><div><div class="k">Trades</div><div class="v">' + all.length + '</div></div><div><div class="k">Win rate</div><div class="v">' + num(wins.length / all.length * 100, 0) + '%</div></div><div><div class="k">Avg win</div><div class="v up">' + (avgW == null ? "–" : "+" + num(avgW, 2) + "R") + '</div></div><div><div class="k">Avg loss</div><div class="v dn">' + (avgL == null ? "–" : num(avgL, 2) + "R") + '</div></div><div><div class="k">Profit factor</div><div class="v">' + (gl > 0 ? num(gw / gl, 2) : gw > 0 ? "∞" : "–") + '</div></div><div><div class="k">Expectancy</div><div class="v ' + cls(totR) + '">' + (totR / all.length >= 0 ? "+" : "") + num(totR / all.length, 2) + 'R/trade</div></div><div><div class="k">Avg hold</div><div class="v">' + (heldAvg == null ? "–" : num(heldAvg, 0) + " days") + '</div></div><div><div class="k">Alpha vs Nifty</div><div class="v ' + cls(al.avg) + '">' + (al.avg != null ? pct(al.avg) : "–") + "</div></div></div>" +
-    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not taken " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals (" + all.length + '/30 so far).</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.min(100, all.length / 30 * 100) + '%"></i></div></div>';
+    '<div class="note">Open ' + (st.open ?? 0) + " · pending " + (st.pending ?? 0) + " · not filled " + (st.invalid ?? 0) + ". Judge the system only after ~30 closed signals (" + full.length + '/30 so far).</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.min(100, all.length / 30 * 100) + '%"></i></div></div>';
   h += '<div class="card"><div class="k">Cumulative profit / loss (₹) · touch to inspect</div><canvas id="eq" style="height:190px;margin-top:8px"></canvas><div class="note" id="eqtip"></div></div>';
-  h += styleTable(st) + journalStats(all);
+  h += styleTable2(all) + (notTaken ? '<div class="note">' + notTaken + ' older closed ideas were not taken (the account had no free cash) and are not counted in ₹ results.</div>' : '');
   const styles = [...new Set(all.map((c) => c.style))];
   const chip = (g, v, l) => '<button class="sm' + (REC[g] === v ? " on" : "") + '" data-rf="' + g + ":" + v + '">' + l + "</button>";
   h += '<div class="chips">' + chip("res", "ALL", "All") + chip("res", "WIN", "Profit") + chip("res", "LOSS", "Loss") + "</div><div class=\"chips\">" + chip("style", "ALL", "Any style") + styles.map((s) => chip("style", s, esc(s))).join("") + "</div>";
@@ -881,9 +849,15 @@ function recordView() {
     h += '<div class="card" style="border-left:4px solid var(--' + (win ? "up" : "dn") + ')"><div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(c.symbol) + '</span> <span class="badge ' + esc(c.style) + '">' + esc(c.style) + '</span><div class="mut" style="font-size:12px">' + why + " · " + esc(c.setup || "") + '</div></div>' +
       '<div style="text-align:right;white-space:nowrap"><div class="v ' + cls(c.rs) + '" style="font-size:17px">' + (c.rs == null ? "–" : (c.rs >= 0 ? "+" : "−") + "₹" + num(Math.abs(c.rs), 0)) + '</div><div class="v ' + cls(c.r_net) + '" style="font-size:12.5px">' + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R · " + pct(c.gross) + "</div></div></div>" +
       '<div class="lad3" style="margin-top:8px"><div><div class="k">Bought</div><div class="v">' + num(c.fill_price) + '</div><div class="note" style="margin:0">' + esc(c.fill_date || "") + '</div></div><div><div class="k">Held</div><div class="v">' + (c.held == null ? "–" : c.held + " d") + '</div><div class="note" style="margin:0">' + (c.qty ? c.qty + " shares" : "") + '</div></div><div><div class="k">Sold</div><div class="v">' + num(c.exit_price) + '</div><div class="note" style="margin:0">' + esc(c.exit_date || "") + "</div></div></div>" +
-      (c.stop ? '<div class="note">Plan was: stop ₹' + num(c.stop) + " · target ₹" + num(c.target) + ". Suggested " + esc(c.issue_date || "") + ".</div>" : '<div class="note">Suggested ' + esc(c.issue_date || "") + (c.alpha_pct != null ? " · vs Nifty over the trade " + pct(c.alpha_pct) : "") + ".</div>") + journalBox(jId(c)) + "</div>";
+      (c.stop ? '<div class="note">Plan was: stop ₹' + num(c.stop) + " · target ₹" + num(c.target) + ". Idea issued " + esc(c.issue_date || "") + ".</div>" : '<div class="note">Idea issued ' + esc(c.issue_date || "") + (c.alpha_pct != null ? " · vs Nifty over the trade " + pct(c.alpha_pct) : "") + ".</div>") + "</div>";
   });
-  return h + '<div class="note">How to read this: <b>R</b> = profit or loss as a multiple of what you risked on the trade (entry to stop). Net R already deducts about 0.3% round-trip costs, which is why a stop-out is slightly worse than −1R. ₹ figures use your capital and risk setting' + ((D.closed || []).some((c) => c.stop) ? "" : " (estimated from R until the next scan stores each trade's stop)") + ".</div>";
+  return h + '<div class="note">How to read this: <b>R</b> = profit or loss as a multiple of what you risked on the trade (entry to stop). Net R already deducts about 0.3% round-trip costs, which is why a stop-out is slightly worse than −1R. ₹ figures come from the autopilot account' + ((D.closed || []).some((c) => c.stop) ? "" : " (estimated from R until the next scan stores each trade's stop)") + ".</div>";
+}
+function styleTable2(all) {
+  const by = {}; all.forEach((c) => (by[c.style] ||= []).push(c));
+  return '<div class="card"><div class="k">By style (autopilot trades)</div><table><tr><th>Style</th><th>Closed</th><th>Win</th><th>Avg R</th><th>P&amp;L ₹</th></tr>' + Object.entries(by).map(([k, a]) => {
+    const w = a.filter((c) => (c.r_net || 0) > 0).length, r = a.reduce((x, c) => x + (c.r_net || 0), 0) / a.length, pl = a.reduce((x, c) => x + (c.rs || 0), 0);
+    return '<tr><td><span class="badge ' + esc(k) + '">' + esc(k) + '</span></td><td>' + a.length + '</td><td>' + num(w / a.length * 100, 0) + '%</td><td class="' + cls(r) + '">' + (r >= 0 ? "+" : "") + num(r, 2) + '</td><td class="' + cls(pl) + '">' + (pl >= 0 ? "+" : "−") + num(Math.abs(pl), 0) + '</td></tr>'; }).join("") + '</table></div>';
 }
 function styleTable(st) {
   const by = st.by_style || {};
@@ -893,7 +867,7 @@ function drawEquity(cur) {
   const cv = $("#eq"); if (!cv || !(D.closed || []).length) return;
   const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight; cv.width = Wd * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.scale(dpr, dpr); const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
-  const tr = D.closed.map((c) => ({...c, ...tradeCalc(c)})); let s = 0; const pts = [0].concat(tr.map((c) => (s += c.rs || 0)));
+  const tr = D.closed.map((c) => ({...c, ...tradeCalc(c)})).filter((c) => c.rs != null); let s = 0; const pts = [0].concat(tr.map((c) => (s += c.rs || 0)));
   const lo = Math.min(...pts, 0), hi = Math.max(...pts, 1), x = (i) => 10 + i / Math.max(1, pts.length - 1) * (Wd - 20), y = (v) => 14 + (hi - v) / (hi - lo || 1) * (H - 28), c0 = s >= 0 ? col("--up") : col("--dn");
   g.strokeStyle = col("--line"); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(10, y(0)); g.lineTo(Wd - 10, y(0)); g.stroke(); g.setLineDash([]);
   g.beginPath(); pts.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v))); g.strokeStyle = c0; g.lineWidth = 2.2; g.stroke();
@@ -924,10 +898,10 @@ function paintSheet() {
     '<div class="chips" style="margin:8px 0"><button class="sm' + (S.mode === "daily" ? " on" : "") + '" data-mode="daily">6 months</button><button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today (5 min)</button></div>' +
     '<canvas id="sheetcv" style="height:260px"></canvas><div class="note" id="sheettip">Touch and drag on the chart to inspect candles.</div>';
   if (o && o.entry != null) {
-    const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = qtyFor(o.entry, o.stop);
+    const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
     h += '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(o.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(o.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(o.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
-      '<div class="note">Skip if it opens above ₹' + num(o.chase_limit) + " · hold up to ~" + esc(o.max_hold) + " sessions</div>" +
-      (() => { const z = sizeCfg(); return '<div class="card" style="margin:10px 0"><div class="k">Position size calculator</div><div class="grid"><div><div class="k">Capital ₹</div><input class="sz" inputmode="decimal" data-sz="cap" value="' + z.cap + '"></div><div><div class="k">Risk %</div><input class="sz" inputmode="decimal" data-sz="risk" value="' + z.rp + '"></div><div><div class="k">Buy price ₹</div><input class="sz" inputmode="decimal" data-sz="entry" value="' + o.entry + '"></div></div><div id="szout">' + sizeCalc(o, o.entry) + '</div><div class="note">Quantity is capped at 20% of capital per position. Your capital and risk % are remembered on this device.</div></div>'; })();
+      '<div class="note">Skipped if it opens above ₹' + num(o.chase_limit) + " · held up to ~" + esc(o.max_hold) + " sessions</div>" +
+      '<div class="card" style="margin:10px 0"><div class="k">Autopilot</div>' + autoLine(o) + '<div class="note">Bought at the next open if it opens at or below the skip level, then sold automatically at the stop, target or time limit.</div></div>';
   }
   if (s) {
     h += checkFull(checklist(s)) + '<ul class="mut">' + (s.reasons || []).map((r) => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
@@ -1011,7 +985,7 @@ async function runWorkflow(mode) {
 
 // ------------------------------------------------------------------ shell
 const GROUPS = {today: ["today"], ideas: ["signals", "explore", "screens"], trades: ["positions", "record"], market: ["market", "movers", "fii"]};
-const TABLBL = {signals: "Signals", explore: "Explore", screens: "Screens", positions: "Positions", record: "Record", market: "Overview", movers: "Movers", fii: "FII/DII"};
+const TABLBL = {signals: "Signals", explore: "Explore", screens: "Screens", positions: "Holdings", record: "Record", market: "Overview", movers: "Movers", fii: "FII/DII"};
 const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(t)) || "today";
 function syncNav() { const g = groupOf(tab); document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.g === g)); }
 function subBar() { const l = GROUPS[groupOf(tab)]; return l.length < 2 ? "" : '<div class="sub">' + l.map((t) => '<button data-t="' + t + '" class="' + (t === tab ? "on" : "") + '">' + TABLBL[t] + '</button>').join("") + '</div>'; }
@@ -1022,25 +996,16 @@ function render(soft) {
   const y = window.scrollY;
   $("#app").innerHTML = subBar() + {signals: signalsView, positions: positionsView, explore: exploreView, today: todayView, screens: screensView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
   if (tab === "record") drawEquity();
+  if (tab === "positions") drawPF();
   if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
   window.scrollTo(0, y);
 }
-document.addEventListener("input", (e) => {
-  const t = e.target;
-  if (t.dataset && t.dataset.jn) jSet(t.dataset.jn, {note: t.value});
-  else if (t.dataset && t.dataset.sz && SHEET && SHEET.o) {
-    const g = (k) => { const el = document.querySelector('[data-sz="' + k + '"]'); return parseFloat(el && el.value); };
-    if (g("cap") > 0) store.set("szcap", String(g("cap"))); if (g("risk") > 0) store.set("szrisk", String(g("risk")));
-    $("#szout").innerHTML = sizeCalc(SHEET.o, g("entry"));
-  }
-});
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
   if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") dealsOpen(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
   else if (d.fiiRetry) { FII = null; render(); fiiOpen(); }
-  else if (d.jm) { const [id, m] = d.jm.split("|"); jSet(id, {mood: (jGet()[id] || {}).mood === m ? null : m}); render(true); }
   else if (d.sc) { if (d.sc.startsWith("side:")) DEALSIDE = d.sc.slice(5); else SC = d.sc; render(); }
   else if (d.marketRefresh) loadMarketIntel(true);
   else if (d.ptoggle) { POSOPEN.has(d.ptoggle) ? POSOPEN.delete(d.ptoggle) : POSOPEN.add(d.ptoggle); render(); }

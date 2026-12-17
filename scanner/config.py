@@ -30,6 +30,7 @@ class Config:
     # ---- your money (used only for the illustrative position-size line) ----
     capital: float = field(default_factory=lambda: _env_float("CAPITAL", 100_000.0))
     risk_pct_per_trade: float = field(default_factory=lambda: _env_float("RISK_PCT", 1.0))
+    invest_position_pct: float = 10.0       # Investing account: equal-weight, each LONG holding = this % of capital (so at most ~10 holdings)
     max_position_pct: float = 20.0          # one position never above this % of capital
     neutral_regime_risk_factor: float = 0.5  # halve risk when the market filter is NEUTRAL
     round_trip_cost_pct: float = 0.30       # brokerage+taxes+slippage assumption for the track record

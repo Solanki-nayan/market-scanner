@@ -62,9 +62,15 @@ CLOSED_COLS = ["signal_id", "symbol", "name", "style", "setup", "status", "issue
 
 def build(cfg, data_date: str, generated_at: str, regime: dict, signals: list, tracker, prices: dict,
           ctx=None, screens: dict | None = None) -> dict:
+    from . import portfolio
+    try:
+        pf = portfolio.build(tracker.df, prices, cfg, data_date)
+    except Exception as exc:                      # the dashboard must never break the scan
+        print(f"[dashboard] portfolio skipped: {exc}")
+        pf = {}
     open_df = tracker.active()
     closed = tracker.df[tracker.df["status"].astype(str).str.startswith("CLOSED")]
-    closed = closed.sort_values("exit_date").tail(200)
+    closed = closed.sort_values("exit_date")
     symbols = sorted({s.symbol for s in signals} | set(open_df["symbol"]))
     sectors = []
     if ctx is not None and ctx.sector_rank:
@@ -84,6 +90,7 @@ def build(cfg, data_date: str, generated_at: str, regime: dict, signals: list, t
         "quote_symbols": {s: f"{s}.NS" for s in symbols},
         "indices": INDEX_QUOTES,
         "screens": screens or {},
+        "portfolio": pf,
     }
     return _clean(out)
 
