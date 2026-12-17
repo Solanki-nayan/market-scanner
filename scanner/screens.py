@@ -18,6 +18,33 @@ def _row(sym, sector, close, prev, hi, lo, vr, turn, deliv, breakout):
             "deliv_pct": None if deliv is None else round(deliv, 1), "breakout": bool(breakout)}
 
 
+def breadth(prices: dict, days: int = 10) -> dict:
+    """Green vs red stocks per session over the liquid universe, plus the share above their moving averages."""
+    ups = {}
+    above = {"20": [0, 0], "50": [0, 0], "200": [0, 0]}
+    for sym, df in prices.items():
+        try:
+            if df is None or len(df) < 30:
+                continue
+            c = df["Close"].astype(float)
+            if float((c.iloc[-21:-1] * df["Volume"].astype(float).iloc[-21:-1]).mean()) / 1e7 < MIN_TURNOVER_CR:
+                continue
+            ch = c.pct_change().tail(days)
+            for d, v in ch.items():
+                if pd.notna(v):
+                    k = d.date().isoformat()
+                    row = ups.setdefault(k, [0, 0, 0])
+                    row[0 if v > 0.0005 else 1 if v < -0.0005 else 2] += 1
+            for n in (20, 50, 200):
+                if len(c) >= n:
+                    above[str(n)][1] += 1
+                    above[str(n)][0] += float(c.iloc[-1]) > float(c.rolling(n).mean().iloc[-1])
+        except Exception:
+            continue
+    hist = [[d, v[0], v[1], v[2]] for d, v in sorted(ups.items())][-days:]
+    return {"hist": hist, "above": {k: round(a / b * 100, 1) if b else None for k, (a, b) in above.items()}}
+
+
 def build(prices: dict, sectors: dict | None = None, deliv: dict | None = None, asof: str = "") -> dict:
     sectors, deliv = sectors or {}, deliv or {}
     rows = []
@@ -41,5 +68,5 @@ def build(prices: dict, sectors: dict | None = None, deliv: dict | None = None, 
     near_high = sorted((r for r in rows if r["from_high_pct"] >= -2.0), key=lambda r: (-r["breakout"], -r["from_high_pct"]))[:40]
     near_low = sorted((r for r in rows if r["from_low_pct"] <= 2.0), key=lambda r: r["from_low_pct"])[:25]
     spikes = sorted((r for r in rows if r["vol_ratio"] >= 2.0), key=lambda r: -r["vol_ratio"])[:30]
-    return {"asof": asof, "universe": len(rows), "near_high": near_high, "near_low": near_low, "vol_spikes": spikes,
+    return {"asof": asof, "breadth": breadth(prices), "universe": len(rows), "near_high": near_high, "near_low": near_low, "vol_spikes": spikes,
             "has_delivery": bool(deliv)}

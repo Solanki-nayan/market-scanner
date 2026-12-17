@@ -41,7 +41,7 @@ def _empty() -> pd.DataFrame:
 
 
 def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series | None = None,
-             be_r: float | None = None) -> dict:
+             be_r: float | None = None, prefilled: bool = False) -> dict:
     """Replay one signal over candles AFTER its issue date. Returns the fields to update.
 
     `trail` (optional, indexed by date) is a stop level that may only ratchet upwards.
@@ -53,9 +53,12 @@ def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series |
     chase, max_hold = float(sig["chase_limit"]), int(sig["max_hold"])
 
     first = bars[0]
-    fill = float(first.Open)
-    fill_date = first.Index.date().isoformat()
-    if fill > chase or fill <= stop or fill >= target:
+    if prefilled:                      # same-day buy: filled at the entry on the issue date; exits are checked from the next candle
+        fill, fill_date = float(sig["fill_price"]), str(sig["fill_date"])[:10]
+    else:
+        fill = float(first.Open)
+        fill_date = first.Index.date().isoformat()
+    if not prefilled and (fill > chase or fill <= stop or fill >= target):
         return {"status": "INVALID", "fill_date": fill_date,
                 "exit_reason": "not taken: open outside the entry window"}
 
@@ -89,7 +92,9 @@ def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series |
 
 
 class Tracker:
-    def __init__(self, path, cost_pct: float = 0.30, trail_lookback: int = 50, be_r: float | None = None):
+    def __init__(self, path, cost_pct: float = 0.30, trail_lookback: int = 50, be_r: float | None = None,
+                 same_day: bool = False):
+        self.same_day = same_day
         self.path = Path(path)
         self.cost_pct = cost_pct
         self.trail_lookback = trail_lookback
@@ -195,11 +200,20 @@ class Tracker:
                 continue
             self._rescale(idx, d)
             row = self.df.loc[idx]
+            pre = False
+            if self.same_day and (row["status"] == "PENDING" or (pd.notna(row["fill_date"]) and row["fill_date"] == row["issue_date"])):
+                if row["status"] == "PENDING":                      # buy on the signal day at the entry price
+                    self.df.at[idx, "status"] = "OPEN"
+                    self.df.at[idx, "fill_date"] = row["issue_date"]
+                    self.df.at[idx, "fill_price"] = float(row["entry"])
+                    changed += 1
+                    row = self.df.loc[idx]
+                pre = True
             later = d[d.index > pd.Timestamp(row["issue_date"])]
             if later.empty:
                 continue
             trail = d["Low"].rolling(self.trail_lookback).min().shift(1) if row["style"] == "MID" else None
-            upd = simulate(row.to_dict(), later, self.cost_pct, trail, self.be_r)
+            upd = simulate(row.to_dict(), later, self.cost_pct, trail, self.be_r, prefilled=pre)
             for col, val in upd.items():
                 self.df.at[idx, col] = val
             if upd.get("status") != row["status"]:

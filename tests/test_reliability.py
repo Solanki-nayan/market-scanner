@@ -170,7 +170,7 @@ def test_morning_after_normal_evening_does_not_rescan(live):
     live["clock"](8, 11, day_offset=1)
     assert live["run"]("morning") == 0
     text = "\n".join(live["sent"])
-    assert "Morning brief" in text and "Catch-up" not in text and "Entries to consider" in text
+    assert "Morning brief" in text and "Catch-up" not in text   # same-day fills: nothing is waiting for the open any more
 
 
 def test_manual_rerun_is_told_why_nothing_happens(live, monkeypatch):

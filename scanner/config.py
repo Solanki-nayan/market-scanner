@@ -30,6 +30,7 @@ class Config:
     # ---- your money (used only for the illustrative position-size line) ----
     capital: float = field(default_factory=lambda: _env_float("CAPITAL", 100_000.0))
     risk_pct_per_trade: float = field(default_factory=lambda: _env_float("RISK_PCT", 1.0))
+    same_day_fill: bool = True              # paper trades are bought on the signal day at the entry (close) price instead of waiting for the next open
     per_trade_amount: float = field(default_factory=lambda: _env_float("PER_TRADE_AMOUNT", 10_000.0))   # accuracy test: EVERY paper trade buys this many rupees, no cash or position limit
     invest_position_pct: float = 10.0       # Investing account: equal-weight, each LONG holding = this % of capital (so at most ~10 holdings)
     max_position_pct: float = 20.0          # one position never above this % of capital

@@ -141,7 +141,7 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     sectors = dict(zip(universe["symbol"], universe["sector"])) if "sector" in universe else {}
     t_of = dict(zip(universe["symbol"], universe["ticker"]))
 
-    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r)
+    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r, cfg.same_day_fill)
     tracker.update(prices, bench)
 
     # Same candle already issued (e.g. first run after upgrading, before a state file existed): do not issue a second set.
@@ -288,7 +288,7 @@ def run_morning(args, cfg: Config) -> int:
             warnings.append(f"The evening scan for {report._date(expected.isoformat())} could not be completed "
                             "(data not available or market holiday). No new signals were issued for that session.")
 
-    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r)
+    tracker = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r, cfg.same_day_fill)
     symbols = tracker.active_symbols()
 
     if args.demo:
@@ -348,7 +348,7 @@ def run_morning(args, cfg: Config) -> int:
 
 # ------------------------------------------------------------ small tools
 def run_stats(args, cfg: Config) -> int:
-    t = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r)
+    t = Tracker(_log_path(args, cfg), cfg.round_trip_cost_pct, cfg.trail_lookback, cfg.breakeven_r, cfg.same_day_fill)
     print(telegram.strip_html(report._stats_block(t.stats(), cfg)))
     return 0
 
