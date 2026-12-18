@@ -244,3 +244,24 @@ helps in the backtest or the track record.
 - LONG ideas keep a fixed stop (22% wide); MID uses a trailing stop; no tax, brokerage-slab or circuit-limit modelling.
 - If you share signals with other people: in India, specific buy/sell levels for an audience can fall under SEBI's Research
   Analyst / Investment Adviser rules. Check the current rules first.
+
+## High-conviction layer and news-catalyst lane (strict, optional)
+
+Besides the ordinary setups, the scan runs a strict filter (`scanner/conviction.py`, `scanner/catalyst.py`, `scanner/newsintel.py`):
+
+- **Four pillars** per candidate: technical (the existing setup, held to a higher standard), fundamentals (financials, pledge), money flow
+  (bulk/block deals, delivery %, volume, sector, market) and news (free RSS + NSE announcements, keyword-classified). Every check is
+  stored in the idea's `evidence` (visible in the dashboard sheet and in `docs/data.json`).
+- **Vetoes** stop an idea outright: results or board meeting within about 5 sessions, severe negative news, high promoter pledge, ASM/GSM
+  list, circuit-limit stock, a gap already above 5%, thin liquidity, a stop wider than 12%. A source that could not be reached is shown as
+  "not checked"; silence is never read as good news.
+- An idea needs a passing technical pillar, at least two of the other three pillars clearly supportive, no veto and reward:risk of 2 or more.
+  At most 3 per day (`hc_max_per_day`). **Zero is a valid, expected result.**
+- **News-catalyst lane** (`cat_*` settings): a stock outside the normal setups can qualify only with strong, fresh, credible positive news
+  AND a 3-12% move on 2x+ volume with a strong close AND supportive delivery/deals AND no veto AND R:R of 2+. Off in a bearish market,
+  at most 1 per day. Tagged `CATALYST`, carried as a SWING trade.
+- Telegram sends only these ideas (`telegram_hc_only`); ordinary setups stay logged for paper tracking. The paper portfolio reports
+  HC, CATALYST and all other ideas separately (`portfolio.by_tag`, shown on the Portfolio tab).
+
+**Honesty:** these are rules, not a forecast. Price/technical parts can be backtested; news, deals and flows cannot (no free history), so
+they are judged only by forward paper trading. Compare the groups only after about 30 closed trades each. No win rate is promised.

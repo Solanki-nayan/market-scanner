@@ -879,19 +879,72 @@ function todayView() {
   h += '<div class="card"><div class="note" style="margin:0">How it works: every idea is bought at the NEXT session\'s open (skipped if it opens above its skip level), with about ₹' + num((pf.rules || {}).per_trade_amount, 0) + ' per trade (whole shares, so anywhere from ₹' + num((pf.rules || {}).per_trade_min, 0) + ' to ₹' + num((pf.rules || {}).per_trade_max, 0) + '; a share that costs more than that is bought as 1 share' + ((pf.rules || {}).oversized ? ', ' + (pf.rules || {}).oversized + ' such now' : '') + '), and sold at its stop, target or time limit. There is no cash or position limit, so all predictions are measured equally. Costs of about ' + num((pf.rules || {}).cost_pct, 1) + '% per round trip are deducted. Paper money only.</div></div>';
   return h;
 }
+const PCOL = {green: "var(--up)", amber: "var(--warn)", red: "var(--dn)", grey: "var(--mut)"};
+const PLAB = {technical: "Technical", fundamentals: "Fundamentals", money_flow: "Money flow", news: "News"};
+function pillChips(ev) {                                   // T / F / M / N dots coloured by pillar status
+  if (!ev || !ev.pillars) return "";
+  return '<span class="pchips">' + [["technical", "T"], ["fundamentals", "F"], ["money_flow", "M"], ["news", "N"]].map(([k, l]) => {
+    const st = (ev.pillars[k] || {}).status || "grey";
+    return '<span title="' + PLAB[k] + ': ' + st + '" style="display:inline-block;min-width:20px;text-align:center;padding:1px 5px;margin-right:3px;border-radius:9px;font-size:10.5px;font-weight:700;color:#fff;background:' + PCOL[st] + '">' + l + "</span>";
+  }).join("") + "</span>";
+}
+const tierBadge = (t) => t === "CATALYST" ? '<span class="badge" style="background:var(--acc2);color:#fff">📰 News catalyst</span>' : t === "HC" ? '<span class="badge" style="background:var(--acc);color:#fff">🎯 High conviction</span>' : "";
+function hcCard() {
+  const H = D.high_conviction;
+  if (!H || !H.headline) return "";
+  const cat = H.catalyst || {}, n = (H.ideas || []).length;
+  let h = '<div class="card"><div class="row"><div class="k">High-conviction filter</div><div class="note" style="margin:0">' + esc(D.data_date || "") + "</div></div>" +
+    '<div class="v" style="font-size:17px;margin:4px 0 2px">' + (n ? "🎯 " : "") + esc(H.headline) + "</div>" +
+    '<div class="note" style="margin:0">' + num(H.candidates || 0, 0) + " candidates checked · " + num(H.technical_pass || 0, 0) + " passed the chart check · " + num(H.vetoed || 0, 0) + " stopped by a veto (results soon, bad news, pledge, surveillance…)" +
+    (cat.movers != null ? " · news lane: " + cat.movers + " strong movers, news answered for " + (cat.news_checked || 0) : "") + "</div>";
+  if (!n) {
+    const near = (H.blocked || []).slice(0, 3).concat((cat.blocked || []).slice(0, 2));
+    if (cat.note) h += '<div class="note">News-catalyst lane: ' + esc(cat.note) + ".</div>";
+    if (near.length) h += '<div class="k" style="margin-top:8px">Closest misses (not ideas)</div>' + near.map((b) => '<div style="padding:6px 0;border-top:1px solid var(--line);font-size:12.5px"><b>' + esc(b.symbol) + "</b> <span class=\"mut\">" + esc(b.pillar_str || "") + "</span><div class=\"mut\">" + esc((b.reasons || []).slice(0, 2).join("; ")) + "</div></div>").join("");
+  }
+  return h + '<div class="note">' + esc(H.honesty || "A rule-based screen, not a prediction.") + " Zero ideas is a normal, valid result.</div></div>";
+}
+function evidenceCard(sym) {
+  const s = (D.signals || []).find((x) => x.symbol === sym), ev = s && s.evidence;
+  if (!ev || !ev.pillars) return "";
+  const ic = {support: "✅", against: "❌", neutral: "➖", unknown: "❔"};
+  const pil = ["technical", "fundamentals", "money_flow", "news"].map((k) => {
+    const p = ev.pillars[k] || {}, cs = (p.checks || []).map((c) => '<div style="font-size:12px;padding:2px 0">' + (ic[c.verdict] || "·") + " " + esc(c.detail || c.label) + "</div>").join("");
+    return '<details style="border-top:1px solid var(--line);padding:6px 0"><summary style="cursor:pointer;list-style:none"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + PCOL[p.status || "grey"] + ';margin-right:6px"></span><b>' + PLAB[k] + '</b> <span class="mut" style="font-size:12px">' + esc(p.status || "grey") + (p.note ? " · " + esc(p.note) : "") + "</span></summary>" + (cs || '<div class="note">No data.</div>') + "</details>";
+  }).join("");
+  const hits = (ev.vetoes || []).filter((v) => v.triggered), unc = (ev.vetoes || []).filter((v) => !v.checked);
+  const vet = (hits.length ? '<div class="note warn">⛔ ' + hits.map((v) => esc(v.label + ": " + v.detail)).join("; ") + "</div>" : '<div class="note">No veto triggered.</div>') +
+    (unc.length ? '<div class="note">Not checked: ' + unc.map((v) => esc(v.label.toLowerCase())).join(", ") + ". Check these yourself.</div>" : "");
+  const heads = ((ev.pillars.news || {}).headlines || []).map((x) => '<div style="padding:4px 0;font-size:12.5px">“' + esc(x.title || "") + '” <span class="mut">' + esc(x.source || "") + " · " + (x.age_days != null ? num(x.age_days, 1) + "d old" : "") + "</span></div>").join("");
+  const n = ev.narrative || {}, wrong = (n.what_could_go_wrong || []).map((w) => "<li>" + esc(w) + "</li>").join("");
+  return '<div class="card" style="margin:10px 0"><div class="row"><div class="k">Evidence · ' + (ev.tier === "CATALYST" ? "news catalyst" : ev.tier === "HC" ? "high conviction" : "standard idea") + '</div><div>' + pillChips(ev) + "</div></div>" +
+    (n.why_this ? '<div style="font-size:13px;margin:6px 0"><b>Why this:</b> ' + esc(n.why_this) + "</div>" : "") + heads + pil + vet +
+    (n.why_now ? '<div style="font-size:13px;margin:8px 0"><b>Why now:</b> ' + esc(n.why_now) + "</div>" : "") +
+    (wrong ? '<div class="k">What could go wrong</div><ul class="mut" style="margin:4px 0;padding-left:18px;font-size:12.5px">' + wrong + "</ul>" : "") + "</div>";
+}
+function tagTable() {
+  const T = PF().by_tag; if (!T) return "";
+  const rows = ["HC", "CATALYST", "OTHER"].filter((k) => T[k]).map((k) => { const t = T[k];
+    return '<tr><td>' + esc(t.label) + '</td><td class="num">' + t.closed + '</td><td class="num">' + (t.win_rate == null ? "–" : num(t.win_rate, 0) + "%") + '</td><td class="num ' + (t.avg_r == null ? "" : cls(t.avg_r)) + '">' + (t.avg_r == null ? "–" : (t.avg_r >= 0 ? "+" : "") + num(t.avg_r, 2) + "R") + '</td><td class="num">' + t.open + "</td></tr>"; }).join("");
+  return '<div class="card"><div class="k">Which kind of idea works? (paper trades)</div><table class="tb"><tr><th>Idea type</th><th>Closed</th><th>Win %</th><th>Avg R</th><th>Open</th></tr>' + rows + '</table><div class="note">Compare the strict layers with the ordinary ideas only after about 30 closed trades each. Smaller samples mislead.</div></div>';
+}
 function signalsView() {
   const all = D.signals || [], sigs = all.filter((s) => style === "ALL" || s.style === style);
   const styles = ["ALL", ...new Set(all.map((s) => s.style))];
-  let h = banner() + verdictCard(true) + slotRow(all) + '<div class="chips">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s === "ALL" ? s : sl(s)) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
+  sigs.sort((a, b) => (!!b.hc_tag - !!a.hc_tag));
+  let h = banner() + verdictCard(true) + hcCard() + slotRow(all) + '<div class="chips">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s === "ALL" ? s : sl(s)) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
   if (D.empty) return h + '<div class="card">No scan data yet. Tap ▶ (top right) to run a scan, or open <b>Explore</b> to look up any stock live.</div>';
   if (!sigs.length) h += '<div class="card">No signals for this scan. That is normal: the filters are strict and the market state can switch setups off.</div>';
+  let divided = false;
   sigs.forEach((s) => {
+    if (!s.hc_tag && !divided && D.high_conviction && D.high_conviction.headline) { divided = true; h += '<div class="k" style="margin:14px 4px 4px">Other setups · paper-tracked only, not high-conviction</div>'; }
     const risk = s.entry - s.stop, rr = risk > 0 ? (s.target - s.entry) / risk : null, cs = candlesOf(s.symbol);
     const upT = cs.length > 1 ? cs[cs.length - 1][4] >= cs[0][4] : true, q = quote(s.symbol);
     const warn = q && q.price > s.chase_limit;
     h += '<div class="card sigcard" data-open="' + esc(s.symbol) + '" data-sty="' + esc(s.style) + '">' +
-      '<div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(sl(s.style)) + '</span></div>' + spark(cs, upT) + "</div>" +
+      '<div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(sl(s.style)) + '</span> ' + tierBadge(s.hc_tag) + '</div>' + spark(cs, upT) + "</div>" +
       '<div class="mut" style="font-size:12.5px">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
+      (s.evidence && s.evidence.pillars ? '<div style="margin:6px 0 0">' + pillChips(s.evidence) + (((s.evidence.pillars.news || {}).headlines || [])[0] ? '<div class="note" style="margin:3px 0 0">“' + esc(String(s.evidence.pillars.news.headlines[0].title || "").slice(0, 100)) + '”</div>' : "") + "</div>" : "") +
       '<div class="row" style="margin-top:8px"><div class="v" style="font-size:16px">' + (livePrice(s.symbol) || '<span class="mut">no live price</span>') + '</div><div class="k">score ' + num(s.score, 0) + " · R:R " + num(rr, 1) + ' · <span class="warn">skip &gt; ' + num(s.chase_limit) + "</span></div></div>" +
       planLine(s, q) +
       autoLine(s) +
@@ -968,7 +1021,7 @@ function liveOpenLine() {
   const f = (v) => '<b class="' + cls(v) + '">' + (v >= 0 ? "+" : "−") + "₹" + num(Math.abs(v), 0) + "</b>";
   return '<div class="note" style="padding:0 4px 8px"><span class="dot live"></span>Open positions right now (live, before costs): TRADE ' + f(tr) + " · INVEST " + f(inv) + " · " + n + " holdings. The scoreboard above updates after each scan.</div>";
 }
-function portfolioHeader() { return portfolioHeader0() + liveOpenLine(); }
+function portfolioHeader() { return portfolioHeader0() + liveOpenLine() + tagTable(); }
 function portfolioHeader0() {
   const S = PF().sleeves || {}; if (!Object.keys(S).length) return "";
   const t = (x) => '<div><div class="k">' + esc(x.label) + '</div><div class="v ' + cls(x.total_pnl) + '" style="font-size:19px">' + (x.total_pnl >= 0 ? "+" : "−") + '₹' + num(Math.abs(x.total_pnl), 0) + '</div><div class="note" style="margin:0">' + x.trades + " trades · " + x.open + " open · " + x.closed + ' closed</div>' +
@@ -1248,7 +1301,7 @@ function paintSheet() {
       (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
       ((s.flags || []).length ? '<div class="note warn">⚠ ' + s.flags.map(esc).join("; ") + "</div>" : "") + ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "");
   } else if (!o) h += '<div class="note">Not a scanner signal: this is just a live look-up. Prices are ≈15 min delayed.</div>';
-  h += moverCard(sym) + newsCard(sym) + finCard(sym);
+  h += evidenceCard(sym) + moverCard(sym) + newsCard(sym) + finCard(sym);
   $("#pane").innerHTML = h; drawSheetChart();
 }
 async function drawSheetChart() {
