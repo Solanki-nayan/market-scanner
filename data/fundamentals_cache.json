@@ -876,6 +876,28 @@
    "trailingPE": 19.414162
   }
  },
+ "ENTERO": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 48.204,
+   "earningsGrowth": 0.441,
+   "freeCashflow": -312261248,
+   "industry": "Medical Distribution",
+   "interest_cover": 4.656933115823818,
+   "marketCap": 74916487168,
+   "operatingCashflow": 1069360000,
+   "pegRatio": 0.5,
+   "priceToBook": 4.1996264,
+   "profitMargins": 0.018229999,
+   "returnOnAssets": 0.05782,
+   "returnOnEquity": 0.104499996,
+   "revenueGrowth": 0.329,
+   "revenue_cagr": 0.25933526918847316,
+   "roce": 0.1134678761241779,
+   "sector": "Healthcare",
+   "trailingPE": 52.603245
+  }
+ },
  "ETERNAL": {
   "fetched": "2026-11-30",
   "info": {
@@ -968,6 +990,29 @@
    "roce": 0.09116356309375842,
    "sector": "Utilities",
    "trailingPE": 10.50633
+  }
+ },
+ "GANDHAR": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 13.157,
+   "earningsGrowth": 3.856,
+   "freeCashflow": 589892480,
+   "industry": "Oil & Gas Refining & Marketing",
+   "interest_cover": 6.779129321382842,
+   "marketCap": 24025831424,
+   "operatingCashflow": 2743340032,
+   "pegRatio": 0.17,
+   "priceToBook": 1.4137597,
+   "profitMargins": 0.075279996,
+   "profit_cagr": -0.10822298168163824,
+   "returnOnAssets": 0.15939,
+   "returnOnEquity": 0.29773,
+   "revenueGrowth": 0.742,
+   "revenue_cagr": 0.013078564888921118,
+   "roce": 0.13364971380609494,
+   "sector": "Energy",
+   "trailingPE": 5.4554343
   }
  },
  "GESHIP": {
@@ -1669,6 +1714,29 @@
    "trailingPE": 60.20539
   }
  },
+ "MARINE": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 17.081,
+   "earningsGrowth": 0.924,
+   "freeCashflow": -972437248,
+   "industry": "Electrical Equipment & Parts",
+   "interest_cover": 9.100087683654484,
+   "marketCap": 59322437632,
+   "operatingCashflow": -136644000,
+   "pegRatio": 2.01,
+   "priceToBook": 11.018403,
+   "profitMargins": 0.06888,
+   "profit_cagr": 0.5087505803442802,
+   "returnOnAssets": 0.07739,
+   "returnOnEquity": 0.16222,
+   "revenueGrowth": 0.821,
+   "revenue_cagr": 0.25574704001613036,
+   "roce": 0.15965629196497483,
+   "sector": "Industrials",
+   "trailingPE": 74.49912
+  }
+ },
  "MCX": {
   "fetched": "2026-12-02",
   "info": {
@@ -1747,6 +1815,29 @@
    "trailingPE": 34.097904
   }
  },
+ "MMFL": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 117.808,
+   "earningsGrowth": 1.522,
+   "freeCashflow": -432179008,
+   "industry": "Metal Fabrication",
+   "interest_cover": 2.468283613104197,
+   "marketCap": 34823102464,
+   "operatingCashflow": 1931060992,
+   "pegRatio": 1.21,
+   "priceToBook": 3.1357334,
+   "profitMargins": 0.10876001,
+   "profit_cagr": -0.0829862564081375,
+   "returnOnAssets": 0.05368,
+   "returnOnEquity": 0.19346,
+   "revenueGrowth": 0.425,
+   "revenue_cagr": 0.02837155782470302,
+   "roce": 0.1190148445155794,
+   "sector": "Industrials",
+   "trailingPE": 17.52308
+  }
+ },
  "MOTILALOFS": {
   "fetched": "2026-11-30",
   "info": {
@@ -1780,6 +1871,29 @@
    "roce": 0.0471463034968744,
    "sector": "Communication Services",
    "trailingPE": 47.84689
+  }
+ },
+ "NEOGEN": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 104.018,
+   "earningsGrowth": 1.313,
+   "freeCashflow": -6993449984,
+   "industry": "Specialty Chemicals",
+   "interest_cover": 1.6736634962282715,
+   "marketCap": 80027017216,
+   "operatingCashflow": -1122099968,
+   "pegRatio": 431.32,
+   "priceToBook": 4.695021,
+   "profitMargins": 0.03993,
+   "profit_cagr": -0.16828187367453296,
+   "returnOnAssets": 0.02734,
+   "returnOnEquity": 0.03402,
+   "revenueGrowth": 0.418,
+   "revenue_cagr": 0.07898734810454822,
+   "roce": 0.05953797689884494,
+   "sector": "Basic Materials",
+   "trailingPE": 178.4193
   }
  },
  "NYKAA": {
@@ -1829,6 +1943,29 @@
    "revenueGrowth": 0.285,
    "sector": "Technology",
    "trailingPE": 133.89226
+  }
+ },
+ "PDSL": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 61.702,
+   "earningsGrowth": 0.401,
+   "freeCashflow": 3236783872,
+   "industry": "Specialty Business Services",
+   "interest_cover": 2.40263220235653,
+   "marketCap": 64540188672,
+   "operatingCashflow": 6447208960,
+   "pegRatio": 12.72,
+   "priceToBook": 3.5810578,
+   "profitMargins": 0.0089,
+   "profit_cagr": -0.25021489389230867,
+   "returnOnAssets": 0.043390002,
+   "returnOnEquity": 0.11406,
+   "revenueGrowth": 0.296,
+   "revenue_cagr": 0.08214328940008797,
+   "roce": 0.16622894943661037,
+   "sector": "Industrials",
+   "trailingPE": 49.989056
   }
  },
  "PERSISTENT": {
@@ -1950,6 +2087,29 @@
    "roce": 0.25114255055210577,
    "sector": "Basic Materials",
    "trailingPE": 40.788647
+  }
+ },
+ "PROTEAN": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 12.005,
+   "earningsGrowth": -0.313,
+   "freeCashflow": 908262528,
+   "industry": "Information Technology Services",
+   "interest_cover": 20.49700598802395,
+   "marketCap": 30105217024,
+   "operatingCashflow": 1098700032,
+   "pegRatio": 22.47,
+   "priceToBook": 2.8184257,
+   "profitMargins": 0.07101,
+   "profit_cagr": -0.020503468220861576,
+   "returnOnAssets": 0.027520001,
+   "returnOnEquity": 0.07221,
+   "revenueGrowth": 0.081,
+   "revenue_cagr": 0.10365566155033212,
+   "roce": 0.11720997123681687,
+   "sector": "Technology",
+   "trailingPE": 40.035248
   }
  },
  "PTCIL": {
@@ -2110,6 +2270,29 @@
    "trailingPE": 11.6276455
   }
  },
+ "SHAILY": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 21.59,
+   "earningsGrowth": 0.193,
+   "freeCashflow": -123866752,
+   "industry": "Specialty Chemicals",
+   "interest_cover": 15.028294336721512,
+   "marketCap": 174763884544,
+   "operatingCashflow": 2377522944,
+   "pegRatio": 2.35,
+   "priceToBook": 20.936537,
+   "profitMargins": 0.17179,
+   "profit_cagr": 0.6908353025722482,
+   "returnOnAssets": 0.13709,
+   "returnOnEquity": 0.25415,
+   "revenueGrowth": 0.245,
+   "revenue_cagr": 0.17732757281964506,
+   "roce": 0.3035915285510276,
+   "sector": "Basic Materials",
+   "trailingPE": 93.88435
+  }
+ },
  "SHARDAMOTR": {
   "fetched": "2026-12-17",
   "info": {
@@ -2131,6 +2314,29 @@
    "roce": 0.3370231504806704,
    "sector": "Consumer Cyclical",
    "trailingPE": 17.560179
+  }
+ },
+ "SHRINGARMS": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 31.282,
+   "earningsGrowth": 0.368,
+   "freeCashflow": 203363744,
+   "industry": "Luxury Goods",
+   "interest_cover": 21.246143617021275,
+   "marketCap": 26041481216,
+   "operatingCashflow": 524790016,
+   "pegRatio": 0.24,
+   "priceToBook": 3.4691174,
+   "profitMargins": 0.05001,
+   "profit_cagr": 0.7036174611016692,
+   "returnOnAssets": 0.13625,
+   "returnOnEquity": 0.20201,
+   "revenueGrowth": 0.548,
+   "revenue_cagr": 0.3320397642912434,
+   "roce": 0.23252845643229617,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 18.911064
   }
  },
  "SHRIPISTON": {
@@ -2470,6 +2676,29 @@
    "returnOnEquity": -0.21533,
    "revenueGrowth": 0.414,
    "sector": "Technology"
+  }
+ },
+ "UTTAMSUGAR": {
+  "fetched": "2026-12-18",
+  "info": {
+   "debtToEquity": 8.096,
+   "earningsGrowth": 3.538,
+   "freeCashflow": 2164982016,
+   "industry": "Confectioners",
+   "interest_cover": 3.74809741866541,
+   "marketCap": 14170218496,
+   "operatingCashflow": 3627873024,
+   "pegRatio": 3.92,
+   "priceToBook": 1.6148449,
+   "profitMargins": 0.04324,
+   "profit_cagr": -0.06735861163318713,
+   "returnOnAssets": 0.078449994,
+   "returnOnEquity": 0.10752,
+   "revenueGrowth": -0.151,
+   "revenue_cagr": 0.02260164598098169,
+   "roce": 0.17330085578118212,
+   "sector": "Consumer Defensive",
+   "trailingPE": 15.663997
   }
  },
  "VIJAYA": {
