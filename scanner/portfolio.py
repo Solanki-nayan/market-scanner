@@ -21,6 +21,28 @@ import pandas as pd
 LABEL = {"TRADE": "Trading", "INVEST": "Investing"}
 
 
+def _tag(r) -> str:
+    t = r.get("hc_tag") if hasattr(r, "get") else None
+    return "" if t is None or (isinstance(t, float) and math.isnan(t)) or str(t).lower() == "nan" else str(t)
+
+
+TAG_LABEL = {"CATALYST": "News catalyst ideas", "HC": "High-conviction ideas", "": "All other ideas"}
+
+
+def by_tag(rows: list) -> dict:
+    """Win rate and average R for each idea tag, so the strict layers can be judged separately from the plain scanner."""
+    out = {}
+    for tag in ("HC", "CATALYST", ""):
+        mine = [x for x in rows if x["tag"] == tag and x["sleeve"] == "TRADE"]
+        cl = [x for x in mine if x["closed"]]
+        rs = [x["r"] for x in cl if x["r"] is not None]
+        out[tag or "OTHER"] = {"label": TAG_LABEL[tag], "trades": len(mine), "open": len(mine) - len(cl), "closed": len(cl),
+                               "wins": sum(1 for x in cl if x["pnl"] > 0),
+                               "win_rate": round(sum(1 for x in cl if x["pnl"] > 0) / len(cl) * 100, 1) if cl else None,
+                               "avg_r": round(sum(rs) / len(rs), 3) if rs else None}
+    return out
+
+
 def sleeve_of(style: str) -> str:
     return "INVEST" if style == "LONG" else "TRADE"
 
@@ -86,7 +108,8 @@ def build(df: pd.DataFrame, prices: dict, cfg, asof: str) -> dict:
                       "in_band": in_band(q, fill, amount, bp)}
         rows.append({"sid": sid, "sleeve": sl, "sym": r["symbol"], "fill_date": str(r["fill_date"])[:10],
                      "exit_date": str(r["exit_date"])[:10] if closed else None, "qty": q, "fill": fill, "ex": ex,
-                     "closed": closed, "pnl": pnl, "r": float(r["r_net"]) if closed and pd.notna(r.get("r_net")) else None})
+                     "closed": closed, "pnl": pnl, "r": float(r["r_net"]) if closed and pd.notna(r.get("r_net")) else None,
+                     "tag": _tag(r)})
     for _, r in df[st == "PENDING"].iterrows():
         q = _qty(amount, float(r["entry"]), bp)
         alloc[r["signal_id"]] = {"sleeve": sleeve_of(r["style"]), "taken": True, "qty": q, "cost": round(q * float(r["entry"]), 2), "planned": True,
@@ -133,4 +156,4 @@ def build(df: pd.DataFrame, prices: dict, cfg, asof: str) -> dict:
             "curve": curve[sl][-260:],
         }
     rules["oversized"] = sum(1 for a in alloc.values() if a.get("taken") and a.get("in_band") is False)   # one share costs more than the band
-    return {"asof": asof, "sleeves": sleeves, "alloc": alloc, "rules": rules}
+    return {"asof": asof, "sleeves": sleeves, "alloc": alloc, "rules": rules, "by_tag": by_tag(rows)}

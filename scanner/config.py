@@ -135,6 +135,15 @@ class Config:
     hc_news_max_symbols: int = 40           # news is fetched for candidates only, never the whole universe
     hc_news_cache_hours: float = 5.0        # the retry triggers and the morning run reuse a fresh fetch (data/news_cache.json)
     hc_news_budget_s: int = 240             # seconds the news fetch may use in total
+    cat_enabled: bool = True                # news-catalyst lane (scanner/catalyst.py): strict, usually finds nothing
+    cat_min_move_pct: float = 3.0           # up at least this % on the signal day
+    cat_max_move_pct: float = 12.0          # ... and not more than this (chasing / circuit territory)
+    cat_min_vol_ratio: float = 2.0          # volume vs 20-day average
+    cat_min_close_pos: float = 0.7          # close in the top 30% of the day's range
+    cat_max_news_age_days: float = 2.0      # the strong positive headline must be this fresh
+    cat_stop_atr: float = 2.5               # stop at most this many ATRs below the entry (else the day's low - 0.25 ATR)
+    cat_target_r: float = 2.5               # target = entry + this many R
+    cat_max_per_day: int = 1                # catalyst ideas per day (they also count toward hc_max_per_day)
     telegram_hc_only: bool = True           # evening Telegram lists only high-conviction ideas (the rest stay in the log and dashboard)
 
     # ---- data ----

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import conviction, data, demo, disclosed, events, fundamentals, news, newsintel, report, segments, strategies, telegram
+from . import catalyst, conviction, data, demo, disclosed, events, fundamentals, news, newsintel, report, segments, strategies, telegram
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
 from .state import State
@@ -226,6 +226,34 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         except Exception as exc:
             print(f"[hc] layer skipped: {exc}")
             hc_summary = {}
+    if cfg.hc_enabled and cfg.cat_enabled and not args.demo:     # news-catalyst lane: strict, separate tracking, shares the daily cap
+        try:
+            n_hc = sum(1 for s_ in picked if getattr(s_, "hc_tag", "") == "HC")
+            have = {s_.symbol for s_ in picked}
+
+            def _cat_inputs(symbols):
+                return conviction.fetch_inputs(cfg, data_date, regime, symbols, DATA_DIR / "financials_cache.json", demo=False,
+                                               delivery=_delivery(), names=names, use_news=cfg.use_news and not args.no_news,
+                                               news_cache_path=DATA_DIR / "news_cache.json")
+
+            lane = catalyst.run_lane(cfg, data_date, fresh_prices, regime, _cat_inputs, names, sectors, exclude=have,
+                                     slots=max(0, cfg.hc_max_per_day - n_hc))
+            for s_ in lane["ideas"]:
+                if cfg.max_open_positions > 0 and len(picked) >= slots:
+                    print(f"[catalyst] {s_.symbol} qualifies but the open-position cap is full: not issued")
+                    continue
+                picked.append(s_)
+            if hc_summary is not None:
+                hc_summary["catalyst"] = lane["summary"]
+                if lane["ideas"]:
+                    hc_summary["ideas"] = list(hc_summary.get("ideas", [])) + [s_.symbol for s_ in lane["ideas"]]
+                    hc_summary["selected"] = len(hc_summary["ideas"])
+                    hc_summary["headline"] = f"{hc_summary['selected']} high-conviction idea{'s' if hc_summary['selected'] != 1 else ''} today"
+            sm = lane["summary"]
+            print(f"[catalyst] {sm['movers']} strong movers, news answered for {sm['news_checked']}"
+                  + (f" -> {', '.join(sm['qualified'])}" if sm["qualified"] else " -> none qualify" + (f" ({sm['note']})" if sm["note"] else "")))
+        except Exception as exc:
+            print(f"[catalyst] lane skipped: {exc}")
     if picked and not args.demo:
         for s_ in picked:       # results-date warning (fail-soft; shown, never scored)
             warn = events.earnings_warning(s_.symbol, date.fromisoformat(data_date), cfg.earnings_warn_days)
