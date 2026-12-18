@@ -94,7 +94,7 @@ function parseNewsRss(xml, max) {
   const items = [], re = /<item>([\s\S]*?)<\/item>/g; let m;
   const tag = (s, n) => { const r = new RegExp("<" + n + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + n + ">").exec(s); return r ? decodeXml(r[1]) : ""; };
   while ((m = re.exec(xml)) && items.length < 40) {
-    const s = m[1], source = tag(s, "source"); let title = tag(s, "title");
+    const s = m[1], source = tag(s, "source") || tag(s, "News:Source"); let title = tag(s, "title");
     if (source && title.endsWith(" - " + source)) title = title.slice(0, -(source.length + 3));
     const t = Date.parse(tag(s, "pubDate"));
     if (title && Number.isFinite(t)) items.push({ title, link: tag(s, "link"), source, t: Math.floor(t / 1000) });
@@ -102,23 +102,48 @@ function parseNewsRss(xml, max) {
   const seen = new Set();
   return items.sort((a, b) => b.t - a.t).filter((x) => { const k = x.title.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, max);
 }
+const NEWS_UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/rss+xml, application/xml, application/json, text/xml, */*" };
+async function newsFromRss(url) {
+  const res = await fetch(url, { headers: NEWS_UA });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return parseNewsRss(await res.text(), 20);
+}
+async function newsFromYahoo(sym, words) {
+  const res = await fetch("https://query2.finance.yahoo.com/v1/finance/search?q=" + encodeURIComponent(sym + ".NS") + "&quotesCount=0&newsCount=10", { headers: NEWS_UA });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json(), out = [];
+  (j.news || []).forEach((n) => {
+    const t = Number(n.providerPublishTime); if (!n.title || !Number.isFinite(t)) return;
+    const rel = (n.relatedTickers || []).map(String), title = n.title.toLowerCase();
+    if (rel.length && !rel.includes(sym + ".NS") && !words.some((w) => title.includes(w))) return;
+    out.push({ title: n.title, link: n.link || "", source: n.publisher || "Yahoo Finance", t });
+  });
+  return out;
+}
 async function stockNews(sym, name, ctx) {
   if (!/^[A-Z0-9&-]{1,20}$/.test(sym)) return new Response(JSON.stringify({ error: "symbol not allowed" }), { status: 400, headers: CORS });
   const clean = String(name || "").replace(/\b(limited|ltd\.?|corporation|corp\.?|pvt\.?|private)\b/gi, "").replace(/[^A-Za-z0-9&.\- ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-  const q = (clean ? '"' + clean + '" (stock OR shares OR NSE)' : sym + " share NSE") + " when:3d";
+  const words = clean.toLowerCase().split(" ").filter((x) => x.length > 3).slice(0, 2);
+  const qBase = clean ? '"' + clean + '" (stock OR shares OR NSE)' : sym + " share NSE";
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const key = new Request("https://news.local/" + encodeURIComponent(sym + "|" + clean));
+  const key = new Request("https://news.local/v2/" + encodeURIComponent(sym + "|" + clean));
   if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
-  try {
-    const res = await fetch("https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en", { headers: { "User-Agent": "Mozilla/5.0 (compatible; scanner-dashboard)", Accept: "application/rss+xml, text/xml" } });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const items = parseNewsRss(await res.text(), 6);
-    const resp = new Response(JSON.stringify({ symbol: sym, query: q, asof: new Date().toISOString(), items }), { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=900" } });
-    if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, resp.clone()));
-    return resp;
-  } catch (e) {
-    return new Response(JSON.stringify({ error: "news unavailable", detail: String(e.message || e), items: [] }), { status: 502, headers: CORS });
-  }
+  // Several free sources in parallel: any one of them being blocked or rate limited does not matter.
+  const jobs = [
+    ["yahoo", newsFromYahoo(sym, words)],
+    ["bing", newsFromRss("https://www.bing.com/news/search?q=" + encodeURIComponent(qBase) + "&format=rss&mkt=en-IN&setlang=en-IN")],
+    ["google", newsFromRss("https://news.google.com/rss/search?q=" + encodeURIComponent(qBase + " when:3d") + "&hl=en-IN&gl=IN&ceid=IN:en")],
+  ];
+  const settled = await Promise.allSettled(jobs.map((j) => j[1]));
+  const status = {}, all = [];
+  settled.forEach((r, i) => { if (r.status === "fulfilled") { status[jobs[i][0]] = r.value.length; all.push(...r.value); } else status[jobs[i][0]] = String(r.reason && r.reason.message || r.reason); });
+  const okCount = Object.values(status).filter((v) => typeof v === "number").length;
+  if (!okCount) return new Response(JSON.stringify({ error: "news unavailable", detail: Object.entries(status).map(([k, v]) => k + ": " + v).join(" · "), items: [] }), { status: 502, headers: CORS });
+  const since = Date.now() / 1000 - 3 * 86400, seen = new Set();
+  const items = all.filter((x) => x.t >= since).sort((a, b) => b.t - a.t).filter((x) => { const k = x.title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 50); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 6);
+  const resp = new Response(JSON.stringify({ symbol: sym, asof: new Date().toISOString(), sources: status, items }), { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=900" } });
+  if (items.length && cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, resp.clone()));
+  return resp;
 }
 
 // Bulk market-intelligence quotes through NSE's official CM Market MCP endpoint.
