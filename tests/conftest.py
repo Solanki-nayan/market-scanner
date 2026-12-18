@@ -51,3 +51,19 @@ def no_network_for_segments(monkeypatch):
         raise RuntimeError("network disabled in tests")
 
     monkeypatch.setattr(segments, "fetch_index_list", blocked)
+
+
+@pytest.fixture(autouse=True)
+def no_network_for_conviction(monkeypatch):
+    """The high-conviction layer's fetchers (Yahoo financials, NSE, news sources, ASM/GSM lists) must never touch the network in
+    tests: they fail soft, so the paths are still exercised, just without waiting on real hosts."""
+    from scanner import financials, newsintel, surveillance
+
+    def blocked(*a, **k):
+        raise RuntimeError("network disabled in tests")
+
+    monkeypatch.setattr(financials, "fetch_yahoo", blocked)
+    monkeypatch.setattr(newsintel, "_http", blocked)
+    monkeypatch.setattr(newsintel.NseClient, "_get", lambda self, url: blocked())
+    monkeypatch.setattr(surveillance, "_default_getter", blocked)
+    monkeypatch.setattr("requests.Session.get", blocked)       # financials.build's NSE cookie warm-up

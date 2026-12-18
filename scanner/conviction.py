@@ -351,11 +351,15 @@ def news_pillar(item: Optional[dict]) -> dict:
                 "note": "no recent headlines found"}
     verdict = SUPPORT if status == GREEN else AGAINST if status == RED else NEUTRAL
     top = items[0]
+    why = f" [{', '.join(top['labels'][:2])}]" if top.get("labels") else ""
     cs = [chk("news", "Fresh headline impact", verdict, impact,
-              f"{impact.replace('_', ' ')}: {top.get('title', '')[:110]} ({top.get('source', '?')}, {top.get('age_days', '?')}d old)")]
+              f"{impact.replace('_', ' ')}{why}: {top.get('title', '')[:110]} ({top.get('source', '?')}, {top.get('age_days', '?')}d old)")]
+    note = ""
+    if item.get("sources_total") and item.get("sources_ok", 0) < item["sources_total"]:
+        note = f"{item.get('sources_ok', 0)} of {item['sources_total']} news sources answered"
     return {"status": status, "score": 1.0 if status == GREEN else -1.0 if status == RED else 0.0,
             "supports": int(verdict == SUPPORT), "against": int(verdict == AGAINST), "known": 1, "checks": cs,
-            "headlines": items[:3], "note": ""}
+            "headlines": items[:3], "note": note}
 
 
 # ------------------------------------------------------------------ vetoes
@@ -572,7 +576,8 @@ def best_per_symbol(signals: list, preferred: Optional[list] = None) -> list:
 
 def fetch_inputs(cfg: Config, asof: str, regime: dict, symbols: list, cache_path: Path, *, demo: bool = False,
                  delivery: Optional[dict] = None, fin_fetch: Optional[Callable] = None, deals_path: Optional[Path] = None,
-                 surveillance_fetch: Optional[Callable] = None) -> Inputs:
+                 surveillance_fetch: Optional[Callable] = None, names: Optional[dict] = None, use_news: bool = False,
+                 news_cache_path: Optional[Path] = None, news_collect: Optional[Callable] = None, nse=None) -> Inputs:
     """Gather the data for the candidates. Every source is fail-soft: a failure leaves that source 'unavailable'
     (unknown), it never stops the scan and never counts as support."""
     inp = Inputs(asof=asof, regime=regime, delivery=delivery)
@@ -590,4 +595,16 @@ def fetch_inputs(cfg: Config, asof: str, regime: dict, symbols: list, cache_path
         inp.surveillance = (surveillance_fetch or surveillance.fetch_lists)()
     except Exception as exc:
         print(f"[hc] surveillance lists unavailable: {exc}")
+    try:
+        from . import newsintel
+        nse = nse if nse is not None else newsintel.NseClient()
+        got = newsintel.enrich_results_dates(inp.fin, symbols, nse, _date(asof) or date.today())   # better 'results soon' veto
+        if got:
+            print(f"[hc] NSE board-meeting calendar gave a results date for {got} stock(s)")
+        if use_news:
+            entries = [{"symbol": sy, "name": (names or {}).get(sy, sy),
+                        "mcap_cr": ((_num(inp.fin.get(sy, {}).get("marketCap")) or 0.0) / 1e7) or None} for sy in symbols]
+            inp.news = (news_collect or newsintel.collect)(entries, cfg, news_cache_path, nse=nse)
+    except Exception as exc:
+        print(f"[hc] news layer unavailable: {exc}")
     return inp

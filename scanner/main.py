@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import conviction, data, demo, disclosed, events, fundamentals, news, report, segments, strategies, telegram
+from . import conviction, data, demo, disclosed, events, fundamentals, news, newsintel, report, segments, strategies, telegram
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
 from .state import State
@@ -201,14 +201,16 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
             _deliv["d"] = None if args.demo else disclosed.fetch_delivery(date.fromisoformat(data_date))
         return _deliv["d"]
 
-    hc_summary = {}
+    hc_summary, news_map = {}, {}
     if cfg.hc_enabled:             # high-conviction layer: evidence for every candidate, at most hc_max_per_day ideas (zero is fine)
         try:
             hc_cands = conviction.best_per_symbol(kept, picked)
             for c_ in hc_cands:
                 c_.sector = c_.sector or sectors.get(c_.symbol, "")
             hc_inputs = conviction.fetch_inputs(cfg, data_date, regime, [c_.symbol for c_ in hc_cands], DATA_DIR / "financials_cache.json",
-                                                demo=args.demo, delivery=_delivery() if hc_cands else None)
+                                                demo=args.demo, delivery=_delivery() if hc_cands else None, names=names,
+                                                use_news=cfg.use_news and not args.no_news, news_cache_path=DATA_DIR / "news_cache.json")
+            news_map = hc_inputs.news
             hc_summary = conviction.run_layer(cfg, data_date, hc_cands, fresh_prices, hc_inputs)
             have = {s_.symbol for s_ in picked}
             for s_ in [c_ for c_ in hc_cands if c_.hc_tag == "HC"]:
@@ -238,7 +240,8 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     headlines = {}
     if cfg.use_news and not args.no_news and not args.demo:
         if picked:
-            news.tag_signals(picked, cfg)
+            covered = newsintel.tag_from_intel(picked, news_map)          # richer result already fetched for the candidates
+            news.tag_signals([s_ for s_ in picked if s_ not in covered], cfg)   # old Google-only tagger for the rest
         headlines = news.market_headlines(6)
 
     warnings = []
