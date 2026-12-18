@@ -3,6 +3,7 @@
 // -> {"asof": "...", "quotes": {"RELIANCE.NS": {"price":..,"prev":..,"high":..,"low":..,"t":epochSeconds,"state":".."}}, "errors": [...]}
 // GET ?fii=1 -> {"results":[{"url":...,"status":200,"json":{...}}]}  (FII/DII daily flows relayed from fii.markets, cached 10 min)
 // GET ?intraday=RELIANCE.NS -> {"symbol":..., "prev":..., "points": [[epochSeconds, close, volume], ...]} (today's 5-minute bars, cached 2 min)
+// GET ?news=RELIANCE&name=Reliance%20Industries -> {"items":[{title,link,source,t}]} (free Google News headlines of the last 3 days, cached 15 min)
 // GET ?history=RELIANCE.NS -> {"symbol":..., "candles": [[date,o,h,l,c,v], ...]} (6 months of daily candles, cached 15 min)
 // Only NSE symbols (ABC.NS) and index symbols (^ABC) are allowed, at most 40 per request; answers are cached 60 s.
 
@@ -86,6 +87,39 @@ async function history(sym, ctx) {
   return resp;
 }
 
+
+// Headlines for one stock (free Google News RSS), used by the stock sheet to explain a move. Cached 15 min.
+const decodeXml = (t) => String(t || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/<[^>]+>/g, "").trim();
+function parseNewsRss(xml, max) {
+  const items = [], re = /<item>([\s\S]*?)<\/item>/g; let m;
+  const tag = (s, n) => { const r = new RegExp("<" + n + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + n + ">").exec(s); return r ? decodeXml(r[1]) : ""; };
+  while ((m = re.exec(xml)) && items.length < 40) {
+    const s = m[1], source = tag(s, "source"); let title = tag(s, "title");
+    if (source && title.endsWith(" - " + source)) title = title.slice(0, -(source.length + 3));
+    const t = Date.parse(tag(s, "pubDate"));
+    if (title && Number.isFinite(t)) items.push({ title, link: tag(s, "link"), source, t: Math.floor(t / 1000) });
+  }
+  const seen = new Set();
+  return items.sort((a, b) => b.t - a.t).filter((x) => { const k = x.title.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, max);
+}
+async function stockNews(sym, name, ctx) {
+  if (!/^[A-Z0-9&-]{1,20}$/.test(sym)) return new Response(JSON.stringify({ error: "symbol not allowed" }), { status: 400, headers: CORS });
+  const clean = String(name || "").replace(/\b(limited|ltd\.?|corporation|corp\.?|pvt\.?|private)\b/gi, "").replace(/[^A-Za-z0-9&.\- ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  const q = (clean ? '"' + clean + '" (stock OR shares OR NSE)' : sym + " share NSE") + " when:3d";
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const key = new Request("https://news.local/" + encodeURIComponent(sym + "|" + clean));
+  if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
+  try {
+    const res = await fetch("https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en", { headers: { "User-Agent": "Mozilla/5.0 (compatible; scanner-dashboard)", Accept: "application/rss+xml, text/xml" } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const items = parseNewsRss(await res.text(), 6);
+    const resp = new Response(JSON.stringify({ symbol: sym, query: q, asof: new Date().toISOString(), items }), { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=900" } });
+    if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, resp.clone()));
+    return resp;
+  } catch (e) {
+    return new Response(JSON.stringify({ error: "news unavailable", detail: String(e.message || e), items: [] }), { status: 502, headers: CORS });
+  }
+}
 
 // Bulk market-intelligence quotes through NSE's official CM Market MCP endpoint.
 // NSE documents these quotes as delayed 1-3 minutes and informational/learning use only.
@@ -318,6 +352,7 @@ async function handle(request, ctx) {
   if (url.searchParams.has("fii")) return fiiProxy(ctx);
   if (url.searchParams.has("market")) return marketIntelligence(request, ctx);
   if (url.searchParams.get("intraday")) return intraday(url.searchParams.get("intraday").trim().toUpperCase(), ctx);
+  if (url.searchParams.get("news")) return stockNews(url.searchParams.get("news").trim().toUpperCase(), url.searchParams.get("name") || "", ctx);
   if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx);
   const symbols = [...new Set((url.searchParams.get("symbols") || "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean))];
   if (!symbols.length) return new Response(JSON.stringify({ error: "pass ?symbols=A.NS,B.NS" }), { status: 400, headers: CORS });

@@ -1156,6 +1156,7 @@ function openSheet(sym, ctx) {
   SHEET = {sym, ns: sym + ".NS", o, mode: "daily", intra: null, cur: null, extra: !o};
   $("#sheet").classList.add("on"); document.body.style.overflow = "hidden"; paintSheet();
   ensureHistory(sym).then(() => { if (SHEET && SHEET.sym === sym) drawSheetChart(); });
+  loadNews(sym);
   loadQuotes();
 }
 function closeSheet() { SHEET = null; $("#sheet").classList.remove("on"); document.body.style.overflow = ""; }
@@ -1166,6 +1167,30 @@ function miniBars(rows, label) {
   return '<div class="k" style="margin:10px 0 2px">' + label + '</div>' + rows.map((r) => '<div class="fb" style="grid-template-columns:62px 1fr 74px;margin:3px 0"><div class="d" style="font-size:11px">' + esc(r[0].slice(0, 7)) + '</div><div class="tr" style="margin:0"><i style="left:0;width:' + Math.max(2, Math.abs(r[1]) / mx * 100) + '%;background:' + (r[1] >= 0 ? "var(--acc)" : "var(--dn)") + '"></i></div><div style="font-size:11.5px;text-align:right">' + num(r[1], 0) + '</div></div>').join("");
 }
 function daysTo(d) { return d ? Math.round((Date.parse(d) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) : null; }
+let NEWS = {};
+async function loadNews(sym) {
+  if (!W() || (NEWS[sym] && (NEWS[sym].status === "loading" || Date.now() - NEWS[sym].at < 10 * 60000))) return;
+  const meta = ((MI.universe && MI.universe.stocks) || []).find((x) => x.symbol === sym) || {}, nm = meta.name || ((D.signals || []).concat(D.positions || []).find((x) => x.symbol === sym) || {}).name || (EXTRA[sym] || {}).name || "";
+  NEWS[sym] = {status: "loading", items: [], at: Date.now()};
+  try {
+    const r = await fetch(W() + "/?news=" + encodeURIComponent(sym) + "&name=" + encodeURIComponent(nm)), j = await r.json();
+    if (!r.ok) throw new Error(j.detail || j.error || ("HTTP " + r.status));
+    NEWS[sym] = {status: "ready", items: j.items || [], at: Date.now()};
+  } catch (e) { NEWS[sym] = {status: "error", items: [], err: String(e.message || e), at: Date.now() - 9 * 60000}; }
+  if (SHEET && SHEET.sym === sym) { const el = $("#newsbox"); if (el) el.innerHTML = newsInner(sym); }
+}
+function ago(t) { const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
+function newsInner(sym) {
+  const n = NEWS[sym];
+  if (!W()) return '<div class="note">News needs the Cloudflare Worker (workerUrl in config.js).</div>';
+  if (!n || n.status === "loading") return '<div class="note">Looking for today\'s headlines…</div>';
+  if (n.status === "error") return '<div class="note warn">News feed unavailable (' + esc(n.err || "") + '). If you just updated the app, paste the latest worker.js into Cloudflare.</div>';
+  if (!n.items.length) return '<div class="note">No headlines found in the last 3 days. A quiet news flow means this move may be technical or sector-driven.</div>';
+  const day0 = Date.now() / 1000 - 86400;
+  return n.items.map((x) => '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;padding:8px 0;border-top:1px solid var(--line)"><div style="font-size:13.5px;line-height:1.35">' + esc(x.title) + '</div><div class="note" style="margin:2px 0 0">' + (x.t >= day0 ? '<b class="up">Latest</b> · ' : "") + esc(x.source || "news") + " · " + ago(x.t) + " ↗</div></a>").join("") +
+    '<div class="note">Matched by company name, so confirm a headline is really about this stock and today\'s move. Headlines are a clue, not proof.</div>';
+}
+function newsCard(sym) { return '<div class="card" style="margin:10px 0"><div class="k">News · last 3 days</div><div id="newsbox">' + newsInner(sym) + '</div></div>'; }
 function moverCard(sym) {
   const m = marketMoverRows().find((x) => x.symbol === sym), b = (((D || {}).screens || {}).base || {})[sym];
   if (!m && !b) return "";
@@ -1223,7 +1248,7 @@ function paintSheet() {
       (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
       ((s.flags || []).length ? '<div class="note warn">⚠ ' + s.flags.map(esc).join("; ") + "</div>" : "") + ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "");
   } else if (!o) h += '<div class="note">Not a scanner signal: this is just a live look-up. Prices are ≈15 min delayed.</div>';
-  h += moverCard(sym) + finCard(sym);
+  h += moverCard(sym) + newsCard(sym) + finCard(sym);
   $("#pane").innerHTML = h; drawSheetChart();
 }
 async function drawSheetChart() {
