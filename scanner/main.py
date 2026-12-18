@@ -299,7 +299,7 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         data_date=data_date, regime=regime, signals=picked, suppressed=suppressed + sector_blocked,
         sector_blocked=sector_blocked, stats=tracker.stats(),
         universe_source=source, n_scanned=n_scanned, n_universe=len(universe), headlines=headlines,
-        warnings=warnings, funnel=funnel, watch=watch,
+        warnings=warnings, funnel=funnel, watch=watch, hc=({} if args.demo else hc_summary),
     )
     messages = report.build_scan_messages(run, cfg)
     telegram.send_messages(messages, cfg, dry_run=args.dry_run)

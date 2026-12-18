@@ -43,6 +43,7 @@ class ScanRun:
     sector_blocked: int = 0
     funnel: dict = field(default_factory=dict)      # why each style produced what it did (strategies.build_funnel)
     watch: list = field(default_factory=list)       # display-only near-breakout swing names
+    hc: dict = field(default_factory=dict)          # high-conviction layer summary (empty = layer did not run)
 
 
 @dataclass
@@ -178,6 +179,41 @@ def _fmt_signal(i: int, s, cfg: Config, state: str, vix=None) -> str:
     return "\n".join(lines)
 
 
+def _fmt_evidence(s) -> str:
+    """Evidence lines for a high-conviction / catalyst idea: pillars, why, the headline behind it, the main risk, what was not checked."""
+    ev = getattr(s, "evidence", None) or {}
+    if not ev:
+        return ""
+    nar = ev.get("narrative") or {}
+    tier = "📰 NEWS CATALYST" if getattr(s, "hc_tag", "") == "CATALYST" else "🎯 HIGH CONVICTION"
+    out = [f"<b>{tier}</b> · pillars {esc(ev.get('pillar_str', ''))} (T technical, F fundamentals, M money flow, N news · g green, a amber, r red, - no data)"]
+    if nar.get("why_this"):
+        out.append("Why: " + esc(nar["why_this"][:420]))
+    for h in ((ev.get("pillars", {}).get("news") or {}).get("headlines") or [])[:2]:
+        out.append(f"  “{esc(str(h.get('title', ''))[:110])}” ({esc(h.get('source', '?'))}, {h.get('age_days', '?')}d old)")
+    wrong = nar.get("what_could_go_wrong") or []
+    if wrong:
+        out.append("Risk: " + esc(wrong[0]))
+    if ev.get("unchecked"):
+        out.append("Not checked: " + esc(", ".join(ev["unchecked"])) + " - check these yourself")
+    return "\n".join(out)
+
+
+def _hc_none_block(run) -> str:
+    """Shown when no idea qualified: says so plainly and lists the closest misses with the reason each was stopped."""
+    hc = run.hc or {}
+    lines = ["🎯 <b>High-conviction ideas: none today.</b> That is by design: most days nothing passes every check, and no trade is a valid position."]
+    near = list(hc.get("blocked") or [])[:3] + list(((hc.get("catalyst") or {}).get("blocked")) or [])[:2]
+    if near:
+        lines.append("Closest misses (not trade ideas):")
+        for b in near:
+            lines.append(f"• {esc(b['symbol'])} {esc(b.get('pillar_str', ''))}: {esc('; '.join(b.get('reasons', [])[:2])[:200])}")
+    note = (hc.get("catalyst") or {}).get("note")
+    if note:
+        lines.append(f"News-catalyst lane: {esc(note)}.")
+    return "\n".join(lines)
+
+
 def _fmt_watch(i: int, w: dict) -> str:
     return "\n".join([
         f"<b>{i}. {esc(w['symbol'])}</b>" + (f" · {esc(w['sector'])}" if w.get("sector") else ""),
@@ -273,7 +309,18 @@ def build_scan_messages(run: ScanRun, cfg: Config) -> list:
     for w in run.warnings:
         blocks.append(f"ℹ️ {esc(w)}")
 
-    if run.signals:
+    hc_only = bool(run.hc) and getattr(cfg, "telegram_hc_only", False)
+    if hc_only:                      # strict mode: only the high-conviction / catalyst ideas are sent; the rest stay in the log and dashboard
+        shown = sorted((s for s in run.signals if getattr(s, "hc_tag", "")), key=lambda x: (x.hc_tag != "HC", -x.score))
+        if shown:
+            body = "\n\n".join(_fmt_signal(i, s, cfg, state, run.regime.get('vix')) + "\n" + _fmt_evidence(s) for i, s in enumerate(shown, 1))
+            blocks.append(f"🎯 <b>HIGH-CONVICTION IDEAS</b> ({len(shown)} today, at most {cfg.hc_max_per_day})\n\n{body}")
+        else:
+            blocks.append(_hc_none_block(run))
+        n_other = sum(1 for s in run.signals if not getattr(s, "hc_tag", ""))
+        if n_other:
+            blocks.append(f"ℹ️ {n_other} ordinary setup(s) were logged for paper tracking only. See the dashboard (Ideas) for them.")
+    elif run.signals:
         for style, (icon, label, hold) in STYLE_META.items():
             sigs = sorted((s for s in run.signals if s.style == style), key=lambda x: x.score, reverse=True)
             if not sigs:
@@ -283,7 +330,7 @@ def build_scan_messages(run: ScanRun, cfg: Config) -> list:
     else:
         blocks.append("No setups passed the filters today. That is normal: most days have very few, "
                       "and no trade is a valid position.")
-    if run.watch:
+    if run.watch and not hc_only:
         w_lines = [f"👀 <b>SWING WATCH</b> (NOT signals: near a breakout, not triggered yet; never logged or tracked)"]
         w_lines += [_fmt_watch(i, w) for i, w in enumerate(run.watch, 1)]
         w_lines.append("<i>Act only if the trigger happens on a later close. If it does not, ignore it.</i>")
@@ -291,7 +338,7 @@ def build_scan_messages(run: ScanRun, cfg: Config) -> list:
     if run.suppressed:
         blocks.append(f"{run.suppressed} setup(s) were held back by the market filter or quality score.")
     why = []
-    for style in ("SWING", "SHORT", "MID", "LONG"):
+    for style in (() if hc_only else ("SWING", "SHORT", "MID", "LONG")):
         n = sum(1 for s in run.signals if s.style == style)
         cap = cfg.max_signals.get(style, 3)
         if n < cap:

@@ -124,3 +124,46 @@ def test_by_tag_reports_each_group_separately():
     g = by_tag(rows)
     assert g["CATALYST"]["closed"] == 2 and g["CATALYST"]["win_rate"] == 50.0 and g["CATALYST"]["open"] == 1
     assert g["CATALYST"]["avg_r"] == pytest.approx(0.1) and g["OTHER"]["wins"] == 1 and g["HC"]["win_rate"] is None
+
+
+# ------------------------------------------------------------------ Telegram format
+def _stats():
+    import tempfile
+    from pathlib import Path
+    from scanner.tracker import Tracker
+    return Tracker(Path(tempfile.mkdtemp()) / "log.csv").stats()
+
+
+def _run_msgs(signals, hc, cfg=None):
+    from scanner import report
+    run = report.ScanRun(data_date=ASOF, regime={"state": "BULL", "level": "STRONG_BULL", "breadth": {"pct50": 60.0, "pct200": 55.0, "highs": 20, "lows": 5}},
+                         signals=signals, suppressed=0, stats=_stats(), universe_source="test", n_scanned=10, n_universe=10, hc=hc)
+    return "\n".join(report.build_scan_messages(run, cfg or Config()))
+
+
+def _sigs():
+    out = run({"AAA": series()}, inputs())
+    cat = out["ideas"][0]
+    plain = catalyst.build_signal("BBB", "BBB", ind.add_indicators(series()), {"move_pct": 5.0, "vol_ratio": 3.0, "close_pos": 0.9}, GOOD_NEWS, Config())
+    plain.hc_tag = ""
+    return cat, plain
+
+
+def test_telegram_strict_mode_shows_only_tagged_ideas_with_evidence():
+    cat, plain = _sigs()
+    txt = _run_msgs([cat, plain], {"headline": "1 high-conviction idea today", "ideas": ["AAA"]})
+    assert "AAA" in txt and "NEWS CATALYST" in txt and "T=g" in txt and "Economic Times" in txt and "Risk:" in txt
+    assert "BBB" not in txt and "1 ordinary setup" in txt
+
+
+def test_telegram_strict_mode_with_no_idea_says_so_and_lists_misses():
+    txt = _run_msgs([], {"headline": "No high-conviction idea today", "ideas": [], "blocked": [
+        {"symbol": "ZZZ", "pillar_str": "T=g F=- M=a N=-", "reasons": ["veto: results due in 2 sessions"]}],
+        "catalyst": {"note": "no stock moved up strongly on heavy volume with a strong close", "blocked": []}})
+    assert "none today" in txt and "ZZZ" in txt and "results due" in txt and "News-catalyst lane" in txt
+
+
+def test_telegram_legacy_format_when_the_layer_did_not_run():
+    cat, plain = _sigs()
+    txt = _run_msgs([cat, plain], {})
+    assert "AAA" in txt and "BBB" in txt                                                  # unchanged behaviour without the layer
