@@ -147,6 +147,12 @@ nav button.on{background:rgba(255,255,255,.13);color:#fff}nav button.on::before{
 .slot.on{border-color:var(--ink)}.slot span{display:block;font-size:11.5px;color:var(--mut);margin-bottom:6px}.slot b{font-size:15px;font-weight:600}
 .slot .sp{display:flex;gap:3px;justify-content:center;margin-bottom:4px}.slot .sp i{width:12px;height:5px;border-radius:2px;border:1.2px solid var(--mut);opacity:.7}.slot .sp i.f{background:var(--up);border-color:var(--up);opacity:1}
 /* idea price ladder */
+.pl{margin:12px 2px 2px}.pl .ln{position:relative;height:6px;border-radius:3px;overflow:visible}
+.pl .h1,.pl .h2{position:absolute;top:0;height:6px;width:50%}.pl .h1{left:0;background:var(--dn);opacity:.28;border-radius:3px 0 0 3px}.pl .h2{left:50%;background:var(--up);opacity:.28;border-radius:0 3px 3px 0}
+.pl .n{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);border:2px solid var(--card)}
+.pl .ln u{position:absolute;top:-6px;width:4px;height:18px;border-radius:2px;background:var(--acc);transform:translateX(-2px);text-decoration:none}
+.pl .lb{display:grid;grid-template-columns:1fr auto 1fr;margin-top:8px;font-size:12px;line-height:1.25}.pl .lb>div:nth-child(2){text-align:center}.pl .lb>div:nth-child(3){text-align:right}
+.pl .lb .k{font-size:10.5px}.pl .lb b{font-size:13px}.pl .lb small{display:block;color:var(--mut);font-size:10.5px}
 .lad2{margin:16px 4px 4px}.lad2 .rail{position:relative;height:12px}
 .lad2 .seg{position:absolute;top:4px;height:4px}.lad2 .seg.bad{background:var(--brick2)}.lad2 .seg.good{background:var(--teal2)}
 .lad2 .tk{position:absolute;top:0;width:2px;height:12px;transform:translateX(-1px);padding:0;border:0;min-width:0;border-radius:0}
@@ -168,6 +174,7 @@ input.q,.fl select,input.sz,textarea.jn{border:0;background:var(--chip);border-r
   <div class="hrow">
     <img class="logo" src="icon.svg" alt="" style="background:none;padding:0">
     <div class="grow"><h1>Stopline</h1><div class="sub" id="asof">loading…</div></div>
+    <button class="ib" data-act="size" aria-label="Text size" style="font-weight:700;font-size:13px">Aa</button>
     <button class="ib" data-act="theme" aria-label="Toggle theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button>
     <button class="ib" data-act="run" aria-label="Run a scan"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9z"/></svg></button>
   </div>
@@ -177,10 +184,10 @@ input.q,.fl select,input.sz,textarea.jn{border:0;background:var(--chip);border-r
 <div id="ptr">Release to refresh</div>
 <div class="wrap" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 <nav><div class="in" id="nav">
+  <button data-t="market" data-g="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
   <button data-t="today" data-g="today"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>Today</button>
   <button data-t="signals" data-g="ideas"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Ideas</button>
   <button data-t="positions" data-g="trades"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Portfolio</button>
-  <button data-t="market" data-g="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
 </div></nav>
 <div id="sheet"><div class="bg" data-act="close"></div><div class="pane" id="pane"></div></div>
 <div id="toast"></div>
@@ -210,12 +217,17 @@ try { WATCH = JSON.parse(store.get("watch", "[]")) || []; } catch (e) { WATCH = 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
 
 // ------------------------------------------------------------------ theme
+const ZOOMS = [[0.85, "Small"], [0.92, "Compact"], [1, "Normal"], [1.12, "Large"]];
+function zoomIdx() { const v = store.get("zoom", ""); const i = ZOOMS.findIndex((z) => String(z[0]) === v); return i >= 0 ? i : (window.innerWidth < 500 ? 1 : 2); }
+function applyZoom() { document.documentElement.style.zoom = ZOOMS[zoomIdx()][0]; }
+function cycleZoom() { const i = (zoomIdx() + 1) % ZOOMS.length; store.set("zoom", String(ZOOMS[i][0])); applyZoom(); render(true); if (SHEET) { paintSheet(); } toast("Text size: " + ZOOMS[i][1]); }
+const ptrX = (e, cv) => { const r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return (t.clientX - r.left) * (cv.clientWidth / (r.width || cv.clientWidth || 1)); };   // stays right whatever the zoom
 function applyTheme() { const t = store.get("theme", ""); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
 function toggleTheme() {
   const dark = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark";
   store.set("theme", dark ? "light" : "dark"); applyTheme(); render(); if (SHEET) drawSheetChart();
 }
-applyTheme();
+applyTheme(); applyZoom();
 
 // ------------------------------------------------------------------ data
 const INDICES = {"^NSEI": "Nifty 50", "^INDIAVIX": "India VIX", "^NSEBANK": "Bank Nifty", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
@@ -551,6 +563,26 @@ function screenTable(rows, mode) {
     '<td class="' + cls(r.chg_pct) + '">' + pct(r.chg_pct) + '</td><td>' + (mode === "low" ? "+" + num(r.from_low_pct, 1) : num(r.from_high_pct, 1)) + '%</td>' +
     '<td class="' + (r.vol_ratio >= 2 ? "up" : "") + '">' + num(r.vol_ratio, 1) + '×</td><td>' + (r.deliv_pct == null ? "–" : num(r.deliv_pct, 0) + "%") + '</td></tr>').join("") + '</table></div>';
 }
+function moveCard() {                                      // today's moves: red stocks grow to the left, green stocks to the right
+  const head = '<div class="card"><div class="row"><div class="k">Today\'s movement of stocks</div><button class="sm pri" data-market-refresh="1">Refresh</button></div>';
+  const rows = marketMoverRows();
+  if (!rows.length) return head + '<div class="note' + (MI.status === "error" ? " warn" : "") + '">' + (MI.status === "error" ? esc(MI.error || "Live feed unavailable") : "Fetching live quotes…") + '</div></div>';
+  const ch = rows.map((r) => r.change_pct), up = ch.filter((c) => c > 0.05).length, dn = ch.filter((c) => c < -0.05).length;
+  const bands = [[0, 1, "0–1%"], [1, 2, "1–2%"], [2, 3, "2–3%"], [3, 5, "3–5%"], [5, 1e9, "5%+"]];
+  const cnt = bands.map(([lo, hi]) => [ch.filter((c) => c < 0 && -c >= lo && -c < hi).length, ch.filter((c) => c > 0 && c >= lo && c < hi).length]);
+  const mx = Math.max(1, ...cnt.flat());
+  const row = (label, l, r, lt, rt) => '<div style="display:grid;grid-template-columns:1fr 50px 1fr;align-items:center;gap:6px;margin:5px 0;font-size:12px"><div style="display:flex;justify-content:flex-end;align-items:center;gap:5px"><span class="num mut">' + lt + '</span><div style="height:12px;width:' + l + '%;min-width:' + (l ? 2 : 0) + 'px;background:var(--dn);border-radius:6px 0 0 6px"></div></div><div class="mut" style="text-align:center;font-size:11px">' + label + '</div><div style="display:flex;align-items:center;gap:5px"><div style="height:12px;width:' + r + '%;min-width:' + (r ? 2 : 0) + 'px;background:var(--up);border-radius:0 6px 6px 0"></div><span class="num mut">' + rt + '</span></div></div>';
+  const rank = Object.fromEntries(((MI.universe && MI.universe.stocks) || []).map((x) => [x.symbol, x.liquidity_rank]));
+  const seg = {Large: [0, 0, 0], Mid: [0, 0, 0], Small: [0, 0, 0]};
+  rows.forEach((r) => { const k = capClass(rank[r.symbol]); if (!seg[k]) return; seg[k][r.change_pct > 0.05 ? 1 : r.change_pct < -0.05 ? 0 : 2]++; });
+  const segRows = Object.entries(seg).filter(([, v]) => v[0] + v[1] + v[2]).map(([k, v]) => { const t = v[0] + v[1] + v[2]; return row(k + " cap<br><span style=\"font-size:10px\">" + t + " stocks</span>", v[0] / t * 100, v[1] / t * 100, num(v[0] / t * 100, 0) + "%", num(v[1] / t * 100, 0) + "%"); }).join("");
+  const when = MI.asof ? new Date(MI.asof).toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}) : "";
+  return head + '<div class="note" style="margin:0 0 6px"><span class="dot live"></span>' + rows.length + ' stocks · ' + esc(when) + ' · <b class="dn">' + dn + ' falling</b> · <b class="up">' + up + ' rising</b></div>' +
+    '<div class="row" style="font-size:11px"><span class="dn">◀ Falling</span><span class="up">Rising ▶</span></div>' +
+    bands.map((b, i) => row(b[2], cnt[i][0] / mx * 100, cnt[i][1] / mx * 100, cnt[i][0], cnt[i][1])).join("") +
+    '<div class="k" style="margin-top:12px">Share of stocks up vs down, by size</div>' + segRows +
+    '<div class="note">Each bar counts stocks by how far they moved today versus yesterday\'s close. Size is approximate (ranked by traded value). Quotes are delayed.</div></div>';
+}
 function breadthCard() {
   const rg = D.regime || {}, b = rg.breadth || {}, S = (D.screens || {}).breadth || {}, LB = liveBreadth();
   let hist = (S.hist || []).slice();
@@ -586,8 +618,8 @@ function dealsCard() {
   const rows = DEALS.rows.filter((r) => DEALSIDE === "ALL" || r.side.startsWith(DEALSIDE));
   const seg = (v, l) => '<button class="sm' + (DEALSIDE === v ? " on" : "") + '" data-sc="side:' + v + '">' + l + '</button>';
   return '<div class="card"><div class="k">Bulk and block deals</div><div class="chips">' + seg("ALL", "All") + seg("BUY", "Buy") + seg("SELL", "Sell") + '</div>' +
-    '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Client</th><th>Side</th><th>₹ Cr</th></tr>' + rows.slice(0, 40).map((r) =>
-      '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b><div class="note" style="margin:0">' + esc(r.kind) + " · ₹" + num(r.price) + '</div></td><td style="font-size:12px">' + esc(r.client) + '</td><td class="' + (r.side.startsWith("BUY") ? "up" : "dn") + '">' + esc(r.side) + '</td><td>' + num(r.value_cr, 1) + '</td></tr>').join("") + '</table></div>' +
+    '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Date</th><th>Client</th><th>Side</th><th>₹ Cr</th></tr>' + rows.slice(0, 40).map((r) =>
+      '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b><div class="note" style="margin:0">' + esc(r.kind) + " · ₹" + num(r.price) + '</div></td><td style="font-size:12px;white-space:nowrap">' + esc(r.date || "–") + '</td><td style="font-size:12px">' + esc(r.client) + '</td><td class="' + (r.side.startsWith("BUY") ? "up" : "dn") + '">' + esc(r.side) + '</td><td>' + num(r.value_cr, 1) + '</td></tr>').join("") + '</table></div>' +
     '<div class="note">' + esc(DEALS.note || "") + " Updated " + esc((DEALS.generated_at || "").slice(0, 10)) + '.</div></div>';
 }
 // Live core: joins the live NSE quotes with each stock's stored levels (52-week high/low, averages) for the whole liquid universe.
@@ -824,11 +856,13 @@ function slotRow(all) {
   return '<div class="slots">' + ["SWING", "SHORT", "MID", "LONG"].map((k) => { const n = all.filter((x) => x.style === k).length;
     return '<button class="slot' + (style === k ? " on" : "") + '" data-style="' + k + '"><span>' + sl(k) + '</span><div class="sp">' + [0, 1, 2].map((i) => '<i class="' + (i < n ? "f" : "") + '"></i>').join("") + '</div><b class="num">' + n + "/3</b></button>"; }).join("") + "</div>";
 }
-function sigLadder(s, q) {
-  const px = q ? q.price : null, lo0 = Math.min(s.stop, px == null ? s.stop : px), hi0 = Math.max(s.target, s.chase_limit, px == null ? 0 : px);
-  const pad = (hi0 - lo0) * .04, lo = lo0 - pad, hi = hi0 + pad, x = (v) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
-  return '<div class="lad2"><div class="rail"><b class="seg bad" style="left:' + x(s.stop) + "%;width:" + (x(s.entry) - x(s.stop)) + '%"></b><b class="seg good" style="left:' + x(s.entry) + "%;width:" + (x(s.target) - x(s.entry)) + '%"></b>' +
-    '<i class="tk stp" style="left:' + x(s.stop) + '%"></i><i class="tk skp" style="left:' + x(s.chase_limit) + '%"></i><i class="tk tgt" style="left:' + x(s.target) + '%"></i><i class="dt" style="left:' + x(s.entry) + '%"></i>' + (px != null ? '<i class="nw" style="left:' + x(px) + '%"></i>' : "") + "</div></div>";
+function planLine(s, q) {                                  // stop at left, entry in the middle, target at right, all on the price line
+  const px = q ? q.price : null, e = s.entry;
+  const pos = px == null ? null : px >= e ? 50 + 50 * Math.min(1, s.target > e ? (px - e) / (s.target - e) : 0) : 50 - 50 * Math.min(1, e > s.stop ? (e - px) / (e - s.stop) : 0);
+  const d = (v) => (v >= e ? "+" : "−") + num(Math.abs(v / e - 1) * 100, 1) + "%";
+  return '<div class="pl"><div class="ln"><i class="h1"></i><i class="h2"></i><b class="n" style="left:0;background:var(--dn)"></b><b class="n" style="left:50%;background:var(--ink)"></b><b class="n" style="left:100%;background:var(--up)"></b>' +
+    (pos != null ? '<u style="left:' + pos + '%"></u>' : "") + '</div>' +
+    '<div class="lb"><div><span class="k">SL</span> <b class="dn">' + num(s.stop) + '</b><small>' + d(s.stop) + '</small></div><div><span class="k">Entry</span> <b>' + num(e) + '</b></div><div><span class="k">Target</span> <b class="up">' + num(s.target) + '</b><small>' + d(s.target) + '</small></div></div></div>';
 }
 function todayView() {
   const pf = PF(), S = pf.sleeves || {}, day = D.data_date, A = pf.alloc || {};
@@ -858,8 +892,8 @@ function signalsView() {
     h += '<div class="card sigcard" data-open="' + esc(s.symbol) + '" data-sty="' + esc(s.style) + '">' +
       '<div class="row"><div><span class="sym">' + esc(s.symbol) + '</span> <span class="badge ' + esc(s.style) + '">' + esc(sl(s.style)) + '</span></div>' + spark(cs, upT) + "</div>" +
       '<div class="mut" style="font-size:12.5px">' + esc(s.name) + " · " + esc(s.setup) + (s.sector ? " · " + esc(s.sector) : "") + "</div>" +
-      '<div class="row" style="margin-top:8px"><div class="v" style="font-size:16px">' + (livePrice(s.symbol) || '<span class="mut">no live price</span>') + '</div><div class="k">score ' + num(s.score, 0) + " · R:R " + num(rr, 1) + "</div></div>" +
-      sigLadder(s, q) + '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(s.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(s.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(s.target) + '</div></div><div><div class="k">Skip &gt;</div><div class="v warn">' + num(s.chase_limit) + "</div></div></div>" +
+      '<div class="row" style="margin-top:8px"><div class="v" style="font-size:16px">' + (livePrice(s.symbol) || '<span class="mut">no live price</span>') + '</div><div class="k">score ' + num(s.score, 0) + " · R:R " + num(rr, 1) + ' · <span class="warn">skip &gt; ' + num(s.chase_limit) + "</span></div></div>" +
+      planLine(s, q) +
       autoLine(s) +
       (warn ? '<div class="note warn">⚠ Trading above the skip level: do not chase.</div>' : "") +
       ((s.flags || []).length ? '<div class="note warn">⚠ ' + (s.flags || []).map(esc).join("; ") + "</div>" : "") + "</div>";
@@ -978,8 +1012,26 @@ function exposureCard() {
     (conc ? '<div class="note warn">⚠ ' + Math.round(top[1] / P.length * 100) + "% of positions are in " + esc(top[0]) + ": they tend to move together.</div>" : "") +
     '<div class="note">*If every position were stopped out (positions × risk per trade). This is a paper-trade log, so it counts every signal ever logged, not what you actually hold.</div></div>';
 }
+async function ensureUniverse() {
+  if (MI.universe) return;
+  try { const r = await fetch("market-universe.json?ts=" + Date.now(), {cache: "no-store"}); if (r.ok) MI.universe = await r.json(); } catch (e) {}
+  if (tab === "explore") showSug();
+}
+function suggest(q) {
+  q = String(q || "").trim().toUpperCase().replace(/\.NS$/, ""); if (q.length < 2) return [];
+  const all = (MI.universe && MI.universe.stocks) || [], out = [], seen = new Set();
+  const take = (f) => all.forEach((x) => { if (out.length < 8 && !seen.has(x.symbol) && f(x, String(x.name || "").toUpperCase())) { seen.add(x.symbol); out.push(x); } });
+  take((x) => x.symbol === q); take((x) => x.symbol.startsWith(q)); take((x, n) => n.startsWith(q)); take((x, n) => n.split(/[^A-Z0-9&]+/).some((w) => w.startsWith(q))); take((x, n) => x.symbol.includes(q) || n.includes(q));
+  return out;
+}
+function showSug() {
+  const el = $("#sug"), qv = $("#q"); if (!el || !qv) return;
+  const L = suggest(qv.value);
+  el.innerHTML = L.length ? '<div class="card" style="margin:4px 0 0;padding:4px 12px">' + L.map((x) => '<div class="row" data-quick="' + esc(x.symbol) + '" style="padding:8px 0;border-top:1px solid var(--line);cursor:pointer"><div><b>' + esc(x.symbol) + '</b><div class="note" style="margin:0">' + esc(x.name || "") + '</div></div><div class="note" style="margin:0;text-align:right">' + esc(x.sector || "") + '</div></div>').join("") + "</div>"
+    : (qv.value.trim().length >= 2 && MI.universe ? '<div class="note" style="margin:4px 0 0">No match in the 2,000 most-traded stocks. Press Look up to try the exact NSE code.</div>' : "");
+}
 function exploreView() {
-  let h = '<div style="margin:10px 0 4px"><input class="q" id="q" placeholder="Search any NSE symbol, e.g. RELIANCE, TCS, M&M" autocapitalize="characters" value="' + esc(SEARCH) + '"></div><div class="chips">' +
+  let h = '<div style="margin:10px 0 4px"><input class="q" id="q" placeholder="Search any NSE symbol, e.g. RELIANCE, TCS, M&M" autocapitalize="characters" autocomplete="off" value="' + esc(SEARCH) + '"><div id="sug"></div></div><div class="chips">' +
     '<button class="sm pri" data-search="1">Look up</button>' + ["RELIANCE", "HDFCBANK", "TCS", "INFY", "SBIN", "ITC"].map((s) => '<button class="sm" data-quick="' + s + '">' + s + "</button>").join("") + "</div>";
   h += '<div class="card"><div class="row"><div class="k">Watchlist</div><div class="note" style="margin:0">saved on this phone</div></div>';
   if (!WATCH.length) h += '<div class="note">Look up a stock and tap ☆ to keep it here with a live price.</div>';
@@ -1034,7 +1086,7 @@ function marketView() {
   h += '<div class="card"><div class="row"><div class="k">Sector heatmap</div><div class="chips" style="margin:0">' + tabs.map(([k, l]) => '<button class="sm' + (secSort === k ? " on" : "") + '" data-sort="' + k + '">' + l + "</button>").join("") + "</div></div>" + body + "</div>";
   const idx = Object.entries(D.indices || {}).map(([sym, name]) => { const q = Q[sym]; if (!q) return ""; const c = chgOf(q);
     return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -c : c) + '">' + pct(c) + "</span></div></div>"; }).join("");
-  return h + breadthCard() + marketIntelView();
+  return h + moveCard() + breadthCard() + marketIntelView();
 }
 let REC = {style: "ALL", res: "ALL"};
 function tradeCalc(c) {                                  // money result of one closed trade in the autopilot account
@@ -1187,8 +1239,8 @@ async function drawSheetChart() {
 }
 function sheetPointer(e) {
   const S = SHEET; if (!S || S.mode !== "daily") return;
-  const cv = $("#sheetcv"), r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
-  S.cur = t.clientX - r.left; drawSheetChart();
+  const cv = $("#sheetcv");
+  S.cur = ptrX(e, cv); drawSheetChart();
   const c = withLive(S.sym, candlesOf(S.sym)).slice(-90), g = S.geom; if (g) { const k = c[Math.max(0, Math.min(c.length - 1, Math.floor((S.cur - g.left) / g.cw)))]; if (k) $("#sheettip").textContent = k[0] + " · vol " + num(k[5], 0); }
 }
 
@@ -1270,7 +1322,7 @@ document.addEventListener("change", (e) => {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
-  if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } }
+  if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
   else if (d.fiiRetry) { FII = null; render(); fiiOpen(); }
   else if (d.sc) { if (d.sc.startsWith("side:")) DEALSIDE = d.sc.slice(5); else SC = d.sc; render(); }
@@ -1281,23 +1333,24 @@ document.addEventListener("click", (e) => {
   else if (d.rf) { const [g, v] = d.rf.split(":"); REC[g] = v; render(); }
   else if (d.style) { style = d.style !== "ALL" && style === d.style ? "ALL" : d.style; render(); }
   else if (d.act === "theme") toggleTheme();
+  else if (d.act === "size") cycleZoom();
   else if (d.act === "run") openRun();
   else if (d.act === "close") closeSheet();
   else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
   else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
   else if (d.mode && SHEET) { SHEET.mode = d.mode; paintSheet(); }
   else if (d.search) lookup($("#q").value);
-  else if (d.quick) { $("#q").value = d.quick; lookup(d.quick); }
+  else if (d.quick) { $("#q").value = d.quick; const sg = $("#sug"); if (sg) sg.innerHTML = ""; lookup(d.quick); }
   else if (d.run) runWorkflow(d.run);
   else if (d.savetoken) { store.set("gh_token", $("#tok").value.trim()); $("#pane").innerHTML = runPanel(); }
   else if (d.cleartoken) { store.del("gh_token"); $("#pane").innerHTML = runPanel(); }
   else if (d.sort) { secSort = d.sort; render(); }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "q") lookup(e.target.value); if (e.key === "Escape" && SHEET) closeSheet(); });
-document.addEventListener("input", (e) => { if (e.target.id === "q") SEARCH = e.target.value; });
+document.addEventListener("input", (e) => { if (e.target.id === "q") { SEARCH = e.target.value; ensureUniverse(); showSug(); } });
 ["touchstart", "touchmove", "mousedown", "mousemove"].forEach((ev) => document.addEventListener(ev, (e) => {
   if (e.target.id === "sheetcv" && (ev.startsWith("touch") || e.buttons)) sheetPointer(e);
-  if (e.target.id === "eq" && (ev.startsWith("touch") || e.buttons)) { const r = e.target.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; drawEquity(t.clientX - r.left); }
+  if (e.target.id === "eq" && (ev.startsWith("touch") || e.buttons)) { drawEquity(ptrX(e, e.target)); }
 }, {passive: true}));
 window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if (SHEET && SHEET.sym) drawSheetChart(); });
 
