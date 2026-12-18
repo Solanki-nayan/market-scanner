@@ -65,8 +65,10 @@ def build(prices: dict, sectors: dict | None = None, deliv: dict | None = None, 
             rows.append(_row(sym, sectors.get(sym), close, prev, hi, lo, float(vol.iloc[-1]) / avg_v, turn,
                              deliv.get(sym), close >= prior_hi))
             dv = deliv.get(sym)
+            cl = df["Close"].astype(float)
+            mas = [round(float(cl.tail(n).mean()), 2) if len(cl) >= n else None for n in (20, 50, 200)]
             base[sym] = [round(hi, 2), round(prior_hi, 2), round(lo, 2), int(avg_v), round(close, 2), round(prev, 2),
-                         None if dv is None else round(dv, 1)]
+                         None if dv is None else round(dv, 1)] + mas
         except Exception:
             continue
     near_high = sorted((r for r in rows if r["from_high_pct"] >= -2.0), key=lambda r: (-r["breakout"], -r["from_high_pct"]))[:40]
