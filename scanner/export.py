@@ -47,7 +47,7 @@ def _signal(s) -> dict:
             "max_hold": s.max_hold, "score": s.score, "rr": round(s.rr, 2) if hasattr(s, "rr") else None,
             "sector": s.sector, "reasons": list(s.reasons), "also": list(s.also), "news_tag": s.news_tag,
             "flags": list(s.news_flags) + [f"event: {e}" for e in s.news_events],
-            "feat": dict(s.feat)}
+            "feat": dict(s.feat), "hc_tag": getattr(s, "hc_tag", ""), "evidence": getattr(s, "evidence", {}) or {}}
 
 
 def _rows(df: pd.DataFrame, cols: list) -> list:

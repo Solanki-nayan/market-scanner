@@ -23,12 +23,14 @@ from pathlib import Path
 import pandas as pd
 
 STR_COLS = ["signal_id", "issue_date", "symbol", "name", "style", "setup", "status",
-            "fill_date", "exit_date", "exit_reason", "notes", "regime", "regime_level", "sector", "news_tag", "also"]
+            "fill_date", "exit_date", "exit_reason", "notes", "regime", "regime_level", "sector", "news_tag", "also",
+            "hc_tag", "pillars"]
 NUM_COLS = ["entry", "stop", "target", "chase_limit", "max_hold", "score",
             "fill_price", "exit_price", "r_gross", "r_net",
             "rs_rank", "vol_ratio", "rsi", "atr_pct", "breadth_pct",
             "bench_ret_pct", "stock_ret_pct", "alpha_pct",
-            "adx", "acc20", "bbw_ratio", "obv_trend", "bear_div", "room_r", "sector_rank", "beats_sector", "deliv_pct"]
+            "adx", "acc20", "bbw_ratio", "obv_trend", "bear_div", "room_r", "sector_rank", "beats_sector", "deliv_pct",
+            "hc_agree", "hc_strength"]
 FEATURE_COLS = ["adx", "acc20", "bbw_ratio", "obv_trend", "bear_div", "room_r", "sector_rank", "beats_sector", "deliv_pct"]
 COLUMNS = STR_COLS + NUM_COLS
 OPEN_STATES = {"PENDING", "OPEN"}
@@ -150,6 +152,10 @@ class Tracker:
                 "rsi": s.feat.get("rsi"), "atr_pct": s.feat.get("atr_pct"), "breadth_pct": s.feat.get("breadth_pct"),
                 "regime_level": s.feat.get("regime_level", ""),
                 **{c: s.feat.get(c) for c in FEATURE_COLS},
+                "hc_tag": getattr(s, "hc_tag", "") or "",
+                "pillars": (getattr(s, "evidence", None) or {}).get("pillar_str", ""),
+                "hc_agree": (getattr(s, "evidence", None) or {}).get("agree"),
+                "hc_strength": (getattr(s, "evidence", None) or {}).get("strength"),
             })
         if rows:
             new = pd.DataFrame(rows).reindex(columns=COLUMNS)

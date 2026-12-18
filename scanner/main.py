@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import data, demo, disclosed, events, fundamentals, news, report, segments, strategies, telegram
+from . import conviction, data, demo, disclosed, events, fundamentals, news, report, segments, strategies, telegram
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
 from .state import State
@@ -193,13 +193,44 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     if len(picked) > slots:
         print(f"[scan] open-position cap: {len(tracker.active())} active, keeping {slots} of {len(picked)} new ideas")
         picked = sorted(picked, key=lambda x: -x.score)[:slots]
+    _deliv = {}
+
+    def _delivery():
+        """NSE delivery % for the signal day, fetched at most once per scan (None = unavailable)."""
+        if "d" not in _deliv:
+            _deliv["d"] = None if args.demo else disclosed.fetch_delivery(date.fromisoformat(data_date))
+        return _deliv["d"]
+
+    hc_summary = {}
+    if cfg.hc_enabled:             # high-conviction layer: evidence for every candidate, at most hc_max_per_day ideas (zero is fine)
+        try:
+            hc_cands = conviction.best_per_symbol(kept, picked)
+            for c_ in hc_cands:
+                c_.sector = c_.sector or sectors.get(c_.symbol, "")
+            hc_inputs = conviction.fetch_inputs(cfg, data_date, regime, [c_.symbol for c_ in hc_cands], DATA_DIR / "financials_cache.json",
+                                                demo=args.demo, delivery=_delivery() if hc_cands else None)
+            hc_summary = conviction.run_layer(cfg, data_date, hc_cands, fresh_prices, hc_inputs)
+            have = {s_.symbol for s_ in picked}
+            for s_ in [c_ for c_ in hc_cands if c_.hc_tag == "HC"]:
+                if s_.symbol in have:
+                    continue
+                if cfg.max_open_positions > 0 and len(picked) >= slots:      # the optional portfolio cap still rules
+                    s_.hc_tag = ""
+                    print(f"[hc] {s_.symbol} qualifies but the open-position cap is full: not issued")
+                    continue
+                picked.append(s_)
+            print(f"[hc] {hc_summary['headline']}: {hc_summary['candidates']} candidates, {hc_summary['technical_pass']} pass the "
+                  f"technical pillar, {hc_summary['vetoed']} vetoed" + (f" -> {', '.join(hc_summary['ideas'])}" if hc_summary["ideas"] else ""))
+        except Exception as exc:
+            print(f"[hc] layer skipped: {exc}")
+            hc_summary = {}
     if picked and not args.demo:
         for s_ in picked:       # results-date warning (fail-soft; shown, never scored)
             warn = events.earnings_warning(s_.symbol, date.fromisoformat(data_date), cfg.earnings_warn_days)
             if warn:
                 s_.news_flags.append(warn)
     if picked and not args.demo:   # DISCLOSED data, logged and shown but never scored
-        deliv = disclosed.fetch_delivery(date.fromisoformat(data_date))
+        deliv = _delivery()
         for s_ in picked:
             if deliv and s_.symbol in deliv:
                 s_.feat["deliv_pct"] = round(deliv[s_.symbol], 1)
@@ -250,12 +281,12 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         state.save()
         if not args.demo:
             _write_latest(messages)
-            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo, funnel, watch)
+            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo, funnel, watch, hc_summary)
     return 0
 
 
 def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, sectors=None, demo=False,
-                     funnel=None, watch=None) -> None:
+                     funnel=None, watch=None, hc=None) -> None:
     """Phone dashboard data (docs/data.json). Never allowed to break the scan."""
     try:
         from . import export, screens
@@ -268,6 +299,7 @@ def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, 
         payload = export.build(cfg, data_date, now.isoformat(timespec="minutes"), regime, picked, tracker, prices, ctx, scr)
         payload["funnel"] = export._clean(funnel or {})
         payload["swing_watch"] = export._clean(watch or [])
+        payload["high_conviction"] = export._clean(hc or {})
         export.write(Path(DATA_DIR).parent / "docs" / "data.json", payload)
     except Exception as exc:
         print(f"[dashboard] could not write docs/data.json: {exc}")

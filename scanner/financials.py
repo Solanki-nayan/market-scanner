@@ -192,6 +192,7 @@ def build(symbols: list, cache_path: Path, out_path: Path, today: Optional[date]
     payload = {"schema": 1, "generated_at": datetime.utcnow().isoformat(timespec="minutes") + "Z",
                "source": "Yahoo Finance (statements, ratios, results date); NSE shareholding pages when reachable",
                "stocks": {s: cache[s]["data"] | {"asof": cache[s]["asof"]} for s in symbols if s in cache}}
-    Path(out_path).write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    if out_path is not None:     # None = refresh the cache and return the data without touching docs/financials.json
+        Path(out_path).write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     print(f"[financials] {len(payload['stocks'])}/{len(symbols)} stocks written ({len(stale)} refreshed)")
     return payload

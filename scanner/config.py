@@ -111,6 +111,29 @@ class Config:
     use_news: bool = True
     news_lookback: str = "3d"
 
+    # ---- high-conviction layer (scanner/conviction.py): strict, rule-based, free; fewer ideas, zero is fine ----
+    # These are fixed a-priori numbers, NOT tuned on backtest results. Nothing here promises a win rate.
+    hc_enabled: bool = True
+    hc_max_per_day: int = 3                 # at most this many high-conviction ideas per day in total
+    hc_max_per_sector: int = 2
+    hc_min_other_pillars: int = 2           # besides a passing technical pillar, this many of fundamentals / money flow / news must be clearly supportive
+    hc_min_rr: float = 2.0
+    hc_min_score: float = 70.0              # existing 0-100 setup score
+    hc_min_rs_rank: float = 75.0            # relative-strength percentile
+    hc_min_vol_ratio: float = 1.5           # signal-day volume vs 20-day average
+    hc_max_rsi: float = 75.0
+    hc_max_ext_atr: float = 3.0             # (close - 20-EMA) / ATR: above this the move is stretched
+    hc_min_room_r: float = 1.5              # R-multiples of room to the next swing high (open sky passes)
+    hc_min_turnover_cr: float = 10.0        # veto below this 20-day average traded value (stricter than min_turnover_cr)
+    hc_max_stop_pct: float = 12.0           # veto when the stop is wider than this % of the entry
+    hc_results_veto_sessions: int = 5       # veto when a known results / board-meeting date is within this many sessions
+    hc_max_pledge_pct: float = 20.0         # veto when promoters have pledged more than this % of their holding
+    hc_max_gap_pct: float = 5.0             # veto when the signal day itself gapped up more than this % (already chasing)
+    hc_deal_inst_buy_cr: float = 10.0       # money flow: institutional-looking buyers in bulk/block deals, Rs crore
+    hc_deal_net_sell_cr: float = 25.0       # money flow: net selling above this in bulk/block deals counts against
+    hc_fin_budget_s: int = 240              # seconds the financials fetch may use for the candidates
+    telegram_hc_only: bool = True           # evening Telegram lists only high-conviction ideas (the rest stay in the log and dashboard)
+
     # ---- data ----
     history_period: str = "3y"
     batch_size: int = 80

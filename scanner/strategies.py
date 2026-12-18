@@ -44,6 +44,8 @@ class Signal:
     sector: str = ""
     also: list = field(default_factory=list)          # other styles this stock also qualifies for
     feat: dict = field(default_factory=dict)          # why it fired (logged for later analysis)
+    evidence: dict = field(default_factory=dict)      # high-conviction layer: pillars, vetoes, narrative (scanner/conviction.py)
+    hc_tag: str = ""                                  # "HC" for a high-conviction idea, "CATALYST" for the news lane, "" otherwise
 
     @property
     def risk(self) -> float:
