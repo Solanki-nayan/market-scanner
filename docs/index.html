@@ -1440,6 +1440,20 @@ window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if
   document.addEventListener("touchend", async () => { p.style.height = "0"; if (y0 !== null && dy > 90) { toast("Refreshing…"); await loadData(); render(); loadQuotes(); } y0 = null; });
 })();
 
+// Back button: close a sheet first, then return to Today, and only then ask before leaving (press back twice within 2 seconds).
+let EXIT_ARMED = false;
+(function backGuard() {
+  try { history.replaceState({root: 1}, ""); history.pushState({app: 1}, ""); } catch (e) { return; }
+  window.addEventListener("popstate", () => {
+    const rearm = () => { try { history.pushState({app: 1}, ""); } catch (e) {} };
+    if (SHEET) { closeSheet(); rearm(); return; }
+    if (tab !== "today") { tab = "today"; syncNav(); render(); window.scrollTo(0, 0); rearm(); return; }
+    if (EXIT_ARMED) { EXIT_ARMED = false; history.back(); return; }     // second back press: really leave
+    EXIT_ARMED = true; toast("Press back again to exit"); rearm();
+    setTimeout(() => { EXIT_ARMED = false; }, 2200);
+  });
+})();
+
 (async function init() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await loadData(); render(); paintLive(); await loadQuotes();
