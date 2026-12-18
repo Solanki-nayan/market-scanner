@@ -34,3 +34,7 @@ def test_deals_parser_and_screens():
     out = screens.build({"AAA": df}, {"AAA": "Tech"}, {"AAA": 61.0}, "2026-06-15")
     assert out["near_high"][0]["symbol"] == "AAA" and out["near_high"][0]["breakout"] is True
     assert out["vol_spikes"][0]["vol_ratio"] > 2 and out["vol_spikes"][0]["deliv_pct"] == 61.0
+
+    # live-screens baseline: per-stock reference levels for the page to recompute from live quotes
+    b = out["base"]["AAA"]
+    assert len(b) == 7 and b[0] >= b[1] and b[2] <= b[0] and b[3] == 1000000 and b[6] == 61.0

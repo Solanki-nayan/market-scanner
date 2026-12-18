@@ -48,6 +48,7 @@ def breadth(prices: dict, days: int = 10) -> dict:
 def build(prices: dict, sectors: dict | None = None, deliv: dict | None = None, asof: str = "") -> dict:
     sectors, deliv = sectors or {}, deliv or {}
     rows = []
+    base = {}   # per-stock reference levels so the page can recompute the screens from live quotes
     for sym, df in prices.items():
         try:
             if df is None or len(df) < MIN_BARS:
@@ -63,10 +64,13 @@ def build(prices: dict, sectors: dict | None = None, deliv: dict | None = None, 
             prior_hi = float(d["High"].iloc[:-1].max())
             rows.append(_row(sym, sectors.get(sym), close, prev, hi, lo, float(vol.iloc[-1]) / avg_v, turn,
                              deliv.get(sym), close >= prior_hi))
+            dv = deliv.get(sym)
+            base[sym] = [round(hi, 2), round(prior_hi, 2), round(lo, 2), int(avg_v), round(close, 2), round(prev, 2),
+                         None if dv is None else round(dv, 1)]
         except Exception:
             continue
     near_high = sorted((r for r in rows if r["from_high_pct"] >= -2.0), key=lambda r: (-r["breakout"], -r["from_high_pct"]))[:40]
     near_low = sorted((r for r in rows if r["from_low_pct"] <= 2.0), key=lambda r: r["from_low_pct"])[:25]
     spikes = sorted((r for r in rows if r["vol_ratio"] >= 2.0), key=lambda r: -r["vol_ratio"])[:30]
     return {"asof": asof, "breadth": breadth(prices), "universe": len(rows), "near_high": near_high, "near_low": near_low, "vol_spikes": spikes,
-            "has_delivery": bool(deliv)}
+            "has_delivery": bool(deliv), "base": base}

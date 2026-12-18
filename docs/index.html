@@ -390,7 +390,7 @@ async function loadMarketIntel(force) {
     if (!W()) throw new Error("Cloudflare Worker URL is not configured");
     if (!force && MI.asof && Date.now() - new Date(MI.asof).getTime() < 4 * 60000) { MI_BUSY = false; return; }
     MI.status = "loading"; MI.error = "";
-    if (tab === "market" || tab === "movers") render(true);
+    if (tab === "market" || tab === "movers" || tab === "screens") render(true);
     const symbols = stocks.slice(0, 2000).map((x) => x.symbol).filter(Boolean);
     try {
       const response = await fetch(W() + "/?market=1", {
@@ -428,7 +428,7 @@ async function loadMarketIntel(force) {
     MI.status = "error"; MI.error = e.message || "Market data unavailable";
   } finally {
     MI_BUSY = false;
-    if (tab === "market" || tab === "movers") render(true);
+    if (tab === "market" || tab === "movers" || tab === "screens") render(true);
   }
 }
 function marketMoverRows() {
@@ -588,16 +588,56 @@ function dealsCard() {
       '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b><div class="note" style="margin:0">' + esc(r.kind) + " · ₹" + num(r.price) + '</div></td><td style="font-size:12px">' + esc(r.client) + '</td><td class="' + (r.side.startsWith("BUY") ? "up" : "dn") + '">' + esc(r.side) + '</td><td>' + num(r.value_cr, 1) + '</td></tr>').join("") + '</table></div>' +
     '<div class="note">' + esc(DEALS.note || "") + " Updated " + esc((DEALS.generated_at || "").slice(0, 10)) + '.</div></div>';
 }
+// Live screens: recompute the three lists from the NSE live quotes (whole liquid universe) against the stock's stored 52-week levels.
+function liveScreens() {
+  const B = ((D && D.screens) || {}).base, Qs = MI.quotes || [];
+  if (!B || !Qs.length || MI.status === "error") return null;
+  const sec = Object.fromEntries(((MI.universe && MI.universe.stocks) || []).map((x) => [x.symbol, x.sector]));
+  const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000), mins = ist.getHours() * 60 + ist.getMinutes();
+  const frac = marketOpen() ? Math.max(0.08, Math.min(1, (mins - 555) / 375)) : 1;
+  const near = (a, b) => Math.abs(a / b - 1) < 0.003;
+  const rows = [];
+  let withVol = 0;
+  Qs.forEach((q) => {
+    const b = B[q.symbol], price = Number(q.price), prev = Number(q.prev);
+    if (!b || !(price > 0) || !(prev > 0)) return;
+    const [hi0, prior, lo0, avgv, close0, prev0, dv] = b;
+    const sameDay = near(prev, prev0), newDay = near(prev, close0);
+    if (!sameDay && !newDay) return;                                    // split, bonus or stale reference: skip rather than guess
+    const dayHi = Number(q.high) > 0 ? Number(q.high) : price, dayLo = Number(q.low) > 0 ? Number(q.low) : price;
+    const hi = Math.max(hi0, dayHi, price), lo = Math.min(lo0, dayLo, price), ref = sameDay ? prior : hi0;
+    const chg = (price / prev - 1) * 100;
+    if (Math.abs(chg) > 30) return;
+    const vol = q.volume != null ? Number(q.volume) : null, vr = vol != null && avgv > 0 ? vol / (avgv * frac) : null;
+    if (vr != null) withVol++;
+    rows.push({symbol: q.symbol, sector: sec[q.symbol] || null, close: price, chg_pct: chg, from_high_pct: (price / hi - 1) * 100, from_low_pct: (price / lo - 1) * 100,
+      vol_ratio: vr == null ? 0 : vr, deliv_pct: dv, breakout: price >= ref, live: true});
+  });
+  if (!rows.length) return null;
+  return {n: rows.length, hasVol: withVol > rows.length * 0.5,
+    near_high: rows.filter((r) => r.from_high_pct >= -2).sort((a, b) => (b.breakout - a.breakout) || (b.from_high_pct - a.from_high_pct)).slice(0, 40),
+    near_low: rows.filter((r) => r.from_low_pct <= 2).sort((a, b) => a.from_low_pct - b.from_low_pct).slice(0, 25),
+    vol_spikes: rows.filter((r) => r.vol_ratio >= 2).sort((a, b) => b.vol_ratio - a.vol_ratio).slice(0, 30)};
+}
 function screensView() {
   const S = (D && D.screens) || {}, chip = (v, l) => '<button class="sm' + (SC === v ? " on" : "") + '" data-sc="' + v + '">' + l + '</button>';
   let h = banner() + '<div class="chips" style="flex-wrap:wrap">' + chip("high", "52w high") + chip("vol", "Volume spike") + chip("low", "52w low") + chip("results", "Results") + chip("deals", "Deals") + '</div>';
   if (SC === "deals") return h + dealsCard();
   if (SC === "results") return h + resultsCard();
-  if (!S.near_high) return h + '<div class="card"><div class="note">Screens appear after the next scan (they are computed from the same daily candles).</div></div>';
-  const meta = {high: ["Near 52-week high (within 2%)", S.near_high, "high", "A stock at its highs with big volume and high delivery is a stronger breakout than one on thin volume."],
-    vol: ["Volume spike (2× or more the 20-day average)", S.vol_spikes, "high", "A spike alone is not a signal: check the direction of the day and whether delivery is high."],
-    low: ["Near 52-week low (within 2%)", S.near_low, "low", "Stocks at lows are weak. This list is for avoiding or for short-side awareness, not a buy list."]}[SC];
-  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">As of ' + esc(S.asof || "") + " close · " + meta[1].length + " shown of " + S.universe + " liquid stocks" + (S.has_delivery ? "" : " · delivery % not available") + '</div>' + screenTable(meta[1], meta[2]) + '<div class="note">' + meta[3] + ' Liquid stocks only (₹5 Cr+ average daily value). Tap a row for the chart.</div></div>';
+  const L = liveScreens(), when = MI.asof ? new Date(MI.asof).toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}) : "";
+  const status = L ? '<div class="row" style="margin:6px 0"><div class="note" style="margin:0"><span class="dot live"></span> Live · ' + esc(MI.source || "NSE feed") + " · " + esc(when) + " · " + L.n + ' stocks' + (marketOpen() ? "" : " · market closed, showing the last session") + '</div><button class="sm pri" data-market-refresh="1">Refresh</button></div>'
+    : MI.status === "loading" ? '<div class="note" style="margin:6px 0">Fetching live quotes… showing the last scan meanwhile.</div>'
+    : '<div class="row" style="margin:6px 0"><div class="note warn" style="margin:0">' + (MI.status === "error" ? esc(MI.error || "Live feed unavailable") + " · " : "") + 'Showing the last scan close.</div><button class="sm pri" data-market-refresh="1">Retry live</button></div>';
+  h += !S.base ? '<div class="note warn" style="margin:6px 0">Live screens switch on after the next scan (it stores each stock\'s 52-week levels once). Showing the last scan close until then.</div>' : status;
+  const src = L || S;
+  if (!src.near_high) return h + '<div class="card"><div class="note">Screens appear after the next scan (they are computed from the same daily candles).</div></div>';
+  const meta = {high: ["Near 52-week high (within 2%)", src.near_high, "high", "A stock at its highs with big volume and high delivery is a stronger breakout than one on thin volume."],
+    vol: ["Volume spike (2× or more the 20-day average)", src.vol_spikes, "high", "A spike alone is not a signal: check the direction of the day and whether delivery is high."],
+    low: ["Near 52-week low (within 2%)", src.near_low, "low", "Stocks at lows are weak. This list is for avoiding or for short-side awareness, not a buy list."]}[SC];
+  const asof = L ? "Live" + (L.hasVol ? "" : " · volume not in this feed, spike list needs the NSE feed") : "As of " + esc(S.asof || "") + " close";
+  const delivNote = L ? " · delivery % is from the last session" : (S.has_delivery ? "" : " · delivery % not available");
+  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">' + asof + " · " + meta[1].length + " shown of " + (L ? L.n : S.universe) + " liquid stocks" + delivNote + '</div>' + screenTable(meta[1], meta[2]) +
+    '<div class="note">' + meta[3] + ' Liquid stocks only (₹5 Cr+ average daily value). Volume is compared with the time-adjusted 20-day average. Tap a row for the chart.</div></div>';
 }
 async function loadQuotes() {
   if (!D) return;
@@ -1162,7 +1202,7 @@ document.addEventListener("change", (e) => {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
-  if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") dealsOpen(); }
+  if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
   else if (d.fiiRetry) { FII = null; render(); fiiOpen(); }
   else if (d.sc) { if (d.sc.startsWith("side:")) DEALSIDE = d.sc.slice(5); else SC = d.sc; render(); }
@@ -1205,7 +1245,7 @@ window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await loadData(); render(); paintLive(); await loadQuotes();
   setInterval(() => { if (!document.hidden && marketOpen()) loadQuotes(); }, 60000);
-  setInterval(() => { if (!document.hidden && (tab === "market" || tab === "movers") && marketOpen()) loadMarketIntel(true); }, 5 * 60000);
+  setInterval(() => { if (!document.hidden && (tab === "market" || tab === "movers" || tab === "screens") && marketOpen()) loadMarketIntel(true); }, 5 * 60000);
   setInterval(() => { if (!document.hidden) loadData().then(() => render(true)); }, 10 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && QTIME && Date.now() - QTIME > 90000) loadQuotes(); });
 })();
