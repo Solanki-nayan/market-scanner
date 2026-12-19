@@ -243,6 +243,13 @@ nav button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1
   .grab{display:none}
   #toast{bottom:28px}
   .heat{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  /* Portfolio > Holdings: summary row of three cards, then a card grid of positions */
+  #app[data-tab=positions]{display:block}
+  .pfsum{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:20px;align-items:start;margin-bottom:16px}
+  .pfsum>.card{margin:0}
+  .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:20px;align-items:start}
+  .pfgrid>.card{margin:0}
+  #app[data-tab=positions]>.fl{margin:8px 0 18px;max-width:900px}
 }
 @media (min-width:1400px){#app{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}}
 </style>
@@ -1099,7 +1106,7 @@ function liveOpenLine() {
   const f = (v) => '<b class="' + cls(v) + '">' + (v >= 0 ? "+" : "−") + "₹" + num(Math.abs(v), 0) + "</b>";
   return '<div class="note" style="padding:0 4px 8px"><span class="dot live"></span>Open positions right now (live, before costs): TRADE ' + f(tr) + " · INVEST " + f(inv) + " · " + n + " holdings. The scoreboard above updates after each scan.</div>";
 }
-function portfolioHeader() { return portfolioHeader0() + liveOpenLine() + tagTable(); }
+function portfolioHeader() { return portfolioHeader0() + tagTable(); }
 function portfolioHeader0() {
   const S = PF().sleeves || {}; if (!Object.keys(S).length) return "";
   const t = (x) => '<div><div class="k">' + esc(x.label) + '</div><div class="v ' + cls(x.total_pnl) + '" style="font-size:19px">' + (x.total_pnl >= 0 ? "+" : "−") + '₹' + num(Math.abs(x.total_pnl), 0) + '</div><div class="note" style="margin:0">' + x.trades + " trades · " + x.open + " open · " + x.closed + ' closed</div>' +
@@ -1116,12 +1123,12 @@ function drawPF() {
 }
 function positionsView() {
   const P = D.positions || [];
-  let h = banner() + portfolioHeader();
-  if (!P.length) return h + '<div class="card">No holdings yet. The autopilot buys at the next market open after a scan.</div>';
+  let h = banner();
+  if (!P.length) return h + portfolioHeader() + '<div class="card">No holdings yet. The autopilot buys at the next market open after a scan.</div>';
   let rows = P.map(posMetrics);
   const notTaken = rows.filter((m) => { const a = allocOf(m.p); return a && !a.taken; }); rows = rows.filter((m) => !notTaken.includes(m));
   const live = rows.filter((m) => m.isOpen && m.r != null), prof = live.filter((m) => m.r > 0).length, avgR = live.length ? live.reduce((a, m) => a + m.r, 0) / live.length : null;
-  h += '<div class="card"><div class="grid" style="margin-top:0"><div><div class="k">Open</div><div class="v" style="font-size:20px">' + rows.filter((m) => m.isOpen).length + '</div></div><div><div class="k">Pending</div><div class="v" style="font-size:20px">' + rows.filter((m) => !m.isOpen).length + '</div></div><div><div class="k">In profit</div><div class="v up" style="font-size:20px">' + prof + '<span class="mut" style="font-size:13px"> / ' + live.length + '</span></div></div><div><div class="k">Avg live R</div><div class="v ' + cls(avgR) + '" style="font-size:20px">' + (avgR == null ? "–" : (avgR >= 0 ? "+" : "") + num(avgR, 2)) + '</div></div></div></div>';
+  h += '<div class="pfsum">' + portfolioHeader() + '<div class="card"><div class="grid" style="margin-top:0"><div><div class="k">Open</div><div class="v" style="font-size:20px">' + rows.filter((m) => m.isOpen).length + '</div></div><div><div class="k">Pending</div><div class="v" style="font-size:20px">' + rows.filter((m) => !m.isOpen).length + '</div></div><div><div class="k">In profit</div><div class="v up" style="font-size:20px">' + prof + '<span class="mut" style="font-size:13px"> / ' + live.length + '</span></div></div><div><div class="k">Avg live R</div><div class="v ' + cls(avgR) + '" style="font-size:20px">' + (avgR == null ? "–" : (avgR >= 0 ? "+" : "") + num(avgR, 2)) + '</div></div></div></div></div>' + liveOpenLine();
   const styles = [...new Set(P.map((p) => p.style))];
   h += '<div class="fl">' + sel("pf:status", "Status", POSF.status, [["ALL", "All"], ["OPEN", "Open"], ["PENDING", "Waiting to buy"]].concat(notTaken.length ? [["NOT", "Not counted (" + notTaken.length + ")"]] : [])) +
     sel("pf:style", "Style", POSF.style, [["ALL", "All styles"]].concat(styles.map((x) => [x, x]))) +
@@ -1129,7 +1136,7 @@ function positionsView() {
   rows = (POSF.status === "NOT" ? notTaken : rows).filter((m) => (POSF.status === "ALL" || POSF.status === "NOT" || m.p.status === POSF.status) && (POSF.style === "ALL" || m.p.style === POSF.style));
   const key = {new: (m) => -(Date.parse(m.p.issue_date) || 0), best: (m) => -(m.r ?? -99), worst: (m) => (m.r ?? 99), stop: (m) => (m.toStop == null ? 99 : -m.toStop)}[POSF.sort];
   rows.sort((a, c) => key(a) - key(c));
-  h += rows.length ? rows.map(posCard).join("") : '<div class="card">No positions match this filter.</div>';
+  h += rows.length ? '<div class="pfgrid">' + rows.map(posCard).join("") + "</div>" : '<div class="card">No positions match this filter.</div>';
   return h + (POSF.status === "NOT" ? '<div class="note">These older ideas arrived when the account had no free cash, so the autopilot did not buy them. They stay on file to measure signal quality only.</div>' : "");
 }
 function exposureCard() {
@@ -1466,7 +1473,7 @@ function render(soft) {
   if (soft && tab === "explore" && document.activeElement && document.activeElement.id === "q") return;   // never steal focus while typing
   const y = window.scrollY;
   $("#app").innerHTML = subBar() + {signals: signalsView, positions: positionsView, explore: exploreView, today: todayView, screens: screensView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
-  { const a = $("#app"), n = a.querySelectorAll(":scope>.card").length; a.style.setProperty("--n", Math.max(1, Math.min(n, 3))); a.style.setProperty("--n2", Math.max(1, Math.min(n, 2))); }   // desktop: columns follow the card count, so a lone card is full width
+  { const a = $("#app"); a.dataset.tab = tab; const n = a.querySelectorAll(":scope>.card").length; a.style.setProperty("--n", Math.max(1, Math.min(n, 3))); a.style.setProperty("--n2", Math.max(1, Math.min(n, 2))); }   // desktop: columns follow the card count, so a lone card is full width
   if (tab === "record") drawEquity();
   if (tab === "positions") drawPF();
   if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
