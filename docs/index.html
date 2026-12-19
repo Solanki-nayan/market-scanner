@@ -217,16 +217,19 @@ nav button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1
   body{padding:0 0 40px;font-size:15px}
   header{padding:12px 40px 8px}
   .hrow,.ticker,.wrap{max-width:none}
-  .wrap{padding:14px 40px 0}
+  .wrap{padding:6px 40px 0}
   .ticker .tk{min-width:128px;padding:7px 12px}
-  /* menu on top, centred in the header row */
-  nav{top:10px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:auto;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:40}
-  nav .in{width:auto;max-width:none;flex-direction:row;padding:5px;gap:4px;border-radius:999px;overflow:visible}
-  nav button{flex:0 0 auto;flex-direction:row;gap:9px;padding:9px 20px;border-radius:999px;font-size:14px;font-weight:500;width:auto}
+  /* menu: its own bar under the live-status line, above the section tabs */
+  body{display:flex;flex-direction:column}
+  header{position:static;order:1}
+  nav{order:2;position:sticky;top:0;bottom:auto;left:auto;right:auto;transform:none;width:100%;padding:8px 40px;background:var(--glass);border-bottom:1px solid var(--bd);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:40;justify-content:flex-start}
+  #ptr{order:3}.wrap{order:4}
+  nav .in{width:auto;max-width:none;flex-direction:row;padding:4px;gap:4px;border-radius:999px;overflow:visible}
+  nav button{flex:0 0 auto;flex-direction:row;gap:9px;padding:9px 22px;border-radius:999px;font-size:14px;font-weight:500;width:auto}
   nav button svg{width:18px;height:18px}
   nav button:hover:not(.on){background:var(--chip);color:var(--ink)}
   /* section switcher: slim tab strip, not mobile segmented buttons */
-  #app>.sub{max-width:none;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;box-shadow:none;padding:0;gap:6px;margin:0 0 20px;display:flex;justify-content:flex-start}
+  #app>.sub{max-width:none;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;box-shadow:none;padding:0;gap:6px;margin:0;display:flex;justify-content:flex-start}
   #app>.sub button{flex:0 0 auto;padding:12px 22px;border-radius:0;font-size:15px;font-weight:500;background:none;border-bottom:3px solid transparent;margin-bottom:-1px}
   #app>.sub button:hover:not(.on){color:var(--ink)}
   #app>.sub button.on{background:none;box-shadow:none;color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
