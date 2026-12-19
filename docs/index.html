@@ -212,32 +212,34 @@ nav button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1
 #sheet .bg{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
 
-/* ================= DESKTOP / WEB VIEW (>=1024px): left sidebar + multi-column board ================= */
+/* ================= DESKTOP / WEB VIEW (>=1024px): top menu, full-width multi-column board ================= */
 @media (min-width:1024px){
-  body{padding:0 0 40px 232px;font-size:15px}
-  nav{top:0;bottom:0;left:0;right:auto;width:232px;padding:0;justify-content:stretch;background:var(--glass);border-right:1px solid var(--bd);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-  nav::before{content:"STOPLINE";display:block;position:absolute;top:22px;left:26px;font:700 15px "Space Grotesk",sans-serif;letter-spacing:.22em;color:var(--ink)}
-  nav .in{flex-direction:column;justify-content:flex-start;max-width:none;width:100%;margin-top:78px;background:none;border:0;box-shadow:none;border-radius:0;padding:0 14px;gap:6px;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
-  nav button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:14px;padding:13px 16px;border-radius:14px;font-size:14.5px;font-weight:500;width:100%;text-align:left}
-  nav button svg{width:21px;height:21px}
-  nav button:hover:not(.on){background:var(--chip);color:var(--ink)}
-  header{padding:14px 32px 10px}
-  .hrow,.ticker,.wrap{max-width:1320px}
-  .wrap{padding:10px 32px 0}
-  .logo{display:none}
+  body{padding:0 0 40px;font-size:15px}
+  header{padding:12px 40px 8px}
+  .hrow,.ticker,.wrap{max-width:none}
+  .wrap{padding:14px 40px 0}
   .ticker .tk{min-width:128px;padding:7px 12px}
-  #app{column-count:2;column-gap:18px}
-  #app>*{break-inside:avoid}
-  #app>.sub,#app>.chips,#app>.verdict,#app>.fl,#app>.slots,#app>.note,#app>h2,#app>input.q{column-span:all}
-  #app>.sub{max-width:560px}
-  #app .card{display:inline-block;width:100%;margin:0 0 18px;vertical-align:top}
-  #sheet .pane{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(860px,92vw);max-width:none;max-height:88vh;border-radius:24px;border:1px solid var(--bd);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+  /* menu on top, centred in the header row */
+  nav{top:10px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:auto;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:40}
+  nav .in{width:auto;max-width:none;flex-direction:row;padding:5px;gap:4px;border-radius:999px;overflow:visible}
+  nav button{flex:0 0 auto;flex-direction:row;gap:9px;padding:9px 20px;border-radius:999px;font-size:14px;font-weight:500;width:auto}
+  nav button svg{width:18px;height:18px}
+  nav button:hover:not(.on){background:var(--chip);color:var(--ink)}
+  /* section switcher: slim tab strip, not mobile segmented buttons */
+  #app>.sub{max-width:none;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;box-shadow:none;padding:0;gap:6px;margin:0 0 20px;display:flex;justify-content:flex-start}
+  #app>.sub button{flex:0 0 auto;padding:12px 22px;border-radius:0;font-size:15px;font-weight:500;background:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+  #app>.sub button:hover:not(.on){color:var(--ink)}
+  #app>.sub button.on{background:none;box-shadow:none;color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+  #app{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:20px;align-items:start}
+  #app>*{min-width:0}
+  #app>.sub,#app>.chips,#app>.verdict,#app>.fl,#app>.slots,#app>.note,#app>h2,#app>input.q,#app>.sk{grid-column:1/-1}
+  #app .card,#app>.verdict{margin:0}
+  #sheet .pane{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(980px,92vw);max-width:none;max-height:88vh;border-radius:24px;border:1px solid var(--bd);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:pop .22s cubic-bezier(.2,.8,.2,1)}
   @keyframes pop{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%)}}
   .grab{display:none}
-  #toast{bottom:28px;left:calc(50% + 116px)}
+  #toast{bottom:28px}
   .heat{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 }
-@media (min-width:1600px){#app{column-count:3}.hrow,.ticker,.wrap{max-width:1680px}}
 </style>
 </head>
 <body>
