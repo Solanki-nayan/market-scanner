@@ -2,19 +2,19 @@ name: market-scanner
 
 on:
   schedule:
-    # GitHub cron is best-effort (runs can start late or be skipped), so each session has SEVERAL triggers.
-    # Every run first reads data/state.json and exits within seconds if that session is already done,
-    # and a scan only runs when ALL the day's candles are available. Minutes are deliberately not :00.
+    # GitHub cron is best-effort: a run can start minutes (sometimes hours) after its slot, so every session is
+    # retried every 10 minutes. Each run first reads data/state.json and exits within seconds if that session is
+    # already done, and a scan only runs once ALL the day's candles are available. Minutes avoid :00 (busiest slot).
+    # Times are UTC (IST = UTC + 5:30), Monday-Friday only.
     #
-    # Morning brief - before the 09:15 IST open (catch-up scan runs first if last evening's scan never completed)
-    - cron: "41 2 * * 1-5"    # 08:11 IST
-    - cron: "11 3 * * 1-5"    # 08:41 IST
-    - cron: "31 3 * * 1-5"    # 09:01 IST
-    # Evening scan - after the close; Yahoo can take an hour or two to publish every daily candle
-    - cron: "37 12 * * 1-5"   # 18:07 IST
-    - cron: "37 13 * * 1-5"   # 19:07 IST
-    - cron: "47 14 * * 1-5"   # 20:17 IST
-    - cron: "7 16 * * 1-5"    # 21:37 IST  <- last attempt of the day: tells you on Telegram if there is still no data
+    # Morning brief - 07:33 to 09:03 IST, before the 09:15 open (a catch-up scan runs first if last evening's never completed)
+    - cron: "3,13,23,33,43,53 2 * * 1-5"   # 07:33 .. 08:23 IST
+    - cron: "3,13,23,33 3 * * 1-5"         # 08:33 .. 09:03 IST
+    # Evening scan - 17:13 to 21:33 IST (market closes 15:30; Yahoo can take a while to publish every daily candle)
+    - cron: "43,53 11 * * 1-5"             # 17:13, 17:23 IST
+    - cron: "3,13,23,33,43,53 12-15 * * 1-5"  # 17:33 .. 21:23 IST
+    - cron: "3 16 * * 1-5"                 # 21:33 IST
+    - cron: "13 16 * * 1-5"                # 21:43 IST  <- last attempt of the day: tells you on Telegram if there is still no data
   workflow_dispatch:
     inputs:
       mode:
@@ -70,10 +70,10 @@ jobs:
           MANUAL=0
           if [ "$EVENT" = "schedule" ]; then
             case "$SCHED" in
-              "41 2 * * 1-5"|"11 3 * * 1-5"|"31 3 * * 1-5") MODE=morning ;;
+              "3,13,23,33,43,53 2 * * 1-5"|"3,13,23,33 3 * * 1-5") MODE=morning ;;
               *) MODE=scan ;;
             esac
-            if [ "$SCHED" = "7 16 * * 1-5" ]; then FINAL=1; fi
+            if [ "$SCHED" = "13 16 * * 1-5" ]; then FINAL=1; fi
           else
             MODE="${{ inputs.mode }}"
             MANUAL=1

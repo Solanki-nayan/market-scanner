@@ -347,6 +347,17 @@ def _fetch_nse_latest() -> list[dict]:
     return normalise_rows(_find_records(r.json()))
 
 
+def _flows_current() -> bool:
+    """True when docs/fii-dii.json already has today's (IST) row, so scheduled retries can stop early."""
+    try:
+        from datetime import datetime, timedelta, timezone
+        today = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+        data = json.loads((ROOT / "docs" / "fii-dii.json").read_text(encoding="utf-8"))
+        return bool(data.get("available")) and str((data.get("latest") or {}).get("date", ""))[:10] == today
+    except Exception:
+        return False
+
+
 def fetch_fii_dii() -> dict[str, Any]:
     """Fetch the free FII/DII daily series; fail-soft and preserve provider diagnostics."""
     headers = {"User-Agent": "MarketScanner/2.0 (personal research dashboard)", "Accept": "application/json"}
@@ -495,6 +506,9 @@ def main(argv: list[str] | None = None) -> int:
                              ROOT / "docs" / "financials.json")
         except Exception as exc:          # never let this stop the other refreshes
             print(f"[market-intel] financials skipped: {exc}")
+    if args.mode == "flows" and _flows_current():
+        print("[market-intel] flows already hold today's figures, nothing to do")
+        return 1 if failed else 0
     if args.mode in ("flows", "refresh"):
         result = fetch_fii_dii()
         if not result.get("available"):

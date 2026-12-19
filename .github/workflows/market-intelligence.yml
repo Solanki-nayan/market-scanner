@@ -2,13 +2,12 @@ name: market-intelligence
 
 on:
   schedule:
-    # 07:30 IST: rebuild the liquidity-ranked universe before the market opens.
-    - cron: "0 2 * * 1-5"
-    # Retry the daily FII/DII report after close; the publisher may update it late.
-    - cron: "15 13 * * 1-5"
-    - cron: "15 14 * * 1-5"
-    - cron: "15 15 * * 1-5"
-    - cron: "15 16 * * 1-5"
+    # UTC (IST = UTC + 5:30), Mon-Fri. GitHub cron can start late, so everything is retried every 10 minutes.
+    # 07:33 / 07:43 IST: rebuild the liquidity-ranked universe before the market opens.
+    - cron: "3,13 2 * * 1-5"
+    # 18:33 .. 22:03 IST: retry the daily FII/DII + deals report after close; the publisher may update it late.
+    - cron: "3,13,23,33,43,53 13-15 * * 1-5"
+    - cron: "3,13,23,33 16 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
@@ -42,7 +41,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "0 2 * * 1-5" ]; then
+          elif [ "${{ github.event.schedule }}" = "3,13 2 * * 1-5" ]; then
             echo "mode=universe" >> "$GITHUB_OUTPUT"
           else
             echo "mode=flows" >> "$GITHUB_OUTPUT"

@@ -187,16 +187,27 @@ def test_workflow_schedule_covers_before_open_and_after_close():
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "scan.yml").read_text(encoding="utf-8"))
     crons = [c["cron"] for c in (wf.get(True) or wf.get("on"))["schedule"]]
     text = (ROOT / ".github" / "workflows" / "scan.yml").read_text(encoding="utf-8")
-    morning, evening = [], []
+    def expand(f, lo, hi):
+        out = set()
+        for part in f.split(","):
+            if "-" in part:
+                x, y = part.split("-"); out.update(range(int(x), int(y) + 1))
+            else:
+                out.add(int(part))
+        return sorted(out)
+    morning, evening, slots = [], [], []
     for c in crons:
-        mi, hr = (int(x) for x in c.split()[:2])
-        ist = (hr * 60 + mi + 330) % (24 * 60)
-        (morning if ist < 12 * 60 else evening).append(ist)
-        assert c.split()[4] == "1-5"
-        assert mi != 0, "avoid the top of the hour: GitHub delays those runs most"
-        assert f'"{c}"' in text
-    assert len(morning) >= 3 and all(8 * 60 <= m <= 9 * 60 + 10 for m in morning)      # before the 09:15 open
-    assert len(evening) >= 4 and all(m >= 17 * 60 + 30 for m in evening)               # long after the 15:30 close
-    assert max(evening) <= 22 * 60
-    last = max(crons, key=lambda c: ((int(c.split()[1]) * 60 + int(c.split()[0])) % (24 * 60)))
-    assert last == "7 16 * * 1-5" and 'if [ "$SCHED" = "7 16 * * 1-5" ]' in text      # final-attempt flag matches
+        f = c.split()
+        assert f[4] == "1-5" and f'"{c}"' in text
+        for hr in expand(f[1], 0, 23):
+            for mi in expand(f[0], 0, 59):
+                assert mi != 0, "avoid the top of the hour: GitHub delays those runs most"
+                ist = (hr * 60 + mi + 330) % (24 * 60)
+                (morning if ist < 12 * 60 else evening).append(ist)
+                slots.append((hr * 60 + mi, c))
+    assert len(morning) >= 6 and all(7 * 60 <= m <= 9 * 60 + 10 for m in morning)      # before the 09:15 open
+    assert len(evening) >= 20 and all(m >= 17 * 60 and m <= 22 * 60 for m in evening)  # long after the 15:30 close
+    for grp in (sorted(morning), sorted(evening)):                                     # retries every <= 10 minutes
+        assert all(b - a <= 10 for a, b in zip(grp, grp[1:]))
+    last = max(slots)[1]
+    assert last == "13 16 * * 1-5" and 'if [ "$SCHED" = "13 16 * * 1-5" ]' in text      # final-attempt flag matches
