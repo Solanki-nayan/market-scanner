@@ -294,7 +294,7 @@ let MI = {universe: null, quotes: [], status: "idle", error: "", asof: null, req
 let FII = null, MI_BUSY = false;
 // Metals in the header. Yahoo has no MCX feed, so MCX is ESTIMATED from COMEX futures x USD/INR (parity, before import duty,
 // GST and local premium: the real MCX price is usually a few % higher). Set MCX_ADJ (e.g. 1.06) to add a duty/premium factor.
-const COMMOD = ["GC=F", "SI=F", "USDINR=X"], MCX_ADJ = {gold: 1.1525, silver: 1.1525};   // gold calibrated on 19 Dec 2026: MCX ₹1,25,800 vs parity ₹1,09,154. Silver reuses it (same duty structure, NOT yet checked): send a real MCX silver price to calibrate it
+const COMMOD = ["GC=F", "SI=F", "USDINR=X"], MCX_ADJ = {gold: 1.1525, silver: 1.1825};   // calibrated 19 Dec 2026: gold MCX 1,25,800 vs parity 1,09,154; silver MCX 1,51,400 vs parity 1,28,029
 let CQ = {};              // metal / currency quotes (loaded separately so a failure never affects the stock quotes)
 const SECTOR_IX = {"^NSEBANK": "Bank", "^CNXIT": "IT", "^CNXAUTO": "Auto", "^CNXPHARMA": "Pharma", "^CNXFMCG": "FMCG", "^CNXMETAL": "Metal", "^CNXENERGY": "Energy", "^CNXREALTY": "Realty",
                    "^CNXFIN": "Financial Services", "^CNXPSUBANK": "PSU Bank", "^CNXMEDIA": "Media", "^CNXINFRA": "Infra", "^CNXPSE": "PSU", "^CNXCMDT": "Commodities"};
@@ -825,7 +825,7 @@ function metalTiles() {
   }
   if (s && s.price > 0 && fx && fx.price > 0) {
     const k = 32.1507 * MCX_ADJ.silver;          // ₹ per kg from $/oz
-    h += tile("MCX Silver ≈ ₹/kg", s.price * fx.price * k, ch(s.price * fx.price, s.prev * (fx.prev || fx.price)), 0, "Estimate: COMEX silver x USD/INR x a calibration factor (not yet checked against MCX silver). Not the exchange price");
+    h += tile("MCX Silver ≈ ₹/kg", s.price * fx.price * k, ch(s.price * fx.price, s.prev * (fx.prev || fx.price)), 0, "Estimate: COMEX silver x USD/INR x a calibration factor for import duty and premium. Not the exchange price");
   }
   if (g && g.price > 0) h += tile("COMEX Gold $/oz", g.price, ch(g.price, g.prev), 1, "COMEX gold futures (Yahoo GC=F)");
   if (s && s.price > 0) h += tile("COMEX Silver $/oz", s.price, ch(s.price, s.prev), 2, "COMEX silver futures (Yahoo SI=F)");
