@@ -292,6 +292,10 @@ let D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, tab = "today", st
 let EXTRA = {};           // candles / quotes for symbols searched on the Explore tab
 let MI = {universe: null, quotes: [], status: "idle", error: "", asof: null, requested: 0};
 let FII = null, MI_BUSY = false;
+// Metals in the header. Yahoo has no MCX feed, so MCX is ESTIMATED from COMEX futures x USD/INR (parity, before import duty,
+// GST and local premium: the real MCX price is usually a few % higher). Set MCX_ADJ (e.g. 1.06) to add a duty/premium factor.
+const COMMOD = ["GC=F", "SI=F", "USDINR=X"], MCX_ADJ = {gold: 1.0, silver: 1.0};
+let CQ = {};              // metal / currency quotes (loaded separately so a failure never affects the stock quotes)
 const SECTOR_IX = {"^NSEBANK": "Bank", "^CNXIT": "IT", "^CNXAUTO": "Auto", "^CNXPHARMA": "Pharma", "^CNXFMCG": "FMCG", "^CNXMETAL": "Metal", "^CNXENERGY": "Energy", "^CNXREALTY": "Realty",
                    "^CNXFIN": "Financial Services", "^CNXPSUBANK": "PSU Bank", "^CNXMEDIA": "Media", "^CNXINFRA": "Infra", "^CNXPSE": "PSU", "^CNXCMDT": "Commodities"};
 let POSF = {status: "ALL", style: "ALL", sort: "new"}, POSOPEN = new Set(), EXPO = false;
@@ -793,6 +797,10 @@ async function loadQuotes() {
     if (!Object.keys(out).length) throw new Error("empty");
     PREV = Q; Q = out; QSTATE = "live"; QTIME = new Date();
   } catch (e) { QSTATE = "err"; }
+  try {              // separate request: an older Worker that rejects these symbols must not break the stock quotes
+    const r = await fetch(W() + "/?symbols=" + encodeURIComponent(COMMOD.join(",")));
+    if (r.ok) CQ = (await r.json()).quotes || {};
+  } catch (e) {}
   paintLive(); paintTicker(); render(true);
 }
 function paintLive() {
@@ -805,7 +813,23 @@ function paintTicker() {
     const q = Q[sym]; if (!q) return "";
     const chg = q.prev ? (q.price / q.prev - 1) * 100 : null, c = sym === "^INDIAVIX" ? -chg : chg;
     return '<div class="tk"><b>' + esc(name) + '</b><span class="num">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(c) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
-  }).join("");
+  }).join("") + metalTiles();
+}
+function metalTiles() {
+  const g = CQ["GC=F"], s = CQ["SI=F"], fx = CQ["USDINR=X"], ch = (a, b) => (a && b ? (a / b - 1) * 100 : null);
+  const tile = (name, price, chg, dp, tip) => '<div class="tk" title="' + esc(tip) + '"><b>' + esc(name) + '</b><span class="num">' + num(price, dp) + ' <span class="' + cls(chg) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
+  let h = "";
+  if (g && g.price > 0 && fx && fx.price > 0) {
+    const k = 10 / 31.1035 * MCX_ADJ.gold;       // ₹ per 10 g from $/oz
+    h += tile("MCX Gold ≈ ₹/10g", g.price * fx.price * k, ch(g.price * fx.price, g.prev * (fx.prev || fx.price)), 0, "Estimate: COMEX gold x USD/INR, before import duty and premium");
+  }
+  if (s && s.price > 0 && fx && fx.price > 0) {
+    const k = 32.1507 * MCX_ADJ.silver;          // ₹ per kg from $/oz
+    h += tile("MCX Silver ≈ ₹/kg", s.price * fx.price * k, ch(s.price * fx.price, s.prev * (fx.prev || fx.price)), 0, "Estimate: COMEX silver x USD/INR, before import duty and premium");
+  }
+  if (g && g.price > 0) h += tile("COMEX Gold $/oz", g.price, ch(g.price, g.prev), 1, "COMEX gold futures (Yahoo GC=F)");
+  if (s && s.price > 0) h += tile("COMEX Silver $/oz", s.price, ch(s.price, s.prev), 2, "COMEX silver futures (Yahoo SI=F)");
+  return h;
 }
 const quote = (sym) => Q[sym + ".NS"] || null;
 const chgOf = (q) => q && q.prev ? (q.price / q.prev - 1) * 100 : null;
