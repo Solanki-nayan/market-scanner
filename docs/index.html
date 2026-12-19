@@ -981,7 +981,7 @@ function todayView() {
   const queued = P.filter((p) => p.status === "PENDING"), line = (p, text) => '<div class="row" style="margin:7px 0;font-size:13.5px"><span><b>' + esc(p.symbol) + '</b> <span class="badge ' + esc(p.style) + '">' + esc(sl(p.style)) + '</span></span><span class="mut" style="font-size:12.5px;text-align:right">' + text + '</span></div>';
   let h = banner() + verdictCard() + '<div class="card"><div class="k">Autopilot · runs by itself</div><div class="note" style="margin:2px 0 8px">The system buys and sells every idea on its own, with about the same amount per trade and no limits, to measure prediction accuracy. You do not need to act. Last scan: ' + esc(day || "–") + ' · market ' + esc((D.regime || {}).state || "–") + '</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">' + tile("TRADE") + tile("INVEST") + '</div></div>';
   h += '<div class="card"><div class="k">Done on the last scan</div>' +
-    (bought.length || sold.length ? bought.map((p) => line(p, "🛒 bought " + (A[p.signal_id].qty) + " @ ₹" + num(p.fill_price))).join("") + sold.map((c) => line(c, (c.exit_reason === "TARGET" ? "🎯 sold at target" : c.exit_reason === "STOP" ? "🛑 sold at stop" : "⏱ sold on time limit") + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R")).join("") : '<div class="note">No new buys or sells on the last scan.</div>') + '</div>';
+    (bought.length || sold.length ? bought.map((p) => line(p, "🛒 bought " + (A[p.signal_id].qty) + " @ ₹" + num(p.fill_price))).join("") + sold.map((c) => line(c, (c.exit_reason === "TARGET" ? "🎯 sold at target" : c.exit_reason === "STOP" ? "🛑 sold at stop" : c.exit_reason === "THESIS" ? "⚠ sold: thesis broke" : "⏱ sold on time limit") + " · " + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R")).join("") : '<div class="note">No new buys or sells on the last scan.</div>') + '</div>';
   h += (queued.length ? '<div class="card"><div class="k">Waiting for the next open</div>' + queued.slice(0, 12).map((p) => { const a = A[p.signal_id]; return line(p, "buy " + (a ? a.qty : "") + " if open ≤ ₹" + num(p.chase_limit)); }).join("") + '</div>' : "");
   const soon = FIN ? P.filter((p) => p.status === "OPEN" && FIN.stocks[p.symbol] && daysTo(FIN.stocks[p.symbol].next_results) != null && daysTo(FIN.stocks[p.symbol].next_results) >= 0 && daysTo(FIN.stocks[p.symbol].next_results) <= 7) : [];
   if (soon.length) h += '<div class="card"><div class="k">Results due within 7 days (open holdings)</div>' + soon.map((p) => line(p, esc(FIN.stocks[p.symbol].next_results) + " · in " + daysTo(FIN.stocks[p.symbol].next_results) + "d")).join("") + '<div class="note">The autopilot holds through results by rule. These are the trades that can gap.</div></div>';
@@ -1085,12 +1085,25 @@ function posMetrics(p) {
   }
   return m;
 }
+// thesis check: open positions whose reason for the trade looks broken (EXIT) or shows warning signs (WATCH)
+function thesisOf(p) {
+  const t = (D.thesis || {})[p.signal_id];
+  if (t) return t;
+  return p.thesis_date ? {level: "EXIT", reasons: [{detail: p.thesis || "Thesis check flagged this trade", level: "EXIT"}]} : null;
+}
+const thesisChip = (p) => { const t = thesisOf(p); return t ? ' <span class="badge" style="background:' + (t.level === "EXIT" ? "var(--dn)" : "var(--warn)") + ';color:#fff">' + (t.level === "EXIT" ? "Thesis broken" : "Watch") + "</span>" : ""; };
+const thesisNote = (p) => {
+  const t = thesisOf(p); if (!t) return "";
+  return '<div class="act ' + (t.level === "EXIT" ? "dn" : "warn") + '" style="margin:10px 0 2px"><div class="k">' + (t.level === "EXIT" ? "Thesis broken · sold at the next open (paper)" : "Warning signs · trade stays open") + "</div>" +
+    (t.reasons || []).slice(0, 3).map((r) => '<div class="note" style="margin:3px 0 0">' + esc(r.detail) + (r.link ? ' · <a href="' + esc(r.link) + '" target="_blank" rel="noopener">read</a>' : "") + "</div>").join("") + "</div>";
+};
 function posCard(m) {
   const p = m.p, id = p.signal_id || (p.symbol + p.issue_date + p.style), open = POSOPEN.has(id), al = allocOf(p), qy = al && al.taken ? {qty: al.qty} : null;
   const sty = esc(p.style);
-  let h = '<div class="card pc"><div class="row" data-ptoggle="' + esc(id) + '" style="cursor:pointer;flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + sty + '">' + esc(sl(sty)) + '</span> <span class="badge">' + (al && !al.taken ? "NOT TAKEN" : esc(p.status)) + "</span>" +
+  let h = '<div class="card pc"><div class="row" data-ptoggle="' + esc(id) + '" style="cursor:pointer;flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(p.symbol) + '</span> <span class="badge ' + sty + '">' + esc(sl(sty)) + '</span> <span class="badge">' + (al && !al.taken ? "NOT TAKEN" : esc(p.status)) + "</span>" + thesisChip(p) +
     '<div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.name) + "</div></div>" +
     '<div style="text-align:right;white-space:nowrap">' + (m.price != null ? '<div class="v" style="font-size:16px">' + livePrice(p.symbol) + '</div><div class="v ' + cls(m.pnlPct) + '" style="font-size:12.5px">' + (m.isOpen ? "P&amp;L " : "vs entry ") + pct(m.pnlPct) + (m.r != null ? " · " + (m.r >= 0 ? "+" : "") + num(m.r, 2) + "R" : "") + "</div>" : '<div class="note" style="margin:0">no live price</div>') + "</div></div>";
+  h += thesisNote(p);
   if (m.price != null) {
     const toT = p.target - m.base, toS = m.base - p.stop;
     const pos = m.price >= m.base ? 50 + 50 * Math.min(1, toT > 0 ? (m.price - m.base) / toT : 0) : 50 - 50 * Math.min(1, toS > 0 ? (m.base - m.price) / toS : 0);
@@ -1275,7 +1288,7 @@ function recordView() {
   const list = all.slice().reverse().filter((c) => (REC.style === "ALL" || c.style === REC.style) && (REC.res === "ALL" || (REC.res === "WIN" ? (c.r_net || 0) > 0 : (c.r_net || 0) <= 0)));
   if (!list.length) h += '<div class="card">No trades match this filter.</div>';
   list.slice(0, 80).forEach((c) => {
-    const win = (c.r_net || 0) > 0, why = {TARGET: "🎯 Target hit", STOP: "🛑 Stop hit", TIME: "⏱ Time exit"}[c.exit_reason] || esc(c.exit_reason || "Closed");
+    const win = (c.r_net || 0) > 0, why = {TARGET: "🎯 Target hit", STOP: "🛑 Stop hit", TIME: "⏱ Time exit", THESIS: "⚠ Thesis broke · sold early"}[c.exit_reason] || esc(c.exit_reason || "Closed");
     h += '<div class="card" style="border-left:4px solid var(--' + (win ? "up" : "dn") + ')"><div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><span class="sym">' + esc(c.symbol) + '</span> <span class="badge ' + esc(c.style) + '">' + esc(sl(c.style)) + '</span><div class="mut" style="font-size:12px">' + why + " · " + esc(c.setup || "") + '</div></div>' +
       '<div style="text-align:right;white-space:nowrap"><div class="v ' + cls(c.rs) + '" style="font-size:17px">' + (c.rs == null ? "–" : (c.rs >= 0 ? "+" : "−") + "₹" + num(Math.abs(c.rs), 0)) + '</div><div class="v ' + cls(c.r_net) + '" style="font-size:12.5px">' + (c.r_net >= 0 ? "+" : "") + num(c.r_net, 2) + "R · " + pct(c.gross) + "</div></div></div>" +
       '<div class="lad3" style="margin-top:8px"><div><div class="k">Bought</div><div class="v">' + num(c.fill_price) + '</div><div class="note" style="margin:0">' + esc(c.fill_date || "") + '</div></div><div><div class="k">Held</div><div class="v">' + (c.held == null ? "–" : c.held + " d") + '</div><div class="note" style="margin:0">' + (c.qty ? c.qty + " shares" : "") + '</div></div><div><div class="k">Sold</div><div class="v">' + num(c.exit_price) + '</div><div class="note" style="margin:0">' + esc(c.exit_date || "") + "</div></div></div>" +

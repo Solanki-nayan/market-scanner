@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import catalyst, conviction, data, demo, disclosed, events, fundamentals, news, newsintel, report, segments, strategies, telegram
+from . import catalyst, conviction, data, demo, disclosed, events, fundamentals, news, newsintel, report, segments, strategies, telegram, thesis
 from .config import DATA_DIR, REPORTS_DIR, Config
 from .data import DataError, ist_now
 from .state import State
@@ -292,6 +292,15 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     if args.demo:
         warnings.append("DEMO MODE: synthetic prices, results mean nothing.")
 
+    thesis_res = {"flags": [], "new": []}
+    if cfg.thesis_enabled and not args.demo:       # has anything broken the reason for an OPEN trade? (alert + sell at the next open)
+        thesis_res = thesis.run(tracker, prices, cfg, data_date, state, fin_cache=DATA_DIR / "financials_cache.json",
+                                news_cache=DATA_DIR / "news_cache.json", names=names, use_news=cfg.use_news and not args.no_news,
+                                dry_run=args.dry_run)
+        ex_ = sum(1 for f_ in thesis_res["flags"] if f_["level"] == "EXIT")
+        print(f"[thesis] {thesis_res.get('checked', 0)} open positions checked: {ex_} exit, {len(thesis_res['flags']) - ex_} watch, "
+              f"{len(thesis_res['new'])} new alert(s)")
+
     if not args.dry_run:
         tracker.add(picked)
 
@@ -302,6 +311,9 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         warnings=warnings, funnel=funnel, watch=watch, hc=({} if args.demo else hc_summary),
     )
     messages = report.build_scan_messages(run, cfg)
+    tmsg = report.build_thesis_message(thesis_res["new"])
+    if tmsg:
+        messages.append(tmsg)
     telegram.send_messages(messages, cfg, dry_run=args.dry_run)
     if not args.dry_run:
         # saved only after delivery: if Telegram fails, a rerun can still issue the alerts
@@ -312,12 +324,12 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         state.save()
         if not args.demo:
             _write_latest(messages)
-            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo, funnel, watch, hc_summary)
+            _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo, funnel, watch, hc_summary, thesis_res.get("flags", []))
     return 0
 
 
 def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, sectors=None, demo=False,
-                     funnel=None, watch=None, hc=None) -> None:
+                     funnel=None, watch=None, hc=None, thesis_flags=None) -> None:
     """Phone dashboard data (docs/data.json). Never allowed to break the scan."""
     try:
         from . import export, screens
@@ -331,6 +343,7 @@ def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, 
         payload["funnel"] = export._clean(funnel or {})
         payload["swing_watch"] = export._clean(watch or [])
         payload["high_conviction"] = export._clean(hc or {})
+        payload["thesis"] = export._clean({f["signal_id"]: {"level": f["level"], "reasons": f["reasons"]} for f in (thesis_flags or [])})
         export.write(Path(DATA_DIR).parent / "docs" / "data.json", payload)
     except Exception as exc:
         print(f"[dashboard] could not write docs/data.json: {exc}")

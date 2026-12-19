@@ -1,5 +1,6 @@
 """Builds the Telegram messages (HTML) for the evening scan and the morning brief."""
 from __future__ import annotations
+from typing import Optional
 
 import html
 from dataclasses import dataclass, field
@@ -298,6 +299,31 @@ def _chunk(blocks: list, limit: int = 3800) -> list:
     if cur:
         msgs.append(cur)
     return msgs
+
+
+def build_thesis_message(flags: list) -> Optional[str]:
+    """Telegram text for open positions whose thesis broke (EXIT) or is under watch (WATCH). None if nothing to say."""
+    if not flags:
+        return None
+    ex = [f for f in flags if f["level"] == "EXIT"]
+    wt = [f for f in flags if f["level"] != "EXIT"]
+
+    def block(f) -> str:
+        pnl = f.get("pnl_pct")
+        head = f"<b>{esc(f['symbol'])}</b> ({esc(STYLE_LABEL.get(f['style'], f['style']).title())}" + (f", {pnl:+.1f}% since entry" if pnl is not None else "") + ")"
+        lines = []
+        for r in f["reasons"][:3]:
+            lines.append("• " + esc(r["detail"]) + (f' (<a href="{esc(r["link"])}">read</a>)' if r.get("link") else ""))
+        return head + "\n" + "\n".join(lines)
+
+    parts = ["⚠️ <b>Thesis check on open positions</b>"]
+    if ex:
+        parts.append("🔴 <b>EXIT: the reason for the trade looks broken</b>\n" + "\n\n".join(block(f) for f in ex) +
+                     "\nThe paper portfolio sells at the next open. If you hold it with real money, decide yourself: your stop still applies.")
+    if wt:
+        parts.append("🟡 <b>WATCH: warning signs, trade stays open</b>\n" + "\n\n".join(block(f) for f in wt))
+    parts.append("<i>Rule-based, from headlines and daily candles: it can be wrong. Open the link and the chart before acting.</i>")
+    return "\n\n".join(parts)
 
 
 def build_scan_messages(run: ScanRun, cfg: Config) -> list:

@@ -265,3 +265,12 @@ Besides the ordinary setups, the scan runs a strict filter (`scanner/conviction.
 
 **Honesty:** these are rules, not a forecast. Price/technical parts can be backtested; news, deals and flows cannot (no free history), so
 they are judged only by forward paper trading. Compare the groups only after about 30 closed trades each. No win rate is promised.
+
+## Thesis check on open positions (alert + early exit)
+
+After every evening scan, each OPEN position is checked again for anything that breaks the reason we bought it. Free and rule-based:
+
+- **EXIT** (alert on Telegram, red "Thesis broken" tag on the dashboard, and the paper portfolio sells at the NEXT open, exit reason `THESIS`): severe negative news (fraud, probe, regulator action, default, auditor exit, rating downgrade, ...), a GSM surveillance listing, or a trend break (a close below the 20-EMA and the 10-session low on at least 1.2x volume; swing, short and mid trades only).
+- **WATCH** (alert only, the trade stays open and its stop still applies): a negative headline (weak results, broker downgrade or target cut, management exit), ASM listing, results due within 3 sessions, high promoter pledge, a close below the 20/50-EMA, a heavy selling day, a gap down.
+
+Limits, stated plainly: it runs once per scan, not in real time; news is read by keyword rules so it can misfire (every alert shows the headline and link); broker comments are only caught when a headline says so. Whether early exits help is unproven: `THESIS` exits are logged separately so they can be compared with holding to the stop or target after about 30 closed trades. Switch off with `thesis_enabled = False` in `scanner/config.py`.

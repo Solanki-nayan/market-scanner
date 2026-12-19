@@ -14,6 +14,8 @@ Rules (deliberately conservative):
   advice in the alert. SWING / SHORT / LONG keep their fixed stop.
 - Levels are re-scaled automatically when Yahoo re-adjusts history for a split / bonus / dividend, so a corporate
   action cannot create a fake stop-out.
+- THESIS exit: if the thesis check (scanner/thesis.py) flags an open position after a close, the paper trade is sold at
+  the NEXT session's open (exit reason THESIS) unless its stop or target was hit first.
 - Each closed trade also records its return vs the Nifty over the same days (alpha).
 """
 from __future__ import annotations
@@ -24,7 +26,7 @@ import pandas as pd
 
 STR_COLS = ["signal_id", "issue_date", "symbol", "name", "style", "setup", "status",
             "fill_date", "exit_date", "exit_reason", "notes", "regime", "regime_level", "sector", "news_tag", "also",
-            "hc_tag", "pillars"]
+            "hc_tag", "pillars", "thesis_date", "thesis"]
 NUM_COLS = ["entry", "stop", "target", "chase_limit", "max_hold", "score",
             "fill_price", "exit_price", "r_gross", "r_net",
             "rs_rank", "vol_ratio", "rsi", "atr_pct", "breadth_pct",
@@ -64,6 +66,8 @@ def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series |
         return {"status": "INVALID", "fill_date": fill_date,
                 "exit_reason": "not taken: open outside the entry window"}
 
+    td = sig.get("thesis_date")
+    thesis_day = td[:10] if isinstance(td, str) and len(td) >= 10 else ""      # thesis broke after this day's close: sell at the next open
     out = {"status": "OPEN", "fill_date": fill_date, "fill_price": fill}
     risk = fill - stop
     cur_stop = stop
@@ -73,7 +77,9 @@ def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series |
             t = trail.get(b.Index)
             if t is not None and not pd.isna(t) and float(t) > cur_stop:
                 cur_stop = float(t)
-        if b.Low <= cur_stop:                  # stop wins if both are touched in one candle
+        if thesis_day and b.Index.date().isoformat() > thesis_day and b.Index.date().isoformat() > fill_date:
+            exit_price, reason = float(b.Open), "THESIS"
+        elif b.Low <= cur_stop:                  # stop wins if both are touched in one candle
             exit_price, reason = min(cur_stop, float(b.Open)), "STOP"
         elif b.High >= target:
             exit_price, reason = max(target, float(b.Open)), "TARGET"
@@ -127,6 +133,14 @@ class Tracker:
             return True
         last = pd.to_datetime(sub["issue_date"]).max()
         return (pd.Timestamp(today) - last).days < cooldown_days
+
+    def flag_thesis(self, idx, day: str, text: str) -> None:
+        """Mark an open position whose thesis broke: the paper trade is sold at the next session's open (exit reason THESIS)."""
+        cur = self.df.at[idx, "thesis_date"]
+        if isinstance(cur, str) and len(cur) >= 10:
+            return
+        self.df.at[idx, "thesis_date"] = day
+        self.df.at[idx, "thesis"] = text[:300]
 
     def active(self) -> pd.DataFrame:
         return self.df[self.df["status"].isin(OPEN_STATES)]

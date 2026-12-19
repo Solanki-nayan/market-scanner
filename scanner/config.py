@@ -132,6 +132,14 @@ class Config:
     hc_deal_inst_buy_cr: float = 10.0       # money flow: institutional-looking buyers in bulk/block deals, Rs crore
     hc_deal_net_sell_cr: float = 25.0       # money flow: net selling above this in bulk/block deals counts against
     hc_fin_budget_s: int = 240              # seconds the financials fetch may use for the candidates
+    # thesis check on open positions (scanner/thesis.py)
+    thesis_enabled: bool = True
+    thesis_news_days: float = 2.0               # only headlines this fresh count
+    thesis_news_max: int = 80                   # open positions that get a news lookup (cached 5h)
+    thesis_news_budget_s: float = 300.0
+    thesis_exit_vol_ratio: float = 1.2          # trend-break close needs at least this volume vs average
+    thesis_lookback_low: int = 10               # ... and a close below the lowest low of this many prior sessions
+    thesis_results_watch_sessions: int = 3
     hc_news_max_symbols: int = 40           # news is fetched for candidates only, never the whole universe
     hc_news_cache_hours: float = 5.0        # the retry triggers and the morning run reuse a fresh fetch (data/news_cache.json)
     hc_news_budget_s: int = 240             # seconds the news fetch may use in total
