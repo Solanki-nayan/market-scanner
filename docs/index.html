@@ -212,6 +212,14 @@ nav button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1
 #sheet .bg{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
 
+
+.pfbig{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:12px 0 4px;flex-wrap:wrap}
+.pftiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.pft{border-top:2px solid var(--bd);padding-top:7px}
+.pfsplit{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:14px}.pfsplit i{display:block;height:100%}.pfsplit .g{background:var(--up)}.pfsplit .r{background:var(--dn)}
+.pfmid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pfmid>.card{margin:12px 0}
+.pftab{min-width:640px}.pftab td,.pftab th{padding:9px 6px;white-space:nowrap}.pftab th:not(:first-child),.pftab td:not(:first-child){text-align:right}
+@media (max-width:700px){.pfmid{grid-template-columns:1fr}.pfmid>.card{margin:12px 0 0}}
 /* ================= DESKTOP / WEB VIEW (>=1024px): top menu, full-width multi-column board ================= */
 @media (min-width:1024px){
   body{padding:0 0 40px;font-size:15px}
@@ -245,6 +253,8 @@ nav button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1
   .heat{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   /* Portfolio > Holdings: summary row of three cards, then a card grid of positions */
   #app[data-tab=positions]{display:block}
+  .pfmid{gap:20px;margin-bottom:20px}.pfmid>.card{margin:0}
+  #app[data-tab=positions]>.card{margin:0 0 20px}
   .pfsum{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:20px;align-items:start;margin-bottom:16px}
   .pfsum>.card{margin:0}
   .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:20px;align-items:start}
@@ -1158,14 +1168,58 @@ function drawPF() {
   g.strokeStyle = "rgba(128,128,128,.4)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(6, y(0)); g.lineTo(W_ - 6, y(0)); g.stroke(); g.setLineDash([]);
   lines.forEach(([a, c]) => { g.beginPath(); a.forEach((v, i) => i ? g.lineTo(x(i, a.length), y(v)) : g.moveTo(x(i, a.length), y(v))); g.strokeStyle = c; g.lineWidth = 2.2; g.stroke(); });
 }
+
+// ------------------------------------------------------------------ real portfolio view: invested, value, P&L, return
+function pfBook() {
+  const rows = []; let realised = 0, closedN = 0, closedCost = 0;
+  (D.positions || []).forEach((p) => {
+    const a = allocOf(p); if (!a || !a.taken) return;
+    if (p.status === "OPEN" && p.fill_price) {
+      const q = quote(p.symbol), cs = candlesOf(p.symbol), last = cs.length ? cs[cs.length - 1][4] : null, price = q ? q.price : last;
+      if (price == null) return;
+      const inv = a.qty * p.fill_price, val = a.qty * price, day = q && q.prev ? a.qty * (q.price - q.prev) : null;
+      rows.push({p, qty: a.qty, avg: p.fill_price, price, inv, val, pnl: val - inv, pct: (price / p.fill_price - 1) * 100, day, live: !!q, sleeve: a.sleeve || (p.style === "LONG" ? "INVEST" : "TRADE")});
+    } else if (a.pnl != null && !String(p.status).startsWith("PEND")) { realised += a.pnl; closedN++; closedCost += a.cost || 0; }
+  });
+  return {rows, realised, closedN, closedCost};
+}
+function portfolioOverview() {
+  const B = pfBook(), R = B.rows; if (!R.length) return "";
+  const sum = (f) => R.reduce((t, r) => t + f(r), 0), inv = sum((r) => r.inv), val = sum((r) => r.val), unr = val - inv;
+  const win = R.filter((r) => r.pnl > 0).length, los = R.filter((r) => r.pnl < 0).length, liveN = R.filter((r) => r.live).length;
+  const dayRows = R.filter((r) => r.day != null), day = dayRows.reduce((t, r) => t + r.day, 0);
+  const tot = unr + B.realised, base = inv + B.closedCost, totPct = base ? tot / base * 100 : null;
+  const rs = (v, d = 0) => (v >= 0 ? "+" : "−") + "₹" + num(Math.abs(v), d), pc = (v) => v == null ? "–" : (v >= 0 ? "+" : "−") + num(Math.abs(v), 2) + "%";
+  const tile = (k, v, sub, c) => '<div class="pft"><div class="k">' + k + '</div><div class="v ' + (c || "") + '" style="font-size:21px">' + v + '</div><div class="note" style="margin:2px 0 0">' + (sub || "&nbsp;") + "</div></div>";
+  let h = '<div class="card pfhero"><div class="row"><div class="k">My portfolio · paper money, equal amount per idea</div><div class="note" style="margin:0">' + (liveN ? '<span class="dot live"></span>live prices' : "prices as of last scan close") + "</div></div>" +
+    '<div class="pfbig"><div><div class="k">Current value</div><div class="num" style="font-size:34px;font-weight:700;font-family:\'Space Grotesk\',inherit">₹' + num(val, 0) + '</div></div>' +
+    '<div style="text-align:right"><div class="k">Total return</div><div class="num ' + cls(tot) + '" style="font-size:34px;font-weight:700;font-family:\'Space Grotesk\',inherit">' + pc(totPct) + '</div><div class="num ' + cls(tot) + '" style="font-weight:600">' + rs(tot) + "</div></div></div>" +
+    '<div class="pftiles">' + tile("Invested", "₹" + num(inv, 0), R.length + " stocks held") + tile("Unrealised P&L", rs(unr), pc(inv ? unr / inv * 100 : null) + " on invested", cls(unr)) +
+    tile("Realised P&L", rs(B.realised), B.closedN + " closed trades", cls(B.realised)) + tile("Today", day || dayRows.length ? rs(day) : "–", dayRows.length ? "live, " + dayRows.length + " stocks" : "needs live prices", cls(day)) +
+    tile("In profit", '<span class="up">' + win + "</span> <span class=\"mut\" style=\"font-size:14px\">/ " + R.length + "</span>", "winners") + tile("In loss", '<span class="dn">' + los + "</span> <span class=\"mut\" style=\"font-size:14px\">/ " + R.length + "</span>", "losers") + "</div>" +
+    '<div class="pfsplit" title="share of holdings in profit vs loss"><i class="g" style="width:' + (win / R.length * 100) + '%"></i><i class="r" style="width:' + (los / R.length * 100) + '%"></i></div></div>';
+  // allocation by sleeve and sector
+  const grp = (f) => { const m = {}; R.forEach((r) => { const k = f(r) || "Unclassified"; (m[k] = m[k] || {inv: 0, val: 0, n: 0}); m[k].inv += r.inv; m[k].val += r.val; m[k].n++; }); return Object.entries(m).sort((a, b) => b[1].val - a[1].val); };
+  const bars = (L, n) => L.slice(0, n).map(([k, g]) => '<div class="row" style="font-size:13px;margin-top:8px"><span>' + esc(SL[k] || (k === "TRADE" ? "Trading" : k === "INVEST" ? "Investing" : k)) + ' <span class="mut">' + g.n + '</span></span><span class="num">₹' + num(g.val, 0) + ' · <b class="' + cls(g.val - g.inv) + '">' + pc((g.val / g.inv - 1) * 100) + '</b> · ' + num(g.val / val * 100, 0) + '%</span></div><div class="bar" style="margin-top:3px"><i style="width:' + (g.val / val * 100) + '%"></i></div>').join("");
+  h += '<div class="pfmid"><div class="card"><div class="k">Where the money is · by type</div>' + bars(grp((r) => r.sleeve), 4) + '<div class="k" style="margin-top:16px">By sector</div>' + bars(grp((r) => r.p.sector), 6) + "</div>";
+  const best = [...R].sort((a, b) => b.pct - a.pct), mv = (r) => '<div class="row sigcard" data-open="' + esc(r.p.symbol) + '" style="padding:7px 0;border-top:1px solid var(--bd)"><span><b>' + esc(r.p.symbol) + '</b> <span class="mut" style="font-size:12px">' + sl(r.p.style) + '</span></span><span class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + "</b> · " + rs(r.pnl) + "</span></div>";
+  h += '<div class="card"><div class="k">Best 5</div>' + best.slice(0, 5).map(mv).join("") + '<div class="k" style="margin-top:14px">Worst 5</div>' + best.slice(-5).reverse().map(mv).join("") + "</div></div>";
+  // holdings table
+  const T = [...R].sort((a, b) => b.val - a.val);
+  h += '<div class="card"><div class="k">Holdings · ' + R.length + ' stocks</div><div style="overflow-x:auto"><table class="pftab"><thead><tr><th>Stock</th><th>Qty</th><th>Avg buy</th><th>LTP</th><th>Invested</th><th>Value</th><th>P&amp;L</th><th>Return</th><th>Day</th></tr></thead><tbody>' +
+    T.map((r) => '<tr data-open="' + esc(r.p.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.p.symbol) + '</b><div class="note" style="margin:0">' + sl(r.p.style) + "</div></td><td class=\"num\">" + r.qty + '</td><td class="num">' + num(r.avg) + '</td><td class="num">' + num(r.price) + '</td><td class="num">' + num(r.inv, 0) + '</td><td class="num">' + num(r.val, 0) + '</td><td class="num ' + cls(r.pnl) + '">' + rs(r.pnl) + '</td><td class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + '</b></td><td class="num ' + cls(r.day) + '">' + (r.day == null ? "–" : rs(r.day)) + "</td></tr>").join("") +
+    '<tr style="font-weight:700"><td>Total</td><td></td><td></td><td></td><td class="num">' + num(inv, 0) + '</td><td class="num">' + num(val, 0) + '</td><td class="num ' + cls(unr) + '">' + rs(unr) + '</td><td class="num ' + cls(unr) + '">' + pc(inv ? unr / inv * 100 : null) + '</td><td class="num ' + cls(day) + '">' + (dayRows.length ? rs(day) : "–") + "</td></tr></tbody></table></div>" +
+    '<div class="note">Equal paper amount per idea, before brokerage and taxes. Realised P&amp;L counts closed trades. This is a test portfolio of the scanner\'s ideas, not your broker account.</div></div>';
+  return h;
+}
 function positionsView() {
   const P = D.positions || [];
-  let h = banner();
+  let h = banner() + portfolioOverview();
   if (!P.length) return h + portfolioHeader() + '<div class="card">No holdings yet. The autopilot buys at the next market open after a scan.</div>';
   let rows = P.map(posMetrics);
   const notTaken = rows.filter((m) => { const a = allocOf(m.p); return a && !a.taken; }); rows = rows.filter((m) => !notTaken.includes(m));
   const live = rows.filter((m) => m.isOpen && m.r != null), prof = live.filter((m) => m.r > 0).length, avgR = live.length ? live.reduce((a, m) => a + m.r, 0) / live.length : null;
-  h += '<div class="pfsum">' + portfolioHeader() + '<div class="card"><div class="grid" style="margin-top:0"><div><div class="k">Open</div><div class="v" style="font-size:20px">' + rows.filter((m) => m.isOpen).length + '</div></div><div><div class="k">Pending</div><div class="v" style="font-size:20px">' + rows.filter((m) => !m.isOpen).length + '</div></div><div><div class="k">In profit</div><div class="v up" style="font-size:20px">' + prof + '<span class="mut" style="font-size:13px"> / ' + live.length + '</span></div></div><div><div class="k">Avg live R</div><div class="v ' + cls(avgR) + '" style="font-size:20px">' + (avgR == null ? "–" : (avgR >= 0 ? "+" : "") + num(avgR, 2)) + '</div></div></div></div></div>' + liveOpenLine();
+  h += '<div class="k" style="margin:22px 2px 8px;font-size:13px">Strategy scoreboard</div><div class="pfsum">' + portfolioHeader() + '<div class="card"><div class="grid" style="margin-top:0"><div><div class="k">Open</div><div class="v" style="font-size:20px">' + rows.filter((m) => m.isOpen).length + '</div></div><div><div class="k">Pending</div><div class="v" style="font-size:20px">' + rows.filter((m) => !m.isOpen).length + '</div></div><div><div class="k">In profit</div><div class="v up" style="font-size:20px">' + prof + '<span class="mut" style="font-size:13px"> / ' + live.length + '</span></div></div><div><div class="k">Avg live R</div><div class="v ' + cls(avgR) + '" style="font-size:20px">' + (avgR == null ? "–" : (avgR >= 0 ? "+" : "") + num(avgR, 2)) + '</div></div></div></div></div>' + liveOpenLine();
   const styles = [...new Set(P.map((p) => p.style))];
   h += '<div class="fl">' + sel("pf:status", "Status", POSF.status, [["ALL", "All"], ["OPEN", "Open"], ["PENDING", "Waiting to buy"]].concat(notTaken.length ? [["NOT", "Not counted (" + notTaken.length + ")"]] : [])) +
     sel("pf:style", "Style", POSF.style, [["ALL", "All styles"]].concat(styles.map((x) => [x, x]))) +
@@ -1173,6 +1227,7 @@ function positionsView() {
   rows = (POSF.status === "NOT" ? notTaken : rows).filter((m) => (POSF.status === "ALL" || POSF.status === "NOT" || m.p.status === POSF.status) && (POSF.style === "ALL" || m.p.style === POSF.style));
   const key = {new: (m) => -(Date.parse(m.p.issue_date) || 0), best: (m) => -(m.r ?? -99), worst: (m) => (m.r ?? 99), stop: (m) => (m.toStop == null ? 99 : -m.toStop)}[POSF.sort];
   rows.sort((a, c) => key(a) - key(c));
+  h += '<div class="k" style="margin:6px 2px 8px;font-size:13px">All ideas &amp; positions</div>';
   h += rows.length ? '<div class="pfgrid">' + rows.map(posCard).join("") + "</div>" : '<div class="card">No positions match this filter.</div>';
   return h + (POSF.status === "NOT" ? '<div class="note">These older ideas arrived when the account had no free cash, so the autopilot did not buy them. They stay on file to measure signal quality only.</div>' : "");
 }
