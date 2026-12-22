@@ -922,6 +922,14 @@ function withLive(sym, c) {                               // today's forming can
   if (qd > last[0] && q.prev && (q.high !== q.low || q.price !== q.prev)) return c.concat([[qd, q.prev, hi, lo, q.price, 0]]);
   return c;
 }
+const LONG = {};                                       // ~2 years of daily candles per symbol (Worker ?history&range=2y), for 12M + EMA200
+async function ensureLong(sym) {
+  if (LONG[sym] !== undefined || !W()) return;
+  LONG[sym] = null;
+  try { const r = await fetch(W() + "/?history=" + encodeURIComponent(sym + ".NS") + "&range=2y"); if (r.ok) { const c = (await r.json()).candles || []; if (c.length > 150) LONG[sym] = c; } } catch (e) {}
+}
+const chartCandles = (sym) => (LONG[sym] && LONG[sym].length > candlesOf(sym).length ? LONG[sym] : candlesOf(sym));
+const RNG = {"1m": 21, "3m": 63, "6m": 126, "12m": 252};
 async function ensureHistory(sym) {
   if (candlesOf(sym).length || !W()) return;
   try {
@@ -938,15 +946,23 @@ function spark(candles, up) {
   const col = up ? "var(--up)" : "var(--dn)";
   return '<svg class="spark" viewBox="0 0 84 30"><polyline fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/></svg>';
 }
-function drawCandles(cv, candles, lines, live, cur) {
+const EMAC = {20: "#F5B83D", 50: "#4FC3F7", 200: "#E86CFF"};
+function emaSeries(vals, n) {                           // standard EMA seeded with the first n closes' average; null until n bars exist
+  const out = new Array(vals.length).fill(null); if (vals.length < n) return out;
+  const k = 2 / (n + 1); let e = vals.slice(0, n).reduce((a, b) => a + b, 0) / n; out[n - 1] = e;
+  for (let i = n; i < vals.length; i++) { e = vals[i] * k + e * (1 - k); out[i] = e; }
+  return out;
+}
+function drawCandles(cv, candles, lines, live, cur, nBars) {
   const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight;
   cv.width = Wd * dpr; cv.height = H * dpr;
   const g = cv.getContext("2d"); g.scale(dpr, dpr);
   const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
   const up = col("--up"), dn = col("--dn"), mut = col("--mut"), ink = col("--ink");
-  const c = candles.slice(-90);
+  const nb = nBars || 90, c = candles.slice(-nb), closes = candles.map((x) => x[4]);
+  const EM = {}; [20, 50, 200].forEach((n) => { EM[n] = emaSeries(closes, n).slice(-c.length); });
   if (!c.length) { g.fillStyle = mut; g.font = "12px system-ui"; g.fillText(W() ? "loading candles…" : "no candles yet (needs workerUrl)", 12, 22); return null; }
-  const vals = c.flatMap((x) => [x[2], x[3]]).concat(lines.map((l) => l.y)).concat(live ? [live] : []);
+  const vals = c.flatMap((x) => [x[2], x[3]]).concat(lines.map((l) => l.y)).concat(live ? [live] : []).concat([20, 50, 200].flatMap((n) => EM[n].filter((v) => v != null)));
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
   const left = 4, right = 76, top = 8, bot = 8, cw = (Wd - left - right) / c.length;
   const y = (p) => top + (hi - p) / (hi - lo) * (H - top - bot);
@@ -956,6 +972,11 @@ function drawCandles(cv, candles, lines, live, cur) {
     g.beginPath(); g.moveTo(x, y(k[2])); g.lineTo(x, y(k[3])); g.stroke();
     g.fillRect(x - Math.max(1, cw * 0.32), Math.min(y(k[1]), y(k[4])), Math.max(2, cw * 0.64), Math.max(1, Math.abs(y(k[1]) - y(k[4]))));
   });
+  g.lineWidth = 1.4; [20, 50, 200].forEach((n) => {                       // EMA lines under the labels
+    g.strokeStyle = EMAC[n]; g.beginPath(); let on = false;
+    EM[n].forEach((v, i) => { if (v == null) { on = false; return; } const x = left + i * cw + cw / 2; if (on) g.lineTo(x, y(v)); else { g.moveTo(x, y(v)); on = true; } });
+    g.stroke();
+  });
   g.font = "11px system-ui"; g.textBaseline = "middle";
   const draw = (p, color, label, dash) => {
     g.strokeStyle = color; g.fillStyle = color; g.setLineDash(dash ? [5, 4] : []); g.lineWidth = 1.2;
@@ -964,13 +985,15 @@ function drawCandles(cv, candles, lines, live, cur) {
   };
   lines.forEach((l) => draw(l.y, l.color, l.label, true));
   if (live) draw(live, ink, "now", false);
+  { let lx = 8; g.font = "11px system-ui"; g.textBaseline = "middle";
+    [20, 50, 200].forEach((n) => { const v = EM[n][EM[n].length - 1], t = "EMA" + n + " " + (v == null ? "needs " + n + "+ days" : num(v, 1)); g.fillStyle = EMAC[n]; g.fillRect(lx, H - 16, 10, 3); g.fillStyle = mut; g.fillText(t, lx + 14, H - 14); lx += g.measureText(t).width + 30; }); }
   if (cur != null) {                               // touch crosshair
     const i = Math.max(0, Math.min(c.length - 1, Math.floor((cur - left) / cw))), k = c[i], x = left + i * cw + cw / 2;
     g.strokeStyle = mut; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.setLineDash([]);
     const t = k[0] + "  O " + num(k[1], 1) + "  H " + num(k[2], 1) + "  L " + num(k[3], 1) + "  C " + num(k[4], 1);
     g.fillStyle = col("--card"); g.fillRect(4, 4, g.measureText(t).width + 12, 20); g.fillStyle = ink; g.fillText(t, 10, 14);
   }
-  return {n: c.length, left, cw};
+  return {n: c.length, left, cw, c};
 }
 function drawIntraday(cv, data, lines) {
   const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight; cv.width = Wd * dpr; cv.height = H * dpr;
@@ -1453,9 +1476,10 @@ function openSheet(sym, ctx) {
   const o = ctx.pos ? (pos || sig) : (sig || pos);
   const mq = (MI.quotes || []).find((x) => x.symbol === sym);
   if (mq && !Q[sym + ".NS"]) Q[sym + ".NS"] = {price: mq.price, prev: mq.prev, high: mq.high, low: mq.low, t: null, state: null};
-  SHEET = {sym, ns: sym + ".NS", o, mode: "daily", intra: null, cur: null, extra: !o};
+  SHEET = {sym, ns: sym + ".NS", o, mode: "daily", rng: "3m", intra: null, cur: null, extra: !o};
   $("#sheet").classList.add("on"); document.body.style.overflow = "hidden"; paintSheet();
   ensureHistory(sym).then(() => { if (SHEET && SHEET.sym === sym) drawSheetChart(); });
+  ensureLong(sym).then(() => { if (SHEET && SHEET.sym === sym) drawSheetChart(); });
   loadNews(sym);
   loadQuotes();
 }
@@ -1534,8 +1558,8 @@ function paintSheet() {
   let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div><button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + '</button> <button class="sm" data-act="close">✕</button></div></div>' +
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (EXTRA[sym] || {}).name || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
-    '<div class="chips" style="margin:8px 0"><button class="sm' + (S.mode === "daily" ? " on" : "") + '" data-mode="daily">6 months</button><button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today (5 min)</button></div>' +
-    '<canvas id="sheetcv" style="height:260px"></canvas><div class="note" id="sheettip">Touch and drag on the chart to inspect candles.</div>';
+    '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
+    (S.mode === "tv" ? tvEmbed(sym) : '<canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
   if (o && o.entry != null) {
     const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
     h += '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(o.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(o.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(o.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
@@ -1551,11 +1575,16 @@ function paintSheet() {
   h += evidenceCard(sym) + moverCard(sym) + newsCard(sym) + finCard(sym);
   $("#pane").innerHTML = h; drawSheetChart();
 }
+function tvEmbed(sym) {                                 // free TradingView widget (NSE, delayed ~15 min); add EMA from its Indicators button
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const u = "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent("NSE:" + sym.replace(/&/g, "_").replace(/-/g, "_")) + "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&withdateranges=1&hideideas=1&theme=" + (dark ? "dark" : "light") + "&style=1&timezone=Asia%2FKolkata&locale=en";
+  return '<iframe src="' + u + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe><div class="note">TradingView chart (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent("NSE:" + sym) + '" target="_blank" rel="noopener">Open full chart</a></div>';
+}
 async function drawSheetChart() {
   const S = SHEET; if (!S) return; const cv = $("#sheetcv"); if (!cv) return;
   const lines = S.o && S.o.entry != null ? levels(S.o) : [], q = quote(S.sym);
   if (S.mode === "daily") {
-    const geom = drawCandles(cv, withLive(S.sym, candlesOf(S.sym)), lines, q ? q.price : null, S.cur);
+    const geom = drawCandles(cv, withLive(S.sym, chartCandles(S.sym)), lines, q ? q.price : null, S.cur, RNG[S.rng] || 63);
     S.geom = geom;
   } else {
     if (!S.intra && W()) { drawIntraday(cv, null, lines); try { const r = await fetch(W() + "/?intraday=" + encodeURIComponent(S.ns)); S.intra = r.ok ? await r.json() : {points: []}; } catch (e) { S.intra = {points: []}; } if (SHEET !== S) return; }
@@ -1566,7 +1595,7 @@ function sheetPointer(e) {
   const S = SHEET; if (!S || S.mode !== "daily") return;
   const cv = $("#sheetcv");
   S.cur = ptrX(e, cv); drawSheetChart();
-  const c = withLive(S.sym, candlesOf(S.sym)).slice(-90), g = S.geom; if (g) { const k = c[Math.max(0, Math.min(c.length - 1, Math.floor((S.cur - g.left) / g.cw)))]; if (k) $("#sheettip").textContent = k[0] + " · vol " + num(k[5], 0); }
+  const g = S.geom, c = g ? g.c : []; if (g) { const k = c[Math.max(0, Math.min(c.length - 1, Math.floor((S.cur - g.left) / g.cw)))]; if (k) $("#sheettip").textContent = k[0] + " · vol " + num(k[5], 0); }
 }
 
 // ------------------------------------------------------------------ explore / lookup
@@ -1664,7 +1693,7 @@ document.addEventListener("click", (e) => {
   else if (d.act === "close") closeSheet();
   else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
   else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
-  else if (d.mode && SHEET) { SHEET.mode = d.mode; paintSheet(); }
+  else if (d.mode && SHEET) { SHEET.mode = d.mode; if (d.rng) SHEET.rng = d.rng; paintSheet(); }
   else if (d.search) lookup($("#q").value);
   else if (d.quick) { $("#q").value = d.quick; const sg = $("#sug"); if (sg) sg.innerHTML = ""; lookup(d.quick); }
   else if (d.run) runWorkflow(d.run);

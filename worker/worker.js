@@ -4,7 +4,7 @@
 // GET ?fii=1 -> {"results":[{"url":...,"status":200,"json":{...}}]}  (FII/DII daily flows relayed from fii.markets, cached 10 min)
 // GET ?intraday=RELIANCE.NS -> {"symbol":..., "prev":..., "points": [[epochSeconds, close, volume], ...]} (today's 5-minute bars, cached 2 min)
 // GET ?news=RELIANCE&name=Reliance%20Industries -> {"items":[{title,link,source,t}]} (free Google News headlines of the last 3 days, cached 15 min)
-// GET ?history=RELIANCE.NS -> {"symbol":..., "candles": [[date,o,h,l,c,v], ...]} (6 months of daily candles, cached 15 min)
+// GET ?history=RELIANCE.NS[&range=6mo|1y|2y] -> {"symbol":..., "candles": [[date,o,h,l,c,v], ...]} (6 months of daily candles, cached 15 min)
 // Only NSE symbols (ABC.NS) and index symbols (^ABC) are allowed, at most 40 per request; answers are cached 60 s.
 
 const ALLOWED = /^(\^[A-Z0-9]{2,15}|[A-Z0-9&-]{1,20}\.NS|[A-Z]{1,6}=[FX])$/;   // =F futures (GC=F gold, SI=F silver), =X currency (USDINR=X)
@@ -73,12 +73,13 @@ async function intraday(sym, ctx) {
   return resp;
 }
 
-async function history(sym, ctx) {
+async function history(sym, ctx, range) {
+  range = /^(6mo|1y|2y|5y)$/.test(range || "") ? range : "6mo";
   if (!ALLOWED.test(sym)) return new Response(JSON.stringify({ error: "symbol not allowed" }), { status: 400, headers: CORS });
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const key = new Request("https://history.local/" + sym);
+  const key = new Request("https://history.local/" + sym + "/" + range);
   if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
-  const url = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=1d&range=6mo";
+  const url = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=1d&range=" + range;
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; scanner-dashboard)", Accept: "application/json" } });
   const candles = res.ok ? parseHistory(await res.json()) : null;
   if (!candles || !candles.length) return new Response(JSON.stringify({ error: "no data" }), { status: 502, headers: CORS });
@@ -378,7 +379,7 @@ async function handle(request, ctx) {
   if (url.searchParams.has("market")) return marketIntelligence(request, ctx);
   if (url.searchParams.get("intraday")) return intraday(url.searchParams.get("intraday").trim().toUpperCase(), ctx);
   if (url.searchParams.get("news")) return stockNews(url.searchParams.get("news").trim().toUpperCase(), url.searchParams.get("name") || "", ctx);
-  if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx);
+  if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx, url.searchParams.get("range"));
   const symbols = [...new Set((url.searchParams.get("symbols") || "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean))];
   if (!symbols.length) return new Response(JSON.stringify({ error: "pass ?symbols=A.NS,B.NS" }), { status: 400, headers: CORS });
   if (symbols.length > MAX_SYMBOLS) return new Response(JSON.stringify({ error: "too many symbols" }), { status: 400, headers: CORS });
