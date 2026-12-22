@@ -78,7 +78,6 @@ NEGATIVE_RULES = [
     ("weak results", _rx(r"\bnet loss\b|\bloss widens\b|\bprofit (?:falls|drops|declines|slumps|plunges|dips)\b|\bweak (?:results|numbers|earnings|quarter)\b|\bmisses? (?:estimates|expectations)\b|\bdisappoint\w+|\bmargin (?:pressure|contraction)\b|\b(?:cuts?|lowers?) guidance\b")),
     ("management exit", _rx(r"\b(?:ceo|cfo|md|chairman|director|chief)\b[^.]{0,30}\bresign\w*|\bresign\w*[^.]{0,30}\b(?:ceo|cfo|md|chairman|director)\b|\bresigns?\b")),
     ("operational / legal", _rx(r"\bshutdown\b|\bplant (?:fire|closure)\b|\brecall\w*|\bpenalt\w+|\bshow[- ]cause\b|\blawsuit\b|\blitigation\b|\btax demand\b|\b(?:legal|tax|demand|recovery) notice\b")),
-    ("sharp fall", _rx(r"\b(?:slumps?|tumbles?|plunges?|crash\w*|sell-?off|nosedive|hammered)\b")),
 ]
 STRONG_RULES = [
     ("buyback", _rx(r"\b(?:approv\w+|announc\w+|launch\w+|opens?)\b[^.]{0,40}\bbuy-?back\b|\bbuy-?back\b[^.]{0,40}\b(?:approv\w+|at a premium|offer opens?)\b")),
@@ -110,7 +109,6 @@ MILD_RULES = [
     ("buyback / dividend / bonus", _rx(r"\b(?:buy-?back|dividend|bonus issue)\b")),
     ("expansion / partnership", _rx(r"\b(?:expansion|capacity addition|capex|launch\w*|partnership|tie-?up|mou|joint venture)\b")),
     ("deal / stake buy", _rx(r"\b(?:acquir\w+|acquisition|merger|takeover|buys? stake|stake buy)\b")),
-    ("price strength", _rx(r"\b(?:surges?|rallies|rally|jumps?|soars?|gains|record high)\b")),
 ]
 AMT_INR = re.compile(r"(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)\s*(lakh crore|crores?|cr|bn|billion|mn|million|lakh)?\b", re.I)
 AMT_USD = re.compile(r"(?:\$|usd\s*)\s*([\d,]+(?:\.\d+)?)\s*(billion|bn|million|mn)\b", re.I)
@@ -132,6 +130,17 @@ def amount_cr(text: str) -> Optional[float]:
         cr = v * (850.0 if m.group(2).lower() in ("billion", "bn") else 8.5) * (USD_INR / 85.0)
         best = cr if best is None else max(best, cr)
     return best
+
+
+# Price-move reports and market wraps are not news about the business: "shares tumble 5%", "top gainers and losers",
+# "stocks to watch", "buzzing in trade", index / sector moves. They never count, unless the headline also carries a real event.
+_MOVE = r"(?:jump\w*|surg\w*|soar\w*|rall\w*|climb\w*|gain\w*|ris(?:e|es|en|ing)|rose|fall\w*|fell|drop\w*|slip\w*|slid\w*|slump\w*|tumbl\w*|plung\w*|crash\w*|sink\w*|sank|dip\w*|zoom\w*|tank\w*|rebound\w*|trade[sd]?|trading|settle[sd]?|hit|hits|spike\w*|skid\w*|extend\w*|decline\w*|advance\w*)"
+NOISE_RX = _rx(r"\b(?:top (?:gainers|losers)|gainers (?:and|&) losers|stocks? to (?:watch|buy|sell|bet on)|stocks? (?:in|on) (?:focus|radar|news)|in focus|in the news|buzz\w*|market (?:wrap|today|update|live|outlook)|closing bell|opening bell|stock market|sensex|nifty(?: \w+)?|indices|index|midcaps?|smallcaps?|largecaps?|bulls?|bears?|technical (?:view|analysis|outlook|pick)|breakout|support and resistance|52-?week (?:high|low)|all-?time (?:high|low)|record high|intraday|f&o|options?)\b"
+               rf"|\b(?:shares?|stocks?|scrips?)\b[^.;:]{{0,45}}\b{_MOVE}\b|\b{_MOVE}\b[^.;:]{{0,25}}\b\d{{1,3}}(?:\.\d+)?\s*(?:%|per ?cent)")
+
+
+def is_noise(title: str) -> bool:
+    return bool(NOISE_RX.search(title or ""))
 
 
 def classify(title: str, text: str = "", mcap_cr: Optional[float] = None) -> dict:
@@ -412,6 +421,10 @@ def build_item(raw: list, symbol: str, name: str, mcap_cr: Optional[float], now_
         c = classify(r["title"], r.get("text", ""), mcap_cr)
         nse = r.get("via") == "nse"
         specific = nse or r.get("via") == "yahoo_related" or is_specific(f"{r['title']} {r.get('text', '')}", name, symbol)
+        if not specific:
+            continue                                      # about another company, a sector or the whole market: not evidence for THIS stock
+        if not c["labels"] and not nse and is_noise(r["title"]):
+            continue                                      # a price-move report / market wrap with no real event in it
         credible = nse or is_credible(r.get("source", ""))
         impact = c["impact"]
         if impact == "strong_positive" and not (specific and credible):

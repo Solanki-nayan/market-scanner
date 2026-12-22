@@ -140,12 +140,12 @@ def test_unverifiable_big_claims_are_only_mild():
     blog = ni.build_item([raw("Acme wins Rs 1,200 crore order", source="Random Blog")], "ACME", "Acme Limited", 5000, NOW_TS)
     assert blog["impact"] == "mild_positive"                                                       # not credible
     other = ni.build_item([raw("Rival wins Rs 1,200 crore order")], "ACME", "Acme Limited", 5000, NOW_TS)
-    assert other["impact"] == "mild_positive"                                                      # not about this company
+    assert other["impact"] == "neutral" and other["items"] == []                                   # not about this company: ignored
 
 
 def test_severe_needs_to_be_about_the_company_but_negative_still_counts():
     unrelated = ni.build_item([raw("SEBI probe into Sector Peer Ltd")], "ACME", "Acme Limited", 5000, NOW_TS)
-    assert unrelated["impact"] == "negative" and unrelated["flags"] == []                          # caution, not a veto
+    assert unrelated["impact"] == "neutral" and unrelated["flags"] == [] and unrelated["items"] == []   # another company: ignored
     own = ni.build_item([raw("SEBI probe into Acme Limited promoters")], "ACME", "Acme Limited", 5000, NOW_TS)
     assert own["impact"] == "severe_negative" and "probe" in own["flags"]
 
@@ -342,3 +342,14 @@ def test_fetch_inputs_collects_news_and_nse_results_date(tmp_path):
     off = cv.fetch_inputs(CFG, ASOF, BULL, ["ACME"], tmp_path / "fin.json", fin_fetch=lambda s, t: {}, deals_path=tmp_path / "none.json",
                           surveillance_fetch=lambda: None, use_news=False, nse=Nse(), news_collect=collect)
     assert off.news == {}                                                                         # --no-news means no news fetch
+
+
+def test_price_move_reports_and_market_wraps_are_ignored_but_real_events_stay():
+    noise = ["Top gainers and losers: Acme Limited shares tumble 5%", "Nifty Bank plunges 1,000 points, Acme Limited among losers",
+             "Acme Limited shares jump 6% in trade", "Acme Limited stock buzzing today", "Acme Limited hits 52-week low"]
+    for t in noise:
+        assert ni.build_item([raw(t)], "ACME", "Acme Limited", 5000, NOW_TS)["items"] == [], t
+    ev = ni.build_item([raw("Acme Limited shares jump 8% after bagging Rs 1,200 crore order")], "ACME", "Acme Limited", 5000, NOW_TS)
+    assert len(ev["items"]) == 1 and ev["impact"] == "strong_positive"
+    res = ni.build_item([raw("Acme Limited Q3 profit rises 8%")], "ACME", "Acme Limited", 5000, NOW_TS)
+    assert len(res["items"]) == 1
