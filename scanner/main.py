@@ -349,6 +349,26 @@ def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, 
         print(f"[dashboard] could not write docs/data.json: {exc}")
 
 
+def _publish_prelim_regime(regime: dict, as_of: str) -> None:
+    """The morning brief reads Nifty up to the latest close; the dashboard only learns that after a full stock scan,
+    which can lag (the data provider publishes late). Keep the site and Telegram on the same reading: store the
+    newer regime beside the scan's own. The next full scan rewrites data.json and clears it."""
+    try:
+        import json
+        from . import export
+        path = Path(DATA_DIR).parent / "docs" / "data.json"
+        if not path.exists():
+            return
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if str(payload.get("data_date", "")) >= as_of:
+            payload.pop("regime_prelim", None)
+        else:
+            payload["regime_prelim"] = export._clean({**regime, "as_of": as_of})
+        export.write(path, payload)
+    except Exception as exc:
+        print(f"[morning] could not publish the preliminary regime: {exc}")
+
+
 # ---------------------------------------------------------------- morning
 def run_morning(args, cfg: Config) -> int:
     if not args.dry_run and not telegram.is_configured(cfg):
@@ -400,6 +420,8 @@ def run_morning(args, cfg: Config) -> int:
                                       cfg.breadth_min_pct50, None if args.demo else data.load_vix(), cfg.vix_high)
     ref = bench if bench is not None else (next(iter(prices.values())) if prices else None)
     data_date = ref.index[-1].date().isoformat() if ref is not None and len(ref) else "n/a"
+    if not args.demo and not args.dry_run:
+        _publish_prelim_regime(regime, data_date)
 
     pending, open_rows = [], []
     for _, row in tracker.active().iterrows():

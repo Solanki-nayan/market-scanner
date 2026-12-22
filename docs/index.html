@@ -1031,14 +1031,15 @@ function checkFull(c) {
 }
 
 // ---------------------------------------------------------------- redesign components (additive)
+const rgNow = () => (D && D.regime_prelim && D.regime_prelim.as_of > (D.data_date || "")) ? D.regime_prelim : ((D && D.regime) || {});   // morning brief can refresh the reading with newer Nifty closes
 function verdictCard(compact) {
-  const R = (D && D.regime) || {}, lv = LEVEL[R.level];
+  const R = rgNow(), lv = LEVEL[R.level];
   if (!lv) return compact ? "" : '<div class="verdict"><div class="vl">Market condition</div><div class="vs">Appears after the next scan</div></div>';
   const c = R.conditions || [];
   const pips = c.length ? '<div class="pips" style="grid-template-columns:repeat(' + c.length + ',1fr)">' + c.map((x) => '<i class="' + (x.ok === true ? "m" : x.ok === false ? "x" : "") + '" title="' + esc(x.label + (x.detail ? " · " + x.detail : "")) + '"></i>').join("") + "</div>" : "";
   const NOTE = {BULL: "All setups are active.", NEUTRAL: "Only setups scoring 75+ are shown. Short-term momentum is off and position size is halved.", BEAR: "Swing, short and mid setups are switched off. Only long-term ideas are shown.", UNKNOWN: "Nifty data unavailable; treated as neutral."};
   const CHIP = {BULL: "All setups on", NEUTRAL: "Neutral filter", BEAR: "Setups off", UNKNOWN: "Unknown"};
-  return '<div class="verdict' + (compact ? " compact" : "") + '"><div class="vt"><div><div class="vl">' + lv[0] + '</div><div class="vs">' + (R.total ? R.met + " of " + R.total + " conditions met" : "Nifty trend, breadth and India VIX") + '</div></div><span class="chipn ' + esc(R.state || "") + '">' + (CHIP[R.state] || "") + "</span></div>" + pips + (compact ? "" : '<div class="vn">' + (NOTE[R.state] || "") + "</div>") + "</div>";
+  return '<div class="verdict' + (compact ? " compact" : "") + '"><div class="vt"><div><div class="vl">' + lv[0] + '</div><div class="vs">' + (R.total ? R.met + " of " + R.total + " conditions met" : "Nifty trend, breadth and India VIX") + '</div></div><span class="chipn ' + esc(R.state || "") + '">' + (CHIP[R.state] || "") + "</span></div>" + pips + (compact ? "" : '<div class="vn">' + (NOTE[R.state] || "") + (R.as_of && R.as_of > (D.data_date || "") ? " <b>Preliminary</b>: Nifty to " + esc(R.as_of) + " close. The stock scan for that day is not complete yet, so ideas still come from " + esc(D.data_date) + "." : "") + "</div>") + "</div>";
 }
 function slotRow(all) {
   return '<div class="slots">' + ["SWING", "SHORT", "MID", "LONG"].map((k) => { const n = all.filter((x) => x.style === k).length;
@@ -1357,7 +1358,7 @@ function segBreadth(R) {
   }).join("");
 }
 function marketView() {
-  const R = D.regime || {}, lv = LEVEL[R.level] || ["Unknown", "#667085"], b = R.breadth || null;
+  const R = rgNow(), lv = LEVEL[R.level] || ["Unknown", "#667085"], b = R.breadth || null;
   let h = banner() + verdictCard() + '<div class="card"><div class="row">' + (R.level ? '<span class="pill" style="background:' + lv[1] + '">' + lv[0] + '</span><span class="k">setups: ' + esc(R.state || "?") + "</span>" : '<span class="k">Market condition appears after the next scan</span>') + "</div>" +
     '<div class="grid">' + (R.close != null ? '<div><div class="k">' + (Q["^NSEI"] ? "Nifty (live)" : "Nifty (last close)") + '</div><div class="v">' + num(Q["^NSEI"] ? Q["^NSEI"].price : R.close, 0) + (Q["^NSEI"] ? ' <span class="' + cls(chgOf(Q["^NSEI"])) + '" style="font-size:12px">' + pct(chgOf(Q["^NSEI"])) + "</span>" : "") + '</div></div>' + (R.ema20 != null ? '<div><div class="k">20-EMA</div><div class="v">' + num(R.ema20, 0) + '</div></div>' : "") + '<div><div class="k">50-EMA</div><div class="v">' + num(R.ema50, 0) + '</div></div><div><div class="k">200-EMA</div><div class="v">' + num(R.ema200, 0) + "</div></div>" : "") +
     (R.vix != null || Q["^INDIAVIX"] ? '<div><div class="k">India VIX' + (Q["^INDIAVIX"] ? " (live)" : "") + '</div><div class="v">' + num(Q["^INDIAVIX"] ? Q["^INDIAVIX"].price : R.vix, 1) + "</div></div>" : "") + "</div>" +
