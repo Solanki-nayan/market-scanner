@@ -201,6 +201,28 @@
    "trailingPE": 27.277561
   }
  },
+ "ALICON": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 64.148,
+   "earningsGrowth": 0.273,
+   "freeCashflow": 160171504,
+   "industry": "Metal Fabrication",
+   "interest_cover": 2.1463711854759855,
+   "marketCap": 16389935104,
+   "operatingCashflow": 1687634048,
+   "pegRatio": 2.02,
+   "priceToBook": 2.551637,
+   "profitMargins": 0.0187,
+   "profit_cagr": -0.1250899247511683,
+   "returnOnAssets": 0.03934,
+   "returnOnEquity": 0.06406,
+   "revenueGrowth": 0.518,
+   "roce": 0.11518643559822662,
+   "sector": "Industrials",
+   "trailingPE": 41.252056
+  }
+ },
  "ANANDRATHI": {
   "fetched": "2026-11-30",
   "info": {
@@ -909,6 +931,28 @@
    "revenueGrowth": 0.776,
    "sector": "Consumer Cyclical",
    "trailingPE": 693.4906
+  }
+ },
+ "FAZE3Q": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 77.642,
+   "freeCashflow": -1383612544,
+   "industry": "Textile Manufacturing",
+   "interest_cover": 3.16032887975334,
+   "marketCap": 16887781376,
+   "operatingCashflow": 375600000,
+   "pegRatio": 5.92,
+   "priceToBook": 3.4781952,
+   "profitMargins": 0.0512,
+   "profit_cagr": -0.16805567776279118,
+   "returnOnAssets": 0.058909997,
+   "returnOnEquity": 0.112749994,
+   "revenueGrowth": 0.278,
+   "revenue_cagr": 0.18255165908237103,
+   "roce": 0.12167616334283,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 32.741554
   }
  },
  "FLUOROCHEM": {
@@ -2206,6 +2250,28 @@
    "trailingPE": 30.716196
   }
  },
+ "SALSTEEL": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 313.985,
+   "earningsGrowth": 0.636,
+   "freeCashflow": -4612775424,
+   "industry": "Steel",
+   "interest_cover": 0.9802871244957784,
+   "marketCap": 12447041536,
+   "operatingCashflow": -1494819968,
+   "pegRatio": 0.45,
+   "priceToBook": 7.7578273,
+   "profitMargins": 0.07784,
+   "returnOnAssets": 0.03742,
+   "returnOnEquity": 0.19795,
+   "revenueGrowth": 1.189,
+   "revenue_cagr": -0.25207561445183746,
+   "roce": 0.039587753619449155,
+   "sector": "Basic Materials",
+   "trailingPE": 54.76433
+  }
+ },
  "SANATHAN": {
   "fetched": "2026-12-17",
   "info": {
@@ -2398,6 +2464,28 @@
    "trailingPE": 34.428345
   }
  },
+ "SMSPHARMA": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 41.471,
+   "earningsGrowth": 0.5,
+   "freeCashflow": -1086238080,
+   "industry": "Drug Manufacturers - General",
+   "interest_cover": 6.27409202720301,
+   "marketCap": 48872308736,
+   "operatingCashflow": 1226579968,
+   "pegRatio": 11.68,
+   "priceToBook": 5.7932477,
+   "profitMargins": 0.120170005,
+   "returnOnAssets": 0.070310004,
+   "returnOnEquity": 0.14878,
+   "revenueGrowth": 0.304,
+   "revenue_cagr": 0.19320682760631014,
+   "roce": 0.13745210448051137,
+   "sector": "Healthcare",
+   "trailingPE": 41.22038
+  }
+ },
  "SONACOMS": {
   "fetched": "2026-11-30",
   "info": {
@@ -2549,6 +2637,29 @@
    "roce": 0.08294547448534563,
    "sector": "Consumer Defensive",
    "trailingPE": 66.96564
+  }
+ },
+ "TATVA": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 20.867,
+   "earningsGrowth": 1.163,
+   "freeCashflow": -1100297472,
+   "industry": "Specialty Chemicals",
+   "interest_cover": 22.77578304048892,
+   "marketCap": 39817957376,
+   "operatingCashflow": 144320000,
+   "pegRatio": 6.52,
+   "priceToBook": 4.8878393,
+   "profitMargins": 0.096820004,
+   "profit_cagr": -0.02581821453536981,
+   "returnOnAssets": 0.05503,
+   "returnOnEquity": 0.0802,
+   "revenueGrowth": 0.759,
+   "revenue_cagr": 0.06093014487785209,
+   "roce": 0.07542384565857829,
+   "sector": "Basic Materials",
+   "trailingPE": 63.27881
   }
  },
  "TECHM": {
@@ -2745,6 +2856,29 @@
    "roce": 0.19460551348497498,
    "sector": "Basic Materials",
    "trailingPE": 24.177624
+  }
+ },
+ "WHEELS": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 50.371,
+   "earningsGrowth": 0.909,
+   "freeCashflow": -3866562560,
+   "industry": "Auto Parts",
+   "interest_cover": 2.75493075954679,
+   "marketCap": 58825879552,
+   "operatingCashflow": 678800000,
+   "pegRatio": 1.25,
+   "priceToBook": 3.5585735,
+   "profitMargins": 0.031240001,
+   "profit_cagr": 0.40955068516711246,
+   "returnOnAssets": 0.0586,
+   "returnOnEquity": 0.15587,
+   "revenueGrowth": 0.354,
+   "revenue_cagr": 0.056042361466650537,
+   "roce": 0.2242757584039355,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 27.943089
   }
  },
  "WOCKPHARMA": {

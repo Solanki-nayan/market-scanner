@@ -1,48 +1,174 @@
 {
  "breadth": {
-  "adv": 496,
-  "dec": 482,
-  "highs": 54,
-  "lows": 20,
-  "n": 980,
-  "pct20": 45.30612244897959,
-  "pct200": 48.87755102040816,
-  "pct50": 46.63265306122449,
+  "adv": 298,
+  "dec": 683,
+  "highs": 42,
+  "lows": 33,
+  "n": 981,
+  "pct20": 39.9592252803262,
+  "pct200": 46.38124362895005,
+  "pct50": 43.730886850152906,
   "segments": {
    "LARGE": {
-    "adv": 59,
-    "dec": 39,
-    "highs": 6,
-    "lows": 1,
-    "n": 98,
-    "pct20": 53.06122448979592,
-    "pct200": 62.244897959183675,
-    "pct50": 65.3061224489796
+    "adv": 24,
+    "dec": 73,
+    "highs": 4,
+    "lows": 2,
+    "n": 97,
+    "pct20": 43.29896907216495,
+    "pct200": 57.73195876288659,
+    "pct50": 57.73195876288659
    },
    "MID": {
-    "adv": 83,
-    "dec": 61,
-    "highs": 8,
-    "lows": 5,
-    "n": 145,
-    "pct20": 47.58620689655172,
-    "pct200": 47.58620689655172,
-    "pct50": 49.6551724137931
+    "adv": 28,
+    "dec": 119,
+    "highs": 3,
+    "lows": 6,
+    "n": 147,
+    "pct20": 34.01360544217687,
+    "pct200": 45.57823129251701,
+    "pct50": 41.49659863945578
    },
    "SMALL": {
-    "adv": 354,
-    "dec": 382,
-    "highs": 40,
-    "lows": 14,
+    "adv": 246,
+    "dec": 491,
+    "highs": 35,
+    "lows": 25,
     "n": 737,
-    "pct20": 43.82632293080054,
-    "pct200": 47.35413839891452,
-    "pct50": 43.55495251017639
+    "pct20": 40.70556309362279,
+    "pct200": 45.047489823609226,
+    "pct50": 42.33378561736771
    }
   }
  },
  "catchup_tried_for": "2026-12-14",
  "last_morning_date": "2026-12-21",
- "last_scan_at": "2026-12-18T23:22+05:30",
- "last_scan_data_date": "2026-12-18"
+ "last_scan_at": "2026-12-22T14:24+05:30",
+ "last_scan_data_date": "2026-12-21",
+ "thesis_alerted": {
+  "2026-11-27-ACE-LONG": [
+   "heavy_selling:WATCH"
+  ],
+  "2026-11-27-BANKINDIA-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-27-HEROMOTOCO-MID": [
+   "below_ema:WATCH",
+   "news_negative:WATCH"
+  ],
+  "2026-11-27-MOTILALOFS-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-27-MOTILALOFS-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-27-OBEROIRLTY-MID": [
+   "below_ema:WATCH"
+  ],
+  "2026-11-27-TECHM-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-27-UNIONBANK-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-30-BOSCHLTD-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-30-FEDERALBNK-MID": [
+   "below_ema:WATCH"
+  ],
+  "2026-11-30-ICICIBANK-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-30-LTTS-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-11-30-RADICO-MID": [
+   "below_ema:WATCH"
+  ],
+  "2026-12-01-ANGELONE-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-01-MAHABANK-LONG": [
+   "gap_down:WATCH",
+   "heavy_selling:WATCH",
+   "news_severe:EXIT"
+  ],
+  "2026-12-01-PNB-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-01-TECHM-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-03-PVRINOX-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-04-UNIONBANK-SHORT": [
+   "below_ema:WATCH",
+   "news_negative:WATCH"
+  ],
+  "2026-12-07-AETHER-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-07-DRREDDY-MID": [
+   "heavy_selling:WATCH",
+   "news_negative:WATCH",
+   "trend_break:EXIT"
+  ],
+  "2026-12-07-KALYANKJIL-SHORT": [
+   "news_negative:WATCH",
+   "pledge:WATCH"
+  ],
+  "2026-12-07-PERSISTENT-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-10-PNB-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-11-CEATLTD-MID": [
+   "below_ema:WATCH"
+  ],
+  "2026-12-11-INDIGO-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-11-LODHA-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-11-WELCORP-LONG": [
+   "news_negative:WATCH",
+   "surveillance:WATCH"
+  ],
+  "2026-12-14-CUPID-SHORT": [
+   "surveillance:WATCH"
+  ],
+  "2026-12-14-EIHOTEL-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-14-KOTAKBANK-LONG": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-15-SUNPHARMA-MID": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-15-WELSPUNLIV-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-16-ATHERENERG-SHORT": [
+   "news_negative:WATCH",
+   "surveillance:WATCH"
+  ],
+  "2026-12-16-LAURUSLABS-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-16-LGEINDIA-LONG": [
+   "heavy_selling:WATCH",
+   "news_negative:WATCH"
+  ],
+  "2026-12-17-ASTERDM-MID": [
+   "pledge:WATCH"
+  ],
+  "2026-12-17-CHALET-MID": [
+   "pledge:WATCH"
+  ]
+ }
 }
