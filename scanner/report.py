@@ -340,7 +340,7 @@ def build_scan_messages(run: ScanRun, cfg: Config) -> list:
         shown = sorted((s for s in run.signals if getattr(s, "hc_tag", "")), key=lambda x: (x.hc_tag != "HC", -x.score))
         if shown:
             body = "\n\n".join(_fmt_signal(i, s, cfg, state, run.regime.get('vix')) + "\n" + _fmt_evidence(s) for i, s in enumerate(shown, 1))
-            blocks.append(f"🎯 <b>HIGH-CONVICTION IDEAS</b> ({len(shown)} today, at most {cfg.hc_max_per_day})\n\n{body}")
+            blocks.append(f"🎯 <b>HIGH-CONVICTION IDEAS</b> ({len(shown)} today)\n\n{body}")
         else:
             blocks.append(_hc_none_block(run))
         n_other = sum(1 for s in run.signals if not getattr(s, "hc_tag", ""))

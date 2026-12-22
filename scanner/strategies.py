@@ -552,7 +552,7 @@ def pick_watch(watch: list, picked: list, cfg: Config, sectors: Optional[dict] =
         return []
     have = {s.symbol for s in picked}
     n_swing = sum(1 for s in picked if s.style == "SWING")
-    room = max(0, min(cfg.swing_watch_max, cfg.max_signals.get("SWING", 3) - n_swing))
+    room = max(0, min(cfg.swing_watch_max, 3 - n_swing))
     out, per_sector = [], {}
     for w in sorted(watch, key=lambda x: -x["score"]):
         if len(out) >= room:

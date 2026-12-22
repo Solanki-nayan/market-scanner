@@ -21,7 +21,8 @@ def test_new_defaults():
     c = Config()
     assert c.min_fresh_share == pytest.approx(0.80) and c.partial_fresh_share == pytest.approx(0.70)
     assert c.same_day_fill is False
-    assert c.max_signals == {"SWING": 3, "SHORT": 3, "MID": 3, "LONG": 3} and c.max_tactical_total == 9
+    assert c.max_signals["SWING"] >= 999 and c.max_tactical_total >= 999 and c.hc_max_per_day >= 999    # no caps
+    assert c.enabled_styles == ("SWING", "SHORT")
     assert c.per_trade_amount == 10000 and c.per_trade_band_pct == 10
 
 
@@ -199,10 +200,12 @@ def _sig(symbol, style, score, issue="2026-12-16"):
 
 def test_three_ideas_of_each_type():
     sigs = [_sig(f"{st}{i}", st, 90 - i) for st in ("SWING", "SHORT", "MID", "LONG") for i in range(6)]
-    top = S.pick_top(sigs, Config(), {})
+    import dataclasses
+    top = S.pick_top(sigs, dataclasses.replace(Config(), max_signals={"SWING": 3, "SHORT": 3, "MID": 3, "LONG": 3}, max_tactical_total=9), {})
     for st in ("SWING", "SHORT", "MID", "LONG"):
         assert sum(1 for s in top if s.style == st) == 3
     assert len(top) == 12
+    assert len(S.pick_top(sigs, Config(), {})) == 24                      # default: no cap, everything that passed
 
 
 def test_swing_funnel_counts_are_a_funnel():

@@ -112,7 +112,9 @@ def test_bear_market_switches_the_lane_off_and_cap_applies():
     inp.delivery = {"AAA": 60.0, "BBB": 65.0}
     inp.news = {"AAA": GOOD_NEWS, "BBB": {**GOOD_NEWS, "items": [dict(GOOD_NEWS["items"][0], title="BBB wins big order")]}}
     out = run(prices, inp, slots=3)
-    assert len(out["ideas"]) == 1                                                         # cat_max_per_day = 1
+    assert len(out["ideas"]) == 2                                                         # no cap by default: both pass
+    import dataclasses
+    assert len(run(prices, inp, slots=3, cfg=dataclasses.replace(Config(), cat_max_per_day=1))["ideas"]) == 1
 
 
 def test_by_tag_reports_each_group_separately():

@@ -219,7 +219,8 @@ def _ev(sym, agree, strength, score=80.0, sector="S", qualifies=True):
 
 
 def test_select_caps_at_three_and_two_per_sector():
-    cfg = Config()
+    import dataclasses
+    cfg = dataclasses.replace(Config(), hc_max_per_day=3, hc_max_per_sector=2)          # the caps still work when set; the default is no cap
     ev = [_ev("A", 4, 3.0, sector="X"), _ev("B", 3, 2.5, sector="X"), _ev("C", 3, 2.0, sector="X"),
           _ev("D", 3, 1.5, sector="Y"), _ev("E", 3, 1.0, sector="Z")]
     ideas, blocked = cv.select(ev, cfg)
@@ -354,3 +355,15 @@ def test_scan_survives_a_broken_layer(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cv, "run_layer", boom)
     assert main.main(["scan", "--demo", "--dry-run", "--log", str(tmp_path / "log.csv")]) == 0
     assert "[hc] layer skipped" in capsys.readouterr().out
+
+
+def test_no_cap_by_default_every_passing_idea_is_shown():
+    cfg = Config()
+    ev = [_ev("A", 4, 3.0, sector="X"), _ev("B", 3, 2.5, sector="X"), _ev("C", 3, 2.0, sector="X"),
+          _ev("D", 3, 1.5, sector="Y"), _ev("E", 3, 1.0, sector="Z")]
+    ideas, blocked = cv.select(ev, cfg)
+    assert [s.symbol for s in ideas] == ["A", "B", "C", "D", "E"] and not blocked
+
+
+def test_mid_and_long_are_paused_by_default():
+    assert Config().enabled_styles == ("SWING", "SHORT")

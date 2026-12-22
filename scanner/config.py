@@ -65,13 +65,16 @@ class Config:
     long_candidates: int = 40               # how many uptrend stocks get a fundamentals check
     long_min_fund_score: float = 60.0
     # Fewer, better, more spread-out ideas: caps per style, for all tactical styles together, and per sector.
-    max_signals: dict = field(default_factory=lambda: {"SWING": 3, "SHORT": 3, "MID": 3, "LONG": 3})   # at most 3 ideas of EACH type
-    max_tactical_total: int = 9             # SWING + SHORT + MID together (3 + 3 + 3)
+    # Which idea types are generated. Mid- and long-term are paused (existing positions keep being tracked to their exit).
+    enabled_styles: tuple = field(default_factory=lambda: tuple(x.strip().upper() for x in os.environ.get("ENABLED_STYLES", "SWING,SHORT").split(",") if x.strip()))
+    # No count caps: every idea that passes the rules is shown (the limits below are just "very large").
+    max_signals: dict = field(default_factory=lambda: {"SWING": 999, "SHORT": 999, "MID": 999, "LONG": 999})
+    max_tactical_total: int = 999
     swing_watch_max: int = 3                # display-only "near breakout" names shown when fewer than 3 SWING signals fire (never logged or tracked)
     max_open_positions: int = 0             # 0 = no cap. If set, open + pending ideas never exceed it (paper-trade logs fill up fast, so keep 0 while collecting results)
     breakeven_r: float | None = None        # exit rule to TEST in the backtest (variants): stop moves to entry after +this many R
     earnings_warn_days: int = 7             # warn when results are due within this many days
-    max_per_sector: int = 2                 # per sector within tactical ideas, and again within LONG ideas
+    max_per_sector: int = 999               # no sector cap
     max_hold: dict = field(default_factory=lambda: {"SWING": 15, "SHORT": 40, "MID": 120, "LONG": 500})
     cooldown_days: dict = field(default_factory=lambda: {"SWING": 7, "SHORT": 14, "MID": 30, "LONG": 60})
 
@@ -114,8 +117,8 @@ class Config:
     # ---- high-conviction layer (scanner/conviction.py): strict, rule-based, free; fewer ideas, zero is fine ----
     # These are fixed a-priori numbers, NOT tuned on backtest results. Nothing here promises a win rate.
     hc_enabled: bool = True
-    hc_max_per_day: int = 3                 # at most this many high-conviction ideas per day in total
-    hc_max_per_sector: int = 2
+    hc_max_per_day: int = 999               # no cap: every idea that passes all the checks is shown
+    hc_max_per_sector: int = 999
     hc_min_other_pillars: int = 2           # besides a passing technical pillar, this many of fundamentals / money flow / news must be clearly supportive
     hc_min_rr: float = 2.0
     hc_min_score: float = 70.0              # existing 0-100 setup score
@@ -151,7 +154,7 @@ class Config:
     cat_max_news_age_days: float = 2.0      # the strong positive headline must be this fresh
     cat_stop_atr: float = 2.5               # stop at most this many ATRs below the entry (else the day's low - 0.25 ATR)
     cat_target_r: float = 2.5               # target = entry + this many R
-    cat_max_per_day: int = 1                # catalyst ideas per day (they also count toward hc_max_per_day)
+    cat_max_per_day: int = 999              # no cap on catalyst ideas
     telegram_hc_only: bool = True           # evening Telegram lists only high-conviction ideas (the rest stay in the log and dashboard)
 
     # ---- data ----

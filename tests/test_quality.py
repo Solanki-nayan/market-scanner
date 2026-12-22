@@ -34,9 +34,12 @@ def test_long_idea_is_kept_separately_but_flagged():
 def test_sector_and_total_caps():
     sectors = {f"S{i}": ("Banks" if i < 5 else f"Sector{i}") for i in range(12)}
     sigs = [sig(f"S{i}", "SWING", 95 - i) for i in range(12)]
-    picked = S.pick_top(sigs, CFG, sectors)
-    assert sum(1 for s in picked if sectors[s.symbol] == "Banks") == CFG.max_per_sector   # max 2 banks
-    assert len(picked) <= CFG.max_signals["SWING"]
+    import dataclasses
+    capped = dataclasses.replace(CFG, max_per_sector=2, max_signals={"SWING": 3, "SHORT": 3, "MID": 3, "LONG": 3})
+    picked = S.pick_top(sigs, capped, sectors)
+    assert sum(1 for s in picked if sectors[s.symbol] == "Banks") == 2   # max 2 banks when the cap is set
+    assert len(picked) <= 3
+    assert len(S.pick_top(sigs, CFG, sectors)) == 12                      # default: no cap at all
     cfg = Config()
     cfg.max_signals = {"SWING": 20, "SHORT": 20, "MID": 20, "LONG": 20}
     cfg.max_tactical_total = 5

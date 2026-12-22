@@ -18,7 +18,7 @@ from collections import defaultdict
 
 import pandas as pd
 
-LABEL = {"TRADE": "Trading", "INVEST": "Investing"}
+LABEL = {"TRADE": "Swing & short", "INVEST": "Long-term (winding down)"}
 
 
 def _tag(r) -> str:

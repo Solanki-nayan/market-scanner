@@ -111,8 +111,10 @@ def test_pick_top_dedupes_and_limits():
         sigs.append(S.Signal(**{**base.__dict__, "symbol": f"S{i}", "score": 50 + i}))
     sigs.append(S.Signal(**{**base.__dict__, "symbol": "S7", "score": 10}))  # duplicate, lower score
     top = S.pick_top(sigs, CFG)
-    assert len(top) == CFG.max_signals["SWING"]
+    assert len(top) == 8                                   # no cap: all 8 distinct stocks
     assert top[0].score == 57 and len({s.symbol for s in top}) == len(top)
+    import dataclasses
+    assert len(S.pick_top(sigs, dataclasses.replace(CFG, max_signals={"SWING": 3, "SHORT": 3, "MID": 3, "LONG": 3}))) == 3   # a cap still works when set
 
 
 def test_fundamentals_scoring():

@@ -161,6 +161,9 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     regime = ctx.regime
     n_cands_all = len(cands)
 
+    signals = [s_ for s_ in signals if s_.style in cfg.enabled_styles]          # mid / long-term are paused
+    if "LONG" not in cfg.enabled_styles:
+        cands = []
     # long-term: fundamentals only for the strongest uptrend stocks that are not already logged
     cands = [c for c in cands if not tracker.is_blocked(c["symbol"], "LONG", data_date, cfg.cooldown_days["LONG"])]
     cands.sort(key=lambda c: c["rs"], reverse=True)
