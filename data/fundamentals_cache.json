@@ -201,6 +201,29 @@
    "trailingPE": 27.277561
   }
  },
+ "AJAXENGG": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 0.116,
+   "earningsGrowth": 0.304,
+   "freeCashflow": 3220608768,
+   "industry": "Farm & Heavy Construction Machinery",
+   "interest_cover": 1092.4057971014493,
+   "marketCap": 82061516800,
+   "operatingCashflow": 3655000064,
+   "pegRatio": 1.74,
+   "priceToBook": 5.456032,
+   "profitMargins": 0.11135,
+   "profit_cagr": 0.1832504794294083,
+   "returnOnAssets": 0.09962,
+   "returnOnEquity": 0.17392,
+   "revenueGrowth": 0.095,
+   "revenue_cagr": 0.2223812409144703,
+   "roce": 0.21411629023415418,
+   "sector": "Industrials",
+   "trailingPE": 34.970745
+  }
+ },
  "ALICON": {
   "fetched": "2026-12-22",
   "info": {
@@ -638,6 +661,28 @@
    "roce": 0.047540083915093505,
    "sector": "Healthcare",
    "trailingPE": 428.7815
+  }
+ },
+ "CORONA": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 14.304,
+   "earningsGrowth": 0.153,
+   "freeCashflow": 66275000,
+   "industry": "Drug Manufacturers - General",
+   "interest_cover": 53.608315098468275,
+   "operatingCashflow": 2287699968,
+   "pegRatio": 2.73,
+   "priceToBook": 19.789402,
+   "profitMargins": 0.13278,
+   "profit_cagr": 0.2965793794044851,
+   "returnOnAssets": 0.16122,
+   "returnOnEquity": 0.28267,
+   "revenueGrowth": 0.222,
+   "revenue_cagr": 0.16648417801956694,
+   "roce": 0.29028282995841087,
+   "sector": "Healthcare",
+   "trailingPE": 81.095894
   }
  },
  "CPPLUS": {
@@ -1525,6 +1570,29 @@
    "trailingPE": 52.690933
   }
  },
+ "KROSS": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 22.695,
+   "earningsGrowth": 1.464,
+   "freeCashflow": -935089984,
+   "industry": "Auto Parts",
+   "interest_cover": 11.360624050807676,
+   "marketCap": 17367078912,
+   "operatingCashflow": 273880000,
+   "pegRatio": 1.05,
+   "priceToBook": 3.2156346,
+   "profitMargins": 0.084630005,
+   "profit_cagr": 0.21306782363092247,
+   "returnOnAssets": 0.09305,
+   "returnOnEquity": 0.14259,
+   "revenueGrowth": 0.796,
+   "revenue_cagr": 0.11272744747325736,
+   "roce": 0.1539075899812771,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 24.867676
+  }
+ },
  "LALPATHLAB": {
   "fetched": "2026-12-09",
   "info": {
@@ -2250,6 +2318,52 @@
    "trailingPE": 30.716196
   }
  },
+ "ROTO": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 14.493,
+   "earningsGrowth": 2.406,
+   "freeCashflow": 72790752,
+   "industry": "Specialty Industrial Machinery",
+   "interest_cover": 12.718356548624614,
+   "marketCap": 15118560256,
+   "operatingCashflow": 291902016,
+   "pegRatio": 1.07,
+   "priceToBook": 5.678303,
+   "profitMargins": 0.12806,
+   "profit_cagr": -0.09163901630759896,
+   "returnOnAssets": 0.09985,
+   "returnOnEquity": 0.17101999,
+   "revenueGrowth": 0.546,
+   "revenue_cagr": 0.08028893987308061,
+   "roce": 0.15830406721078114,
+   "sector": "Industrials",
+   "trailingPE": 22.35475
+  }
+ },
+ "RPEL": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 1.626,
+   "earningsGrowth": 0.56,
+   "freeCashflow": -97919128,
+   "industry": "Chemicals",
+   "interest_cover": 119.7596793450452,
+   "marketCap": 79729688576,
+   "operatingCashflow": 390756000,
+   "pegRatio": 3.73,
+   "priceToBook": 28.321613,
+   "profitMargins": 0.22389,
+   "profit_cagr": 0.2952844096459417,
+   "returnOnAssets": 0.18629,
+   "returnOnEquity": 0.2839,
+   "revenueGrowth": 0.46,
+   "revenue_cagr": 0.23435584611462335,
+   "roce": 0.2765944288056448,
+   "sector": "Basic Materials",
+   "trailingPE": 106.97474
+  }
+ },
  "SALSTEEL": {
   "fetched": "2026-12-22",
   "info": {
@@ -2603,6 +2717,29 @@
    "trailingPE": 16.68053
   }
  },
+ "SWARAJ": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 98.632,
+   "earningsGrowth": 0.354,
+   "freeCashflow": -1316555008,
+   "industry": "Textile Manufacturing",
+   "interest_cover": 3.339639281630832,
+   "marketCap": 12387094528,
+   "operatingCashflow": 554886976,
+   "pegRatio": 0.24,
+   "priceToBook": 2.8712943,
+   "profitMargins": 0.08964,
+   "profit_cagr": 1.092738161740507,
+   "returnOnAssets": 0.087290004,
+   "returnOnEquity": 0.25554,
+   "revenueGrowth": 0.723,
+   "revenue_cagr": 0.3803365623070407,
+   "roce": 0.16988654358147204,
+   "sector": "Consumer Cyclical",
+   "trailingPE": 15.287334
+  }
+ },
  "SYRMA": {
   "fetched": "2026-11-30",
   "info": {
@@ -2833,6 +2970,29 @@
    "roce": 0.1908686184100321,
    "sector": "Healthcare",
    "trailingPE": 82.6481
+  }
+ },
+ "VSSL": {
+  "fetched": "2026-12-22",
+  "info": {
+   "debtToEquity": 12.191,
+   "earningsGrowth": 0.506,
+   "freeCashflow": -1583217664,
+   "industry": "Steel",
+   "interest_cover": 15.670190029063269,
+   "marketCap": 40578981888,
+   "operatingCashflow": 689411968,
+   "pegRatio": 3.99,
+   "priceToBook": 3.0315287,
+   "profitMargins": 0.08166,
+   "profit_cagr": 0.06700918358401364,
+   "returnOnAssets": 0.08067001,
+   "returnOnEquity": 0.12663999,
+   "revenueGrowth": 0.388,
+   "revenue_cagr": 0.0037214076695442078,
+   "roce": 0.13446446575413734,
+   "sector": "Basic Materials",
+   "trailingPE": 25.192078
   }
  },
  "WELCORP": {
