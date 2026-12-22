@@ -348,10 +348,9 @@ a{color:var(--sec);text-decoration-color:var(--line);text-underline-offset:2px}a
 <div id="ptr">Release to refresh</div>
 <div class="wrap" id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 <nav><div class="in" id="nav">
-  <button data-t="market" data-g="market"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Market</button>
-  <button data-t="today" data-g="today"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg>Today</button>
   <button data-t="signals" data-g="ideas"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg>Ideas</button>
   <button data-t="positions" data-g="trades"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>Portfolio</button>
+  <button data-t="market" data-g="research"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Research</button>
 </div></nav>
 <div id="sheet"><div class="bg" data-act="close"></div><div class="pane" id="pane"></div></div>
 <div id="toast"></div>
@@ -367,7 +366,7 @@ const cls = (x) => x > 0 ? "up" : x < 0 ? "dn" : "mut";
 const LEVEL = {STRONG_BULL: ["Strong bullish", "#0B6B63"], BULL: ["Bullish", "#16907F"], SIDEWAYS: ["Sideways", "#B7791F"], BEAR: ["Bearish", "#C0452F"], STRONG_BEAR: ["Strong bearish", "#8F2F20"]};
 const CFG = window.SCANNER_CONFIG || {};
 const W = () => (CFG.workerUrl || "").replace(/\/$/, "");
-let D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, tab = "today", style = "ALL", secSort = "today";
+let D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, OTHERS = false, tab = "signals", style = "ALL", secSort = "today";
 let EXTRA = {};           // candles / quotes for symbols searched on the Explore tab
 let MI = {universe: null, quotes: [], status: "idle", error: "", asof: null, requested: 0};
 let FII = null, MI_BUSY = false;
@@ -439,7 +438,7 @@ async function loadFromLog() {
 let FIN = null;
 async function finLoad() {
   try { const r = await fetch("financials.json?ts=" + Date.now(), {cache: "no-store"}); FIN = r.ok ? await r.json() : {stocks: {}}; } catch (e) { FIN = {stocks: {}}; }
-  if (SHEET) paintSheet(); else if (tab === "today" || tab === "screens") render(true);
+  if (SHEET) paintSheet(); else if (tab === "today" || tab === "screens" || tab === "signals") render(true);
 }
 async function loadData() {
   try {
@@ -1143,12 +1142,14 @@ function tagTable() {
 function signalsView() {
   const all = D.signals || [], sigs = all.filter((s) => style === "ALL" || s.style === style);
   const styles = ["ALL", ...new Set(all.map((s) => s.style))];
+  const strict = !!(D.high_conviction && D.high_conviction.headline), more = !strict || OTHERS;        // strict: only the high-conviction ideas, the rest sits behind a toggle
   sigs.sort((a, b) => (!!b.hc_tag - !!a.hc_tag));
-  let h = banner() + verdictCard(true) + hcCard() + slotRow(all) + '<div class="chips">' + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s === "ALL" ? s : sl(s)) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
+  const shown = strict && !OTHERS ? all.filter((x) => x.hc_tag) : sigs;
+  let h = banner() + verdictCard(true) + hcCard() + (more ? slotRow(all) : "") + (more ? '<div class="chips">' : '<div class="chips" style="display:none">') + styles.map((s) => '<button class="sm' + (s === style ? " on" : "") + '" data-style="' + esc(s) + '">' + esc(s === "ALL" ? s : sl(s)) + (s === "ALL" ? " · " + all.length : "") + "</button>").join("") + "</div>";
   if (D.empty) return h + '<div class="card">No scan data yet. Tap ▶ (top right) to run a scan, or open <b>Explore</b> to look up any stock live.</div>';
-  if (!sigs.length) h += '<div class="card">No signals for this scan. That is normal: the filters are strict and the market state can switch setups off.</div>';
+  if (!shown.length && !strict) h += '<div class="card">No signals for this scan. That is normal: the filters are strict and the market state can switch setups off.</div>';
   let divided = false;
-  sigs.forEach((s) => {
+  shown.forEach((s) => {
     if (!s.hc_tag && !divided && D.high_conviction && D.high_conviction.headline) { divided = true; h += '<div class="k" style="margin:14px 4px 4px">Other setups · paper-tracked only, not high-conviction</div>'; }
     const risk = s.entry - s.stop, rr = risk > 0 ? (s.target - s.entry) / risk : null, cs = candlesOf(s.symbol);
     const upT = cs.length > 1 ? cs[cs.length - 1][4] >= cs[0][4] : true, q = quote(s.symbol);
@@ -1163,10 +1164,12 @@ function signalsView() {
       (warn ? '<div class="note warn">Trading above the skip level: do not chase.</div>' : "") +
       ((s.flags || []).length ? '<div class="note warn">' + (s.flags || []).map(esc).join("; ") + "</div>" : "") + "</div>";
   });
-  const W = (style === "ALL" || style === "SWING") ? (D.swing_watch || []) : [];
+  if (strict) { const nOther = all.length - all.filter((x) => x.hc_tag).length;
+    h += '<div style="margin:14px 0 6px"><button class="sm" data-other="1">' + (OTHERS ? "Hide" : "Show") + " other setups · " + nOther + ' · paper-tracked only, not high-conviction</button></div>'; }
+  const W = more && (style === "ALL" || style === "SWING") ? (D.swing_watch || []) : [];
   if (W.length) h += '<div class="card"><div class="k">Swing watch · not signals, never tracked</div><div class="note" style="margin:2px 0 6px">Near a 20-day breakout but not triggered yet. Act only if it closes above the trigger on 1.5x+ volume.</div>' +
     W.map((w) => '<div class="row sigcard" data-open="' + esc(w.symbol) + '" style="padding:8px 0;border-top:1px solid var(--line)"><div><span class="sym" style="font-size:15px">' + esc(w.symbol) + '</span><div class="note" style="margin:0">trigger ₹' + num(w.trigger) + ' · now ₹' + num(w.close) + ' (' + num(w.gap_pct, 1) + '% below)</div></div><div style="text-align:right" class="note">stop ₹' + num(w.stop) + '<br>target ₹' + num(w.target) + '</div></div>').join("") + "</div>";
-  const F = D.funnel || {}, why = ["SWING", "SHORT", "MID"].filter((k) => (style === "ALL" || style === k) && F[k] && all.filter((x) => x.style === k).length < 3);
+  const F = D.funnel || {}, why = !more ? [] : ["SWING", "SHORT", "MID"].filter((k) => (style === "ALL" || style === k) && F[k] && all.filter((x) => x.style === k).length < 3);
   if (why.length) h += '<div class="card"><div class="k">Why fewer than 3 per type</div>' + why.map((k) => {
     const f = F[k], st = f.stages || [], stop = st.find((x) => x[2] === 0);
     return '<div style="margin:8px 0;font-size:12.5px"><b>' + esc(sl(k)) + '</b> · ' + all.filter((x) => x.style === k).length + ' of 3<div class="mut">' + st.filter((x) => !stop || st.indexOf(x) <= st.indexOf(stop)).map((x) => num(x[2], 0) + " " + esc(x[1].split(" (")[0])).join(" → ") + (stop ? '. Nothing got past: ' + esc(stop[1]) + "." : "") + "</div></div>"; }).join("") + "</div>";
@@ -1653,9 +1656,9 @@ async function runWorkflow(mode) {
 }
 
 // ------------------------------------------------------------------ shell
-const GROUPS = {today: ["today"], ideas: ["signals", "explore", "screens"], trades: ["positions", "record"], market: ["market", "movers", "fii"]};
-const TABLBL = {signals: "Signals", explore: "Explore", screens: "Screens", positions: "Holdings", record: "Record", market: "Overview", movers: "Movers", fii: "FII/DII"};
-const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(t)) || "today";
+const GROUPS = {ideas: ["signals", "today"], trades: ["positions", "record"], research: ["market", "movers", "fii", "screens", "explore"]};
+const TABLBL = {signals: "Today's ideas", today: "Autopilot", explore: "Explore", screens: "Screens", positions: "Holdings", record: "Record", market: "Market", movers: "Movers", fii: "FII/DII"};
+const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(t)) || "ideas";
 function syncNav() { const g = groupOf(tab); document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.g === g)); }
 function subBar() { const l = GROUPS[groupOf(tab)]; return l.length < 2 ? "" : '<div class="sub">' + l.map((t) => '<button data-t="' + t + '" class="' + (t === tab ? "on" : "") + '">' + TABLBL[t] + '</button>').join("") + '</div>'; }
 function render(soft) {
@@ -1675,7 +1678,7 @@ document.addEventListener("change", (e) => {
   (g === "pf" ? POSF : REC)[k] = t.value; render();
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
+  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
   if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
@@ -1693,6 +1696,7 @@ document.addEventListener("click", (e) => {
   else if (d.act === "close") closeSheet();
   else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
   else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
+  else if (d.other) { OTHERS = !OTHERS; render(); }
   else if (d.mode && SHEET) { SHEET.mode = d.mode; if (d.rng) SHEET.rng = d.rng; paintSheet(); }
   else if (d.search) lookup($("#q").value);
   else if (d.quick) { $("#q").value = d.quick; const sg = $("#sug"); if (sg) sg.innerHTML = ""; lookup(d.quick); }
@@ -1724,7 +1728,7 @@ let EXIT_ARMED = false;
   window.addEventListener("popstate", () => {
     const rearm = () => { try { history.pushState({app: 1}, ""); } catch (e) {} };
     if (SHEET) { closeSheet(); rearm(); return; }
-    if (tab !== "today") { tab = "today"; syncNav(); render(); window.scrollTo(0, 0); rearm(); return; }
+    if (tab !== "signals") { tab = "signals"; syncNav(); render(); window.scrollTo(0, 0); rearm(); return; }
     if (EXIT_ARMED) { EXIT_ARMED = false; history.back(); return; }     // second back press: really leave
     EXIT_ARMED = true; toast("Press back again to exit"); rearm();
     setTimeout(() => { EXIT_ARMED = false; }, 2200);
