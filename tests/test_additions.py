@@ -99,3 +99,35 @@ def test_partial_scan_allowed_only_when_requested():
     part = data.check_freshness(prices, bench, date(2026, 12, 10), 0.95, 0.6)
     assert part["ok"] and part.get("partial") and len(part["stale"]) == 35
     assert not data.check_freshness(prices, bench, date(2026, 12, 10), 0.95, 0.8)["ok"]
+
+
+def test_refresh_targets_expected_session_even_when_few_stocks_have_it(monkeypatch):
+    import types
+    import numpy as np
+    import pandas as pd
+    from datetime import date
+    from scanner import data
+
+    idx = pd.bdate_range("2026-11-02", periods=21)               # idx[20] = the expected session; idx[19] = the day before
+    full = pd.DataFrame({"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 10.0}, index=idx)
+    old = full.iloc[:20]                                         # these stocks have not got the expected session yet
+    raw = {f"A{i}.NS": full.copy() for i in range(3)} | {f"B{i}.NS": old.copy() for i in range(7)}    # only 30% have it
+    monkeypatch.setattr(data, "ist_now", lambda: pd.Timestamp(idx[20]).to_pydatetime().replace(hour=18))
+    monkeypatch.setattr(data, "dtime", data.dtime)
+
+    def fake_download(chunk, **kw):
+        cols = pd.MultiIndex.from_product([chunk, ["Open", "High", "Low", "Close", "Volume"]])
+        return pd.DataFrame(np.tile(full.to_numpy(), (1, len(chunk))), index=full.index, columns=cols)
+
+    monkeypatch.setitem(__import__("sys").modules, "yfinance", types.SimpleNamespace(download=fake_download, Ticker=lambda t: types.SimpleNamespace(history=lambda **k: full)))
+    out = data.refresh_stale(raw, list(raw), expected=idx[20].date())
+    assert all(idx[20] in df.index for df in out.values())
+
+
+def test_telegram_messages_are_split_under_the_length_limit():
+    from scanner import telegram
+    text = "\n".join(f"<b>line {i}</b> " + "x" * 90 for i in range(200))        # ~20k characters
+    parts = telegram.split_message(text)
+    assert len(parts) > 1 and all(len(p) <= 3900 for p in parts) and "\n".join(parts) == text
+    assert telegram.split_message("short") == ["short"]
+    assert all(len(p) <= 3900 for p in telegram.split_message("y" * 9000))

@@ -44,6 +44,26 @@ def _post(cfg: Config, text: str, parse_html: bool = True, chat_id: str = None) 
     raise RuntimeError(f"Telegram delivery gave up after 5 attempts ({last})")
 
 
+def split_message(text: str, limit: int = 3900) -> list[str]:
+    """Telegram rejects messages over 4096 characters ("message is too long"). Cut at line breaks so the HTML tags
+    (which never span lines in our reports) stay balanced; a single over-long line is cut hard as a last resort."""
+    if len(text) <= limit:
+        return [text]
+    out, cur = [], ""
+    for line in text.split("\n"):
+        while len(line) > limit:
+            if cur:
+                out.append(cur); cur = ""
+            out.append(line[:limit]); line = line[limit:]
+        if cur and len(cur) + len(line) + 1 > limit:
+            out.append(cur); cur = line
+        else:
+            cur = f"{cur}\n{line}" if cur else line
+    if cur:
+        out.append(cur)
+    return out
+
+
 def is_configured(cfg: Config) -> bool:
     return bool(cfg.telegram_token and cfg.telegram_targets)
 
@@ -88,8 +108,9 @@ def send_messages(messages: list, cfg: Config, dry_run: bool = False) -> None:
         print("-" * 64)
         return
     for m in messages:
-        _broadcast(cfg, m)
-        time.sleep(0.5)
+        for part in split_message(m):
+            _broadcast(cfg, part)
+            time.sleep(0.5)
 
 
 def print_chat_ids(cfg: Config) -> None:

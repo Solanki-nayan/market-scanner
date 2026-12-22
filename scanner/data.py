@@ -165,7 +165,7 @@ def fetch_history(
     return out
 
 
-def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: float = 240.0) -> dict[str, pd.DataFrame]:
+def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: float = 420.0, expected: date | None = None) -> dict[str, pd.DataFrame]:
     """Yahoo's big batch downloads sometimes leave a day's candle empty for a third of the stocks (the row is missing
     even though the candle exists, and the next day's row can be present). Find the latest COMPLETE session, re-ask for
     the stocks that lack it (small batches, then one by one) and fill the missing rows in."""
@@ -178,9 +178,12 @@ def refresh_stale(raw: dict[str, pd.DataFrame], tickers: list[str], budget_s: fl
     seen = collections.Counter(d for df in raw.values() for d in {x.date() for x in df.index[-5:]})
     live_day = now.date() if now.time() < dtime(15, 45) else None             # today's bar is still forming
     full = [d for d, n in seen.items() if d != live_day and n >= 0.5 * len(raw)]
-    if not full:
+    # Yahoo publishes a session's candles gradually, so the expected session may be present for well under half of the
+    # stocks yet. Then it is still the target: re-ask for exactly those stocks instead of settling for the older day.
+    partial = expected is not None and expected != live_day and seen.get(expected, 0) >= max(3, 0.03 * len(raw))
+    if not full and not partial:
         return raw
-    target = max(full)
+    target = expected if partial else max(full)
     has = lambda t: t in raw and target in {x.date() for x in raw[t].index[-5:]}
     stale = [t for t in tickers if not has(t)]
     if not stale:
@@ -235,7 +238,7 @@ def load_market(universe: pd.DataFrame, cfg: Config) -> tuple[dict[str, pd.DataF
     now = ist_now()
 
     raw = fetch_history(tickers, cfg.history_period, cfg.batch_size)
-    raw = refresh_stale(raw, tickers)
+    raw = refresh_stale(raw, tickers, expected=expected_session(now))
     prices: dict[str, pd.DataFrame] = {}
     for t, df in raw.items():
         df = drop_partial_bar(df, now)
