@@ -890,7 +890,7 @@ function paintTicker() {
   $("#ticker").innerHTML = Object.entries(D.indices || {}).map(([sym, name]) => {
     const q = Q[sym]; if (!q) return "";
     const chg = q.prev ? (q.price / q.prev - 1) * 100 : null, c = sym === "^INDIAVIX" ? -chg : chg;
-    return '<div class="tk"><b>' + esc(name) + '</b><span class="num">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(c) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
+    return '<div class="tk" data-open="' + esc(sym) + '" style="cursor:pointer"><b>' + esc(name) + '</b><span class="num">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(c) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
   }).join("") + metalTiles();
 }
 function metalTiles() {
@@ -909,9 +909,11 @@ function metalTiles() {
   if (s && s.price > 0) h += tile("COMEX Silver $/oz", s.price, ch(s.price, s.prev), 2, "COMEX silver futures (Yahoo SI=F)");
   return h;
 }
-const quote = (sym) => Q[sym + ".NS"] || null;
+const isIdx = (sym) => /^\^/.test(sym);
+const yk = (sym) => isIdx(sym) ? sym : sym + ".NS";                // Yahoo key: indices (^NSEI) have no .NS
+const quote = (sym) => Q[yk(sym)] || null;
 const chgOf = (q) => q && q.prev ? (q.price / q.prev - 1) * 100 : null;
-const flashCls = (sym) => { const a = Q[sym + ".NS"], b = PREV[sym + ".NS"]; return a && b && a.price !== b.price ? (a.price > b.price ? " flash-up" : " flash-dn") : ""; };
+const flashCls = (sym) => { const a = Q[yk(sym)], b = PREV[yk(sym)]; return a && b && a.price !== b.price ? (a.price > b.price ? " flash-up" : " flash-dn") : ""; };
 const candlesOf = (sym) => (D.candles || {})[sym] || (EXTRA[sym] || {}).candles || [];
 function withLive(sym, c) {                               // today's forming candle from the live quote (open is approximated by the previous close)
   const q = quote(sym); if (!q || !q.t || !c.length || !(q.price > 0)) return c;
@@ -925,14 +927,14 @@ const LONG = {};                                       // ~2 years of daily cand
 async function ensureLong(sym) {
   if (LONG[sym] !== undefined || !W()) return;
   LONG[sym] = null;
-  try { const r = await fetch(W() + "/?history=" + encodeURIComponent(sym + ".NS") + "&range=2y"); if (r.ok) { const c = (await r.json()).candles || []; if (c.length > 150) LONG[sym] = c; } } catch (e) {}
+  try { const r = await fetch(W() + "/?history=" + encodeURIComponent(yk(sym)) + "&range=2y"); if (r.ok) { const c = (await r.json()).candles || []; if (c.length > 150) LONG[sym] = c; } } catch (e) {}
 }
 const chartCandles = (sym) => (LONG[sym] && LONG[sym].length > candlesOf(sym).length ? LONG[sym] : candlesOf(sym));
 const RNG = {"1m": 21, "3m": 63, "6m": 126, "12m": 252};
 async function ensureHistory(sym) {
   if (candlesOf(sym).length || !W()) return;
   try {
-    const r = await fetch(W() + "/?history=" + encodeURIComponent(sym + ".NS"));
+    const r = await fetch(W() + "/?history=" + encodeURIComponent(yk(sym)));
     if (r.ok) { const c = (await r.json()).candles || []; (D.candles = D.candles || {})[sym] = c; }
   } catch (e) {}
 }
@@ -1017,7 +1019,7 @@ const banner = () => D.fallback && !D.empty ? '<div class="card note" style="mar
 function livePrice(sym) {
   const q = quote(sym); if (!q) return "";
   const c = chgOf(q);
-  return '<span class="num' + flashCls(sym) + '" style="border-radius:6px;padding:0 3px">₹' + num(q.price) + '</span> <span class="num ' + cls(c) + '" style="font-size:12.5px;font-weight:500">' + pct(c) + "</span>";
+  return '<span class="num' + flashCls(sym) + '" style="border-radius:6px;padding:0 3px">' + (isIdx(sym) ? "" : "₹") + num(q.price, isIdx(sym) ? 2 : 2) + '</span> <span class="num ' + cls(c) + '" style="font-size:12.5px;font-weight:500">' + pct(c) + "</span>";
 }
 const PF = () => (D && D.portfolio) || {};
 const sigId = (s) => s.signal_id || (s.issue_date + "-" + s.symbol + "-" + s.style);
@@ -1488,8 +1490,8 @@ function openSheet(sym, ctx) {
   const pos = (D.positions || []).find((p) => p.symbol === sym);
   const o = ctx.pos ? (pos || sig) : (sig || pos);
   const mq = (MI.quotes || []).find((x) => x.symbol === sym);
-  if (mq && !Q[sym + ".NS"]) Q[sym + ".NS"] = {price: mq.price, prev: mq.prev, high: mq.high, low: mq.low, t: null, state: null};
-  SHEET = {sym, ns: sym + ".NS", o, mode: "daily", rng: "3m", intra: null, cur: null, extra: !o};
+  if (mq && !Q[yk(sym)]) Q[yk(sym)] = {price: mq.price, prev: mq.prev, high: mq.high, low: mq.low, t: null, state: null};
+  SHEET = {sym, ns: yk(sym), o, mode: "daily", rng: "3m", intra: null, cur: null, extra: !o};
   $("#sheet").classList.add("on"); document.body.style.overflow = "hidden"; paintSheet();
   ensureHistory(sym).then(() => { if (SHEET && SHEET.sym === sym) drawSheetChart(); });
   ensureLong(sym).then(() => { if (SHEET && SHEET.sym === sym) drawSheetChart(); });
@@ -1568,8 +1570,8 @@ function finCard(sym) {
 function paintSheet() {
   const S = SHEET, o = S.o, sym = S.sym, q = quote(sym), s = (D.signals || []).find((x) => x.symbol === sym);
   const watched = WATCH.includes(sym), f = (s && s.feat) || {};
-  let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div><button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + '</button> <button class="sm" data-act="close">✕</button></div></div>' +
-    '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (EXTRA[sym] || {}).name || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
+  let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div>' + (isIdx(sym) ? "" : '<button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + "</button> ") + '<button class="sm" data-act="close">✕</button></div></div>' +
+    '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? (D.indices || {})[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
     '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
     (S.mode === "tv" ? tvEmbed(sym) : '<canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
@@ -1584,13 +1586,13 @@ function paintSheet() {
       (f.adx != null || f.sector_rank != null || f.room_r != null ? '<div class="note">Context (inferred from price): ' + [f.adx != null ? "ADX " + num(f.adx, 0) : "", f.sector_rank != null ? "sector strength " + num(f.sector_rank, 0) + "/100" : "", f.room_r != null ? num(f.room_r, 1) + "R to next resistance" : ""].filter(Boolean).join(" · ") + "</div>" : "") +
       (f.deliv_pct != null ? '<div class="note">Delivery (NSE, disclosed): ' + num(f.deliv_pct, 0) + "% of traded shares</div>" : "") +
       ((s.flags || []).length ? '<div class="note warn">' + s.flags.map(esc).join("; ") + "</div>" : "") + ((s.also || []).length ? '<div class="note">Also qualifies as: ' + s.also.map(esc).join(", ") + "</div>" : "");
-  } else if (!o) h += '<div class="note">Not a scanner signal: this is just a live look-up. Prices are ≈15 min delayed.</div>';
-  h += evidenceCard(sym) + moverCard(sym) + newsCard(sym) + finCard(sym);
+  } else if (!o) h += '<div class="note">' + (isIdx(sym) ? "Index chart. Levels and EMAs use daily closes; prices are about 15 min delayed." : "Not a scanner signal: this is just a live look-up. Prices are ≈15 min delayed.") + "</div>";
+  if (!isIdx(sym)) h += evidenceCard(sym) + moverCard(sym) + newsCard(sym) + finCard(sym);
   $("#pane").innerHTML = h; drawSheetChart();
 }
 function tvEmbed(sym) {                                 // free TradingView widget (NSE, delayed ~15 min); add EMA from its Indicators button
   const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const u = "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent("NSE:" + sym.replace(/&/g, "_").replace(/-/g, "_")) + "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&withdateranges=1&hideideas=1&theme=" + (dark ? "dark" : "light") + "&style=1&timezone=Asia%2FKolkata&locale=en";
+  const u = "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent((isIdx(sym) ? "NSE:" + ({"^NSEI": "NIFTY", "^NSEBANK": "BANKNIFTY", "^INDIAVIX": "INDIAVIX"}[sym] || sym.slice(1)) : "NSE:" + sym.replace(/&/g, "_").replace(/-/g, "_"))) + "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&withdateranges=1&hideideas=1&theme=" + (dark ? "dark" : "light") + "&style=1&timezone=Asia%2FKolkata&locale=en";
   return '<iframe src="' + u + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe><div class="note">TradingView chart (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent("NSE:" + sym) + '" target="_blank" rel="noopener">Open full chart</a></div>';
 }
 async function drawSheetChart() {
