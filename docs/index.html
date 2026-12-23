@@ -1619,32 +1619,43 @@ async function lookup(raw) {
 // ------------------------------------------------------------------ run a scan from the page
 let RUN = {text: "", cls: "mut", busy: false};
 const tok = () => store.get("gh_token", "");
+const runBtn = (k, pri) => '<button class="sm' + (pri ? " pri" : "") + '" data-run="' + k + '"' + (RUN.busy ? " disabled" : "") + '>' + RUNS[k][2] + "</button>";
 function runPanel() {
   const has = !!tok(), open = marketOpen();
   return '<div class="grab"></div><div class="row"><div class="k">Start a scan from this page</div><button class="sm" data-act="close">✕</button></div>' +
     '<div class="note">Asks GitHub to run the scanner now (about 1-3 minutes). Results go to Telegram as usual and this page refreshes when it finishes.</div>' +
-    (open ? '<div class="note warn">The market is open. A scan uses the last COMPLETED session, so it will likely say "not ready". Evening scans run automatically after 18:07 IST.</div>' : "") +
-    (has ? '<div class="row" style="margin-top:10px"><button class="sm pri" data-run="scan"' + (RUN.busy ? " disabled" : "") + '>Run evening scan</button><button class="sm" data-run="morning"' + (RUN.busy ? " disabled" : "") + '>Run morning brief</button></div><div class="note ' + RUN.cls + '" id="runstat">' + esc(RUN.text) + '</div><button class="sm" data-cleartoken="1" style="margin-top:8px">Remove saved token</button>'
+    (open ? '<div class="note warn">The market is open. A scan uses the last COMPLETED session, so it will likely say "not ready". Evening scans run automatically from 17:13 IST.</div>' : "") +
+    (has ? '<div class="k" style="margin-top:12px">Scanner</div><div class="chips" style="flex-wrap:wrap">' + runBtn("scan", true) + runBtn("morning") + runBtn("resend") + runBtn("backtest") + runBtn("force") + '</div>' +
+      '<div class="k" style="margin-top:12px">Market data</div><div class="chips" style="flex-wrap:wrap">' + runBtn("flows") + runBtn("refresh") + runBtn("universe") + runBtn("financials") + '</div>' +
+      '<div class="note ' + RUN.cls + '" id="runstat">' + esc(RUN.text) + '</div><button class="sm" data-cleartoken="1" style="margin-top:8px">Remove saved token</button>'
       : '<div class="note">One-time setup: create a GitHub <b>fine-grained personal access token</b> limited to this repository with <b>Actions: Read and write</b> and a short expiry, then paste it here. It is stored only in this browser on this phone.</div><input class="q" id="tok" type="password" placeholder="github_pat_..." style="margin:8px 0"><button class="sm pri" data-savetoken="1">Save token</button>');
 }
 function openRun() { SHEET = {run: true}; $("#sheet").classList.add("on"); document.body.style.overflow = "hidden"; $("#pane").innerHTML = runPanel(); }
 function setRun(text, c, busy) { RUN = {text, cls: c || "mut", busy: !!busy}; if (SHEET && SHEET.run) $("#pane").innerHTML = runPanel(); }
 async function gh(path, opts) { return fetch("https://api.github.com/repos/" + CFG.repo + path, Object.assign({headers: {Authorization: "Bearer " + tok(), Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}}, opts || {})); }
-async function runWorkflow(mode) {
-  if (RUN.busy) return; setRun("Starting…", "mut", true);
+const RUNS = {                                              // every job the page can start: [workflow file, inputs, label]
+  scan: ["scan.yml", {mode: "scan"}, "Evening scan"], morning: ["scan.yml", {mode: "morning"}, "Morning brief"],
+  resend: ["scan.yml", {mode: "resend"}, "Resend last Telegram message"], backtest: ["scan.yml", {mode: "backtest"}, "Backtest"],
+  force: ["scan.yml", {mode: "scan", force: "true"}, "Force scan (re-sends Telegram)"],
+  flows: ["market-intelligence.yml", {mode: "flows"}, "FII/DII + deals"], refresh: ["market-intelligence.yml", {mode: "refresh"}, "Refresh all market data"],
+  universe: ["market-intelligence.yml", {mode: "universe"}, "Rebuild stock universe"], financials: ["market-intelligence.yml", {mode: "financials"}, "Update financials"],
+};
+async function runWorkflow(key) {
+  const [wf, inputs, label] = RUNS[key] || RUNS.scan, isScan = wf === "scan.yml";
+  if (RUN.busy) return; setRun("Starting: " + label + "…", "mut", true);
   try {
     const since = Date.now() - 5000;
-    const r = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/dispatches", {method: "POST", body: JSON.stringify({ref: CFG.branch || "main", inputs: {mode, quiet: "false"}})});
+    const r = await gh("/actions/workflows/" + wf + "/dispatches", {method: "POST", body: JSON.stringify({ref: CFG.branch || "main", inputs: isScan ? Object.assign({quiet: "false"}, inputs) : inputs})});
     if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("GitHub refused the token (" + r.status + "). Check it covers this repository with Actions: Read and write, and has not expired.");
     if (r.status !== 204) throw new Error("GitHub answered " + r.status);
     setRun("Started. Waiting for GitHub to pick it up…", "mut", true);
     for (let i = 0; i < 80; i++) {
       await new Promise((ok) => setTimeout(ok, 5000));
-      const lr = await gh("/actions/workflows/" + (CFG.workflow || "scan.yml") + "/runs?event=workflow_dispatch&per_page=5"); if (!lr.ok) continue;
+      const lr = await gh("/actions/workflows/" + wf + "/runs?event=workflow_dispatch&per_page=5"); if (!lr.ok) continue;
       const run = ((await lr.json()).workflow_runs || []).find((x) => new Date(x.created_at).getTime() >= since); if (!run) continue;
       if (run.status === "completed") {
         if (run.conclusion !== "success") { setRun("The run finished with: " + run.conclusion + ". Open the run on GitHub Actions for details (a 'not ready' result also shows here).", "dn", false); return; }
-        setRun("Done. Refreshing data (the page publishes about a minute after the scan)…", "up", true);
+        setRun("Done: " + label + ". Refreshing data (the page publishes about a minute after)…", "up", true);
         const before = D && D.generated_at;
         for (let k = 0; k < 12; k++) { await loadData(); if (!D.fallback && D.generated_at !== before) break; await new Promise((ok) => setTimeout(ok, 15000)); }
         setRun("Updated.", "up", false); render(); loadQuotes(); return;
