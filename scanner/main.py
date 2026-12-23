@@ -347,6 +347,13 @@ def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, 
         payload["swing_watch"] = export._clean(watch or [])
         payload["high_conviction"] = export._clean(hc or {})
         payload["thesis"] = export._clean({f["signal_id"]: {"level": f["level"], "reasons": f["reasons"]} for f in (thesis_flags or [])})
+        try:
+            from . import corporate_actions
+            ca = corporate_actions.fetch_splits([p["symbol"] for p in payload.get("positions", [])]) if not demo else {}
+            if ca:
+                payload["corp_actions"] = export._clean(ca)
+        except Exception as exc:
+            print(f"[dashboard] corporate actions skipped: {exc}")
         export.write(Path(DATA_DIR).parent / "docs" / "data.json", payload)
     except Exception as exc:
         print(f"[dashboard] could not write docs/data.json: {exc}")

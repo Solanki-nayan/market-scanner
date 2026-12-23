@@ -1184,8 +1184,9 @@ function sessionsSince(dateStr) {                       // weekdays since a date
 function caFactor(sym) {
   const q = quote(sym), cs = candlesOf(sym), last = cs.length ? cs[cs.length - 1][4] : null;
   if (!q || !last || !q.price) return 1;
+  const known = ((D.corp_actions || {})[sym] || []).map((a) => a.ratio).filter((x) => x > 1);
+  const S = known.length ? known.concat(known.reduce((t, x) => t * x, 1)) : [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 100];
   const r = last / q.price; if (r < 1.6) return 1;
-  const S = [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 100];
   let b = S[0]; S.forEach((x) => { if (Math.abs(x / r - 1) < Math.abs(b / r - 1)) b = x; });
   return Math.abs(b / r - 1) < 0.15 ? b : 1;
 }
@@ -1283,7 +1284,7 @@ function pfBook() {
       const q = quote(p.symbol), cs = candlesOf(p.symbol), last = cs.length ? cs[cs.length - 1][4] : null, cf = caFactor(p.symbol), price = q ? q.price * cf : last;
       if (price == null) return;
       const inv = a.qty * p.fill_price, val = a.qty * price, day = q && q.prev ? a.qty * (q.price - q.prev) * cf : null;
-      rows.push({p, qty: a.qty, avg: p.fill_price, price, inv, val, pnl: val - inv, pct: (price / p.fill_price - 1) * 100, day, live: !!q, sleeve: a.sleeve || (p.style === "LONG" ? "INVEST" : "TRADE")});
+      rows.push({p, cf, qty: a.qty, avg: p.fill_price, price, inv, val, pnl: val - inv, pct: (price / p.fill_price - 1) * 100, day, live: !!q, sleeve: a.sleeve || (p.style === "LONG" ? "INVEST" : "TRADE")});
     } else if (a.pnl != null && !String(p.status).startsWith("PEND")) { realised += a.pnl; closedN++; closedCost += a.cost || 0; }
   });
   return {rows, realised, closedN, closedCost};
@@ -1312,7 +1313,7 @@ function portfolioOverview() {
   // holdings table
   const T = [...R].sort((a, b) => b.val - a.val);
   h += '<div class="card"><div class="k">Holdings · ' + R.length + ' stocks</div><div style="overflow-x:auto"><table class="pftab"><thead><tr><th>Stock</th><th>Qty</th><th>Avg buy</th><th>LTP</th><th>Invested</th><th>Value</th><th>P&amp;L</th><th>Return</th><th>Day</th></tr></thead><tbody>' +
-    T.map((r) => '<tr data-open="' + esc(r.p.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.p.symbol) + '</b><div class="note" style="margin:0">' + sl(r.p.style) + "</div></td><td class=\"num\">" + r.qty + '</td><td class="num">' + num(r.avg) + '</td><td class="num">' + num(r.price) + '</td><td class="num">' + num(r.inv, 0) + '</td><td class="num">' + num(r.val, 0) + '</td><td class="num ' + cls(r.pnl) + '">' + rs(r.pnl) + '</td><td class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + '</b></td><td class="num ' + cls(r.day) + '">' + (r.day == null ? "–" : rs(r.day)) + "</td></tr>").join("") +
+    T.map((r) => '<tr data-open="' + esc(r.p.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.p.symbol) + '</b><div class="note" style="margin:0">' + sl(r.p.style) + (r.cf > 1 ? ' · <b>split/bonus ×' + r.cf + " adjusted</b>" : "") + "</div></td><td class=\"num\">" + (r.cf > 1 ? num(r.qty * r.cf, 0) : r.qty) + '</td><td class="num">' + num(r.avg / (r.cf || 1)) + '</td><td class="num">' + num(r.price / (r.cf || 1)) + '</td><td class="num">' + num(r.inv, 0) + '</td><td class="num">' + num(r.val, 0) + '</td><td class="num ' + cls(r.pnl) + '">' + rs(r.pnl) + '</td><td class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + '</b></td><td class="num ' + cls(r.day) + '">' + (r.day == null ? "–" : rs(r.day)) + "</td></tr>").join("") +
     '<tr style="font-weight:500"><td>Total</td><td></td><td></td><td></td><td class="num">' + num(inv, 0) + '</td><td class="num">' + num(val, 0) + '</td><td class="num ' + cls(unr) + '">' + rs(unr) + '</td><td class="num ' + cls(unr) + '">' + pc(inv ? unr / inv * 100 : null) + '</td><td class="num ' + cls(day) + '">' + (dayRows.length ? rs(day) : "–") + "</td></tr></tbody></table></div>" +
     '<div class="note">Equal paper amount per idea, before brokerage and taxes. Realised P&amp;L counts closed trades. This is a test portfolio of the scanner\'s ideas, not your broker account.</div></div>';
   return h;
