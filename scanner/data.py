@@ -95,6 +95,36 @@ def check_freshness(prices: dict, bench: pd.DataFrame | None, expected: date, mi
     return out
 
 
+SPLIT_RATIOS = (1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 100)
+
+
+def adjust_splits(df: pd.DataFrame) -> pd.DataFrame:
+    """Yahoo sometimes serves the post-split candle before it re-adjusts the older ones (ex-date day).
+    NSE price bands never allow a one-day move that big, so a >40% close-to-close drop is an unadjusted
+    split / bonus: divide every earlier price by the snapped ratio (volume multiplied) so levels stay comparable."""
+    if df is None or len(df) < 3:
+        return df
+    close = df["Close"].astype(float)
+    r = (close / close.shift(1)).iloc[1:]
+    hits = r[(r < 0.6) | (r > 1.8)]
+    if hits.empty:
+        return df
+    out = df.copy()
+    for ts, ratio in hits.items():
+        f = (1.0 / ratio) if ratio < 1 else ratio          # >1 means "prices fell by f" (split); reverse split inverted below
+        snap = min(SPLIT_RATIOS, key=lambda x: abs(x / f - 1))
+        if abs(snap / f - 1) > 0.12:
+            if f < 2.5:
+                continue                                    # ambiguous, leave alone
+            snap = round(f, 2)
+        mult = 1.0 / snap if ratio < 1 else snap            # split: shrink history; reverse split: grow it
+        before = out.index < ts
+        for c in ("Open", "High", "Low", "Close"):
+            out.loc[before, c] = out.loc[before, c] * mult
+        out.loc[before, "Volume"] = out.loc[before, "Volume"] / mult
+    return out
+
+
 def _clean(df: pd.DataFrame | None) -> pd.DataFrame | None:
     if df is None or df.empty or not all(c in df.columns for c in OHLCV):
         return None
@@ -102,6 +132,7 @@ def _clean(df: pd.DataFrame | None) -> pd.DataFrame | None:
     out = out[~out.index.duplicated(keep="last")].sort_index()
     out.index = pd.to_datetime(out.index).tz_localize(None)
     out["Volume"] = out["Volume"].fillna(0.0)
+    out = adjust_splits(out)
     return out if len(out) else None
 
 

@@ -1180,9 +1180,18 @@ function sessionsSince(dateStr) {                       // weekdays since a date
   for (const d = new Date(a); d < b; d.setDate(d.getDate() + 1)) { const w = d.getDay(); if (w && w < 6) n++; }
   return Math.max(0, n - 1);
 }
+// split/bonus before the next scan: live price is on the new scale, stored levels on the old one. Bring the live price back to the old scale.
+function caFactor(sym) {
+  const q = quote(sym), cs = candlesOf(sym), last = cs.length ? cs[cs.length - 1][4] : null;
+  if (!q || !last || !q.price) return 1;
+  const r = last / q.price; if (r < 1.6) return 1;
+  const S = [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 100];
+  let b = S[0]; S.forEach((x) => { if (Math.abs(x / r - 1) < Math.abs(b / r - 1)) b = x; });
+  return Math.abs(b / r - 1) < 0.15 ? b : 1;
+}
 function posMetrics(p) {
-  const q = quote(p.symbol), isOpen = p.status === "OPEN", base = isOpen && p.fill_price ? p.fill_price : p.entry, risk = base - p.stop;
-  const price = q ? q.price : null, m = {p, q, isOpen, base, risk, price};
+  const q = quote(p.symbol), cf = caFactor(p.symbol), isOpen = p.status === "OPEN", base = isOpen && p.fill_price ? p.fill_price : p.entry, risk = base - p.stop;
+  const price = q ? q.price * cf : null, m = {p, q, isOpen, base, risk, price, cf};
   if (price != null) {
     m.today = chgOf(q); m.pnlPct = (price / base - 1) * 100; m.r = risk > 0 ? (price - base) / risk : null;
     m.toStop = (price / p.stop - 1) * 100; m.toTgt = (p.target / price - 1) * 100;
@@ -1271,9 +1280,9 @@ function pfBook() {
   (D.positions || []).forEach((p) => {
     const a = allocOf(p); if (!a || !a.taken) return;
     if (p.status === "OPEN" && p.fill_price) {
-      const q = quote(p.symbol), cs = candlesOf(p.symbol), last = cs.length ? cs[cs.length - 1][4] : null, price = q ? q.price : last;
+      const q = quote(p.symbol), cs = candlesOf(p.symbol), last = cs.length ? cs[cs.length - 1][4] : null, cf = caFactor(p.symbol), price = q ? q.price * cf : last;
       if (price == null) return;
-      const inv = a.qty * p.fill_price, val = a.qty * price, day = q && q.prev ? a.qty * (q.price - q.prev) : null;
+      const inv = a.qty * p.fill_price, val = a.qty * price, day = q && q.prev ? a.qty * (q.price - q.prev) * cf : null;
       rows.push({p, qty: a.qty, avg: p.fill_price, price, inv, val, pnl: val - inv, pct: (price / p.fill_price - 1) * 100, day, live: !!q, sleeve: a.sleeve || (p.style === "LONG" ? "INVEST" : "TRADE")});
     } else if (a.pnl != null && !String(p.status).startsWith("PEND")) { realised += a.pnl; closedN++; closedCost += a.cost || 0; }
   });

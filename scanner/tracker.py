@@ -187,10 +187,11 @@ class Tracker:
         if issue not in d.index or not row["entry"] > 0:
             return
         ratio = float(d.at[issue, "Close"]) / float(row["entry"])
-        if abs(ratio - 1.0) <= 0.005 or not (0.02 < ratio < 50):
+        if abs(ratio - 1.0) <= 0.005 or not (0.005 < ratio < 200):
             return
-        for col in ("entry", "stop", "target", "chase_limit"):
-            self.df.at[idx, col] = round(float(row[col]) * ratio, 2)
+        for col in ("entry", "stop", "target", "chase_limit", "fill_price"):
+            if pd.notna(row[col]):
+                self.df.at[idx, col] = round(float(row[col]) * ratio, 2)
         old = row["notes"] if isinstance(row["notes"], str) else ""
         note = f"levels rescaled x{ratio:.3f} (split/bonus/dividend adjustment)"
         self.df.at[idx, "notes"] = f"{old}; {note}" if old else note
