@@ -32,7 +32,7 @@ signal_id,issue_date,symbol,name,style,setup,status,fill_date,exit_date,exit_rea
 2026-11-30-FEDERALBNK-MID,2026-11-30,FEDERALBNK,Federal Bank Ltd.,MID,Weekly breakout (Stage 2),OPEN,2026-12-01,,,,,,,,,,,,,377.6,326.65,504.95,382.5,120,92.3,378.0,,,,,,,,,,,,,,,,,,,,,,
 2026-11-30-RADICO-MID,2026-11-30,RADICO,Radico Khaitan Ltd,MID,Weekly breakout (Stage 2),OPEN,2026-12-01,,,,,,,,,,,,,4808.6,4099.9,6580.4,4871.15,120,84.4,4770.0,,,,,,,,,,,,,,,,,,,,,,
 2026-11-30-ICICIBANK-LONG,2026-11-30,ICICIBANK,ICICI Bank Ltd.,LONG,Quality + long-term uptrend,OPEN,2026-12-01,,,,,,,,,,,,,1685.1,1314.4,2797.25,1705.0,500,91.5,1649.699951171875,,,,,,,,,,,,,,,,,,,,,,
-2026-11-30-BOSCHLTD-LONG,2026-11-30,BOSCHLTD,Bosch Ltd.,LONG,Quality + long-term uptrend,OPEN,2026-12-01,,,,,,,,,,,,,53100.0,41418.0,88146.0,53755.3,500,93.4,53535.0,,,,,,,,,,,,,,,,,,,,,,
+2026-11-30-BOSCHLTD-LONG,2026-11-30,BOSCHLTD,Bosch Ltd.,LONG,Quality + long-term uptrend,OPEN,2026-12-01,,,levels rescaled x0.050 (split/bonus/dividend adjustment),,,,,,,,,,2655.0,2070.9,4407.3,2687.77,500,93.4,2676.75,,,,,,,,,,,,,,,,,,,,,,
 2026-11-30-INDHOTEL-LONG,2026-11-30,INDHOTEL,Indian Hotels Co. Ltd.,LONG,Quality + long-term uptrend,OPEN,2026-12-01,,,,,,,,,,,,,894.3,697.55,1484.55,905.2,500,89.3,898.0,,,,,,,,,,,,,,,,,,,,,,
 2026-11-30-EMCURE-LONG,2026-11-30,EMCURE,Emcure Pharmaceuticals Ltd.,LONG,Quality + long-term uptrend,OPEN,2026-12-01,,,,,,,,,,,,,2323.1,1812.0,3856.35,2357.3,500,88.4,2331.39990234375,,,,,,,,,,,,,,,,,,,,,,
 2026-12-01-AEGISVOPAK-SWING,2026-12-01,AEGISVOPAK,Aegis Vopak Terminals Ltd.,SWING,20-day breakout,CLOSED_TIME,2026-12-02,2026-12-22,TIME,,,,,,,,,,,301.15,283.4,336.6,307.05,15,86.6,303.0,310.8999938964844,0.403,0.357,,,,,,-1.3,2.607,3.908,,,,,,,,,,,
