@@ -10,9 +10,11 @@ from pathlib import Path
 import pandas as pd
 
 CANDLES = 130   # sessions of history stored per stock (about 6 months)
-INDEX_QUOTES = {"^NSEI": "Nifty 50", "^INDIAVIX": "India VIX", "^NSEBANK": "Bank Nifty", "^CNXIT": "Nifty IT",
-                "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG",
-                "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"}
+INDEX_QUOTES = {"^NSEI": "Nifty 50", "^NSEBANK": "Bank Nifty", "^CNXMIDCAP": "Midcap 100", "NIFTYMIDCAP150.NS": "Midcap 150",
+                "^NSEMDCP50": "Midcap 50", "NIFTY_MID_SELECT.NS": "Midcap Select", "^CNXSMALLCAP": "Smallcap 100",
+                "NIFTYSMLCAP250.NS": "Smallcap 250", "NIFTYSMLCAP50.NS": "Smallcap 50", "NIFTY_MIDSML_400.NS": "MidSmall 400",
+                "^INDIAVIX": "India VIX", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma",
+                "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"}
 
 
 def _clean(o):

@@ -397,7 +397,8 @@ function toggleTheme() {
 applyTheme(); applyZoom();
 
 // ------------------------------------------------------------------ data
-const INDICES = {"^NSEI": "Nifty 50", "^INDIAVIX": "India VIX", "^NSEBANK": "Bank Nifty", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
+const INDICES = {"^NSEI": "Nifty 50", "^NSEBANK": "Bank Nifty", "^CNXMIDCAP": "Midcap 100", "NIFTYMIDCAP150.NS": "Midcap 150", "^NSEMDCP50": "Midcap 50", "NIFTY_MID_SELECT.NS": "Midcap Select", "^CNXSMALLCAP": "Smallcap 100", "NIFTYSMLCAP250.NS": "Smallcap 250", "NIFTYSMLCAP50.NS": "Smallcap 50", "NIFTY_MIDSML_400.NS": "MidSmall 400", "^INDIAVIX": "India VIX", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
+const IDX = () => Object.assign({}, INDICES, Object.fromEntries(Object.entries((D && D.indices) || {}).filter(([k]) => !(k in INDICES))));   // our order first; the scan file can only add
 const NUMCOLS = ["entry", "stop", "target", "chase_limit", "max_hold", "score", "fill_price", "exit_price", "r_net", "alpha_pct"];
 function parseCSV(t) {
   const rows = []; let row = [], f = "", q = false;
@@ -457,7 +458,7 @@ async function loadData() {
   return true;
 }
 function liveSymbols() {
-  const s = new Set(Object.keys(D.indices || {}));
+  const s = new Set(Object.keys(IDX()));
   Object.keys(SECTOR_IX).forEach((k) => s.add(k));
   Object.values(D.quote_symbols || {}).forEach((t) => s.add(t));
   WATCH.forEach((w) => s.add(w + ".NS"));
@@ -906,7 +907,7 @@ function paintLive() {
   $("#live").innerHTML = '<span class="dot ' + (QSTATE === "live" ? "live" : QSTATE === "err" ? "err" : "") + '"></span>' + esc(txt);
 }
 function paintTicker() {
-  $("#ticker").innerHTML = Object.entries(D.indices || {}).map(([sym, name]) => {
+  $("#ticker").innerHTML = Object.entries(IDX()).map(([sym, name]) => {
     const q = Q[sym]; if (!q) return "";
     const chg = q.prev ? (q.price / q.prev - 1) * 100 : null, c = sym === "^INDIAVIX" ? -chg : chg;
     return '<div class="tk" data-open="' + esc(sym) + '" style="cursor:pointer"><b>' + esc(name) + '</b><span class="num">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(c) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
@@ -928,7 +929,7 @@ function metalTiles() {
   if (s && s.price > 0) h += tile("COMEX Silver $/oz", s.price, ch(s.price, s.prev), 2, "COMEX silver futures (Yahoo SI=F)");
   return h;
 }
-const isIdx = (sym) => /^\^/.test(sym);
+const isIdx = (sym) => /^\^|\.NS$/.test(sym);
 const yk = (sym) => isIdx(sym) ? sym : sym + ".NS";                // Yahoo key: indices (^NSEI) have no .NS
 const quote = (sym) => Q[yk(sym)] || null;
 const chgOf = (q) => q && q.prev ? (q.price / q.prev - 1) * 100 : null;
@@ -1442,7 +1443,7 @@ function marketView() {
       '<div class="note">Not today\'s move: strength (0 red → 100 green) is the 1w/1m/3m/6m trend blend from the last scan (' + esc(D.data_date) + "). The % is the 3-month median return.</div>" : '<div class="note">Sector ranking appears after a scan that has the Nifty 500 list with industries.</div>';
   }
   h += '<div class="card"><div class="row"><div class="k">Sector heatmap</div><div class="chips" style="margin:0">' + tabs.map(([k, l]) => '<button class="sm' + (secSort === k ? " on" : "") + '" data-sort="' + k + '">' + l + "</button>").join("") + "</div></div>" + body + "</div>";
-  const idx = Object.entries(D.indices || {}).map(([sym, name]) => { const q = Q[sym]; if (!q) return ""; const c = chgOf(q);
+  const idx = Object.entries(IDX()).map(([sym, name]) => { const q = Q[sym]; if (!q) return ""; const c = chgOf(q);
     return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -c : c) + '">' + pct(c) + "</span></div></div>"; }).join("");
   return h + moveCard() + breadthCard() + marketIntelView();
 }
@@ -1591,7 +1592,7 @@ function paintSheet() {
   const S = SHEET, o = S.o, sym = S.sym, q = quote(sym), s = (D.signals || []).find((x) => x.symbol === sym);
   const watched = WATCH.includes(sym), f = (s && s.feat) || {};
   let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div>' + (isIdx(sym) ? "" : '<button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + "</button> ") + '<button class="sm" data-act="close">✕</button></div></div>' +
-    '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? (D.indices || {})[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
+    '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? IDX()[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
     '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
     (S.mode === "tv" ? tvEmbed(sym) : '<canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');

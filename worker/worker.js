@@ -7,7 +7,7 @@
 // GET ?history=RELIANCE.NS[&range=6mo|1y|2y] -> {"symbol":..., "candles": [[date,o,h,l,c,v], ...]} (6 months of daily candles, cached 15 min)
 // Only NSE symbols (ABC.NS) and index symbols (^ABC) are allowed, at most 40 per request; answers are cached 60 s.
 
-const ALLOWED = /^(\^[A-Z0-9]{2,15}|[A-Z0-9&-]{1,20}\.NS|[A-Z]{1,6}=[FX])$/;   // =F futures (GC=F gold, SI=F silver), =X currency (USDINR=X)
+const ALLOWED = /^(\^[A-Z0-9]{2,15}|[A-Z0-9&_-]{1,20}\.NS|[A-Z]{1,6}=[FX])$/;   // =F futures (GC=F gold, SI=F silver), =X currency (USDINR=X)
 const MAX_SYMBOLS = 40;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
