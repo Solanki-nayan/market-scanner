@@ -463,6 +463,8 @@ function liveSymbols() {
   WATCH.forEach((w) => s.add(w + ".NS"));
   if (SHEET && SHEET.ns) s.add(SHEET.ns);
   Object.keys(EXTRA).forEach((k) => s.add(k + ".NS"));
+  const H = (D && D.high_conviction) || {};
+  (H.blocked || []).concat((H.catalyst || {}).blocked || [], H.ideas || []).forEach((b) => b && b.symbol && s.add(b.symbol + ".NS"));
   return [...s];
 }
 function marketOpen() {
@@ -1130,7 +1132,8 @@ function hcCard() {
   if (!n) {
     const near = (H.blocked || []).slice(0, 3).concat((cat.blocked || []).slice(0, 2));
     if (cat.note) h += '<div class="note">News-catalyst lane: ' + esc(cat.note) + ".</div>";
-    if (near.length) h += '<div class="k" style="margin-top:8px">Closest misses (not ideas)</div>' + near.map((b) => '<div style="padding:6px 0;border-top:1px solid var(--line);font-size:12.5px"><b>' + esc(b.symbol) + "</b> <span class=\"mut\">" + esc(b.pillar_str || "") + "</span><div class=\"mut\">" + esc((b.reasons || []).slice(0, 2).join("; ")) + "</div></div>").join("");
+    if (near.length) h += '<div class="k" style="margin-top:8px">Closest misses (not ideas)</div>' + near.map((b) => { const q = quote(b.symbol) || ((MI.quotes || []).find((x) => x.symbol === b.symbol)), c = q && q.prev ? (q.price / q.prev - 1) * 100 : null;
+      return '<div class="sigcard" data-open="' + esc(b.symbol) + '" style="padding:6px 0;border-top:1px solid var(--line);font-size:12.5px;cursor:pointer"><div class="row"><span><b>' + esc(b.symbol) + '</b> <span class="mut">' + esc(b.pillar_str || "") + '</span></span><span class="num">' + (q ? "₹" + num(q.price) + ' <b class="' + cls(c) + '">' + pct(c) + "</b>" : '<span class="mut">–</span>') + "</span></div><div class=\"mut\">" + esc((b.reasons || []).slice(0, 2).join("; ")) + "</div></div>"; }).join("");
   }
   return h + '<div class="note">' + esc(H.honesty || "A rule-based screen, not a prediction.") + " Zero ideas is a normal, valid result.</div></div>";
 }
