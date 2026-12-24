@@ -131,3 +131,11 @@ def test_telegram_messages_are_split_under_the_length_limit():
     assert len(parts) > 1 and all(len(p) <= 3900 for p in parts) and "\n".join(parts) == text
     assert telegram.split_message("short") == ["short"]
     assert all(len(p) <= 3900 for p in telegram.split_message("y" * 9000))
+
+
+def test_expectation_lean_rules():
+    from scanner.financials import expectation
+    assert expectation(None, None, 0, 0, None, None) is None
+    assert expectation(25, 12, 4, 4, 1.8, 20)["lean"] == "GOOD"
+    assert expectation(-10, -3, 0, 4, 3.8, 9)["lean"] == "WEAK"
+    assert expectation(8, 5, 2, 4, 2.8, 5)["lean"] == "OK"

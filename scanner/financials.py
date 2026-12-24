@@ -59,6 +59,66 @@ def _results_date(cal, today: date) -> Optional[str]:
         return None
 
 
+def _cell(df, row: str, col: str) -> Optional[float]:
+    try:
+        return _f(df.loc[row, col])
+    except Exception:
+        return None
+
+
+def expectation(eps_growth, rev_growth, beats, n_beats, rec_mean, analysts) -> Optional[dict]:
+    """Plain rule-of-thumb read of what the analysts expect for the coming quarter. Never invents data: with no analyst
+    estimate at all it returns None. Points: EPS growth, revenue growth, past beats, average broker rating."""
+    if eps_growth is None and rev_growth is None and not analysts:
+        return None
+    pts, why = 0, []
+    if eps_growth is not None:
+        pts += 1 if eps_growth >= 15 else -1 if eps_growth < 0 else 0
+        why.append(f"profit (EPS) expected {eps_growth:+.0f}% vs a year ago")
+    if rev_growth is not None:
+        pts += 1 if rev_growth >= 10 else -1 if rev_growth < 0 else 0
+        why.append(f"sales expected {rev_growth:+.0f}%")
+    if n_beats:
+        pts += 1 if beats >= 3 else -1 if beats <= 1 else 0
+        why.append(f"beat estimates in {beats} of the last {n_beats} quarters")
+    if rec_mean is not None:
+        pts += 1 if rec_mean <= 2.2 else -1 if rec_mean >= 3.5 else 0
+        why.append(f"brokers' average rating {rec_mean:.1f}/5 (1 = strong buy)")
+    lean = "GOOD" if pts >= 2 else "WEAK" if pts <= -1 else "OK"
+    return {"lean": lean, "points": pts, "why": why, "eps_growth": eps_growth, "rev_growth": rev_growth,
+            "beats": beats if n_beats else None, "beats_of": n_beats or None, "rec_mean": rec_mean, "analysts": analysts}
+
+
+def fetch_expectation(t, info: dict) -> Optional[dict]:
+    eps_g = rev_g = analysts = None
+    try:
+        ee = t.earnings_estimate
+        g = _cell(ee, "0q", "growth")
+        eps_g = None if g is None else round(g * 100, 1)
+        n = _cell(ee, "0q", "numberOfAnalysts")
+        analysts = int(n) if n else None
+    except Exception:
+        pass
+    try:
+        g = _cell(t.revenue_estimate, "0q", "growth")
+        rev_g = None if g is None else round(g * 100, 1)
+    except Exception:
+        pass
+    beats = n_beats = 0
+    try:
+        h = t.earnings_history
+        sur = [v for v in (h["surprisePercent"].dropna().tolist() if h is not None and "surprisePercent" in h else [])][-4:]
+        n_beats, beats = len(sur), sum(1 for v in sur if v > 0)
+    except Exception:
+        pass
+    rec = _f(info.get("recommendationMean"))
+    out = expectation(eps_g, rev_g, beats, n_beats, rec, analysts or (int(info["numberOfAnalystOpinions"]) if info.get("numberOfAnalystOpinions") else None))
+    tp, px = _f(info.get("targetMeanPrice")), _f(info.get("currentPrice") or info.get("regularMarketPrice"))
+    if out is not None and tp and px:
+        out["target_upside"] = round((tp / px - 1) * 100, 1)
+    return out
+
+
 def fetch_yahoo(symbol: str, today: date) -> dict:
     import yfinance as yf
     t = yf.Ticker(f"{symbol}.NS")
@@ -83,6 +143,10 @@ def fetch_yahoo(symbol: str, today: date) -> dict:
         out["next_results"] = _results_date(t.calendar, today)
     except Exception:
         out["next_results"] = None
+    try:
+        out["expect"] = fetch_expectation(t, info)
+    except Exception as exc:
+        print(f"[financials] {symbol}: analyst expectations unavailable ({exc})")
     return {k: v for k, v in out.items() if v not in (None, [])}
 
 

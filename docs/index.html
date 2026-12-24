@@ -775,13 +775,27 @@ function breadthCard() {
     '<div class="row" style="font-size:13px"><span>Above 200-day average</span><b>' + (pct200 == null ? "–" : num(pct200, 0) + "%") + '</b></div>' + bar(pct200) +
     '<div class="note">52-week highs ' + (LB ? LB.hi : (b.highs ?? "–")) + ' vs lows ' + (LB ? LB.lo : (b.lows ?? "–")) + (LB ? "" : " (last scan)") + (rg.vix != null ? " · India VIX " + num(rg.vix, 1) : "") + '</div></div>';
 }
+let RVOPEN = null;
+const BROKER_RX = /preview|expect|estimate|forecast|brokerage|kotak|motilal|nomura|jefferies|clsa|elara|icici sec|axis sec|hdfc sec|sbi sec|prabhudas|nuvama|emkay|ambit|jm financial|goldman|morgan stanley|citi|ubs|bofa|macquarie|target price|q[1-4]\s?fy/i;
+function expectChip(e) {
+  if (!e) return '<span class="mut" style="font-size:11.5px">no estimates</span>';
+  const m = {GOOD: ["Likely good", "up"], OK: ["Likely okay", "warn"], WEAK: ["Likely weak", "dn"]}[e.lean] || ["–", ""];
+  return '<b class="' + m[1] + '">' + m[0] + "</b>";
+}
 function resultsCard() {
   if (!FIN) return '<div class="card"><div class="note">Loading…</div></div>';
   const held = new Set((D.positions || []).filter((p) => p.status === "OPEN").map((p) => p.symbol)), sig = new Set((D.signals || []).map((x) => x.symbol));
   const rows = Object.entries(FIN.stocks || {}).filter(([, f]) => f.next_results && daysTo(f.next_results) != null && daysTo(f.next_results) >= 0).sort((a, b) => a[1].next_results.localeCompare(b[1].next_results));
-  return '<div class="card"><div class="k">Upcoming results · stocks the system tracks</div>' + (rows.length ? '<table><tr><th>Stock</th><th>Date</th><th>In</th><th></th></tr>' + rows.slice(0, 60).map(([sym, f]) => { const d = daysTo(f.next_results);
-    return '<tr data-open="' + esc(sym) + '" style="cursor:pointer"><td><b>' + esc(sym) + '</b></td><td>' + esc(f.next_results) + '</td><td class="' + (d <= 7 ? "warn" : "") + '">' + d + 'd</td><td style="font-size:11.5px">' + (held.has(sym) ? "holding" : sig.has(sym) ? "new idea" : "") + '</td></tr>'; }).join("") + '</table>' : '<div class="note">No upcoming results dates found yet. The list fills after the next Market Intelligence run.</div>') +
-    '<div class="note">Yahoo\'s results dates for Indian stocks are patchy, so a missing date does not mean no results are due. Positions can gap through their stop on results day.</div></div>';
+  const detail = (sym, f) => {
+    const e = f.expect, n = NEWS[sym], hs = n && n.items ? n.items.filter((x) => BROKER_RX.test(x.title)).slice(0, 5) : [];
+    let h = '<tr><td colspan="5" style="background:var(--bg2,transparent)">';
+    h += e ? '<div style="font-size:12.5px"><b>What analysts expect</b> · ' + (e.analysts ? e.analysts + " analysts" : "analyst data") + "<ul class=\"mut\" style=\"margin:4px 0 4px 16px\">" + e.why.map((w) => "<li>" + esc(w) + "</li>").join("") + (e.target_upside != null ? "<li>average broker target " + (e.target_upside >= 0 ? "+" : "") + num(e.target_upside, 0) + "% from today's price</li>" : "") + "</ul></div>" : '<div class="note">No analyst estimates on Yahoo for this stock (common for smaller Indian companies).</div>';
+    h += '<div class="k" style="margin-top:6px">Brokerage previews in the news</div>' + (!n || n.status === "loading" ? '<div class="note">Looking…</div>' : hs.length ? hs.map((x) => '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;padding:5px 0;font-size:12.5px">' + esc(x.title) + '<div class="note" style="margin:1px 0 0">' + esc(x.source || "news") + " · " + ago(x.t) + " ↗</div></a>").join("") : '<div class="note">No brokerage preview headline found in the last 3 days.</div>');
+    return h + "</td></tr>";
+  };
+  return '<div class="card"><div class="k">Upcoming results · what analysts expect</div>' + (rows.length ? '<table><tr><th>Stock</th><th>Date</th><th>In</th><th>Expectation</th><th></th></tr>' + rows.slice(0, 60).map(([sym, f]) => { const d = daysTo(f.next_results);
+    return '<tr data-rv="' + esc(sym) + '" style="cursor:pointer"><td><b>' + esc(sym) + '</b></td><td>' + esc(f.next_results) + '</td><td class="' + (d <= 7 ? "warn" : "") + '">' + d + 'd</td><td>' + expectChip(f.expect) + '</td><td style="font-size:11.5px">' + (held.has(sym) ? "holding" : sig.has(sym) ? "new idea" : "") + "</td></tr>" + (RVOPEN === sym ? detail(sym, f) : ""); }).join("") + '</table>' : '<div class="note">No upcoming results dates found yet. The list fills after the next Market Intelligence run.</div>') +
+    '<div class="note">Tap a row for the reasons and brokerage headlines. "Likely good / okay / weak" is a simple points rule on analysts\' expected profit and sales growth, past beats and broker ratings. It is a clue, not a forecast, and estimates are thin for smaller companies. Positions can gap through their stop on results day. Estimates fill after the next Market Intelligence run.</div></div>';
 }
 function dealsByStock(rows) {
   const m = {};
@@ -1542,6 +1556,7 @@ async function loadNews(sym) {
     NEWS[sym] = {status: "ready", items: j.items || [], at: Date.now()};
   } catch (e) { NEWS[sym] = {status: "error", items: [], err: String(e.message || e), at: Date.now() - 9 * 60000}; }
   if (SHEET && SHEET.sym === sym) { const el = $("#newsbox"); if (el) el.innerHTML = newsInner(sym); }
+  if (RVOPEN === sym && typeof SC !== "undefined" && SC === "results") render(true);
 }
 function ago(t) { const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
 function newsInner(sym) {
@@ -1726,7 +1741,7 @@ document.addEventListener("change", (e) => {
   (g === "pf" ? POSF : REC)[k] = t.value; render();
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
+  const t = e.target.closest("[data-rv],[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
   if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
@@ -1743,6 +1758,7 @@ document.addEventListener("click", (e) => {
   else if (d.act === "run") openRun();
   else if (d.act === "close") closeSheet();
   else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
+  else if (d.rv) { RVOPEN = RVOPEN === d.rv ? null : d.rv; if (RVOPEN) loadNews(RVOPEN); render(true); }
   else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
   else if (d.other) { OTHERS = !OTHERS; render(); }
   else if (d.mode && SHEET) { SHEET.mode = d.mode; if (d.rng) SHEET.rng = d.rng; paintSheet(); }
