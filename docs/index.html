@@ -398,6 +398,7 @@ applyTheme(); applyZoom();
 
 // ------------------------------------------------------------------ data
 const INDICES = {"^NSEI": "Nifty 50", "^NSEBANK": "Bank Nifty", "^CNXMIDCAP": "Midcap 100", "NIFTYMIDCAP150.NS": "Midcap 150", "^NSEMDCP50": "Midcap 50", "NIFTY_MID_SELECT.NS": "Midcap Select", "^CNXSMALLCAP": "Smallcap 100", "NIFTYSMLCAP250.NS": "Smallcap 250", "NIFTYSMLCAP50.NS": "Smallcap 50", "NIFTY_MIDSML_400.NS": "MidSmall 400", "^INDIAVIX": "India VIX", "^CNXIT": "Nifty IT", "^CNXAUTO": "Nifty Auto", "^CNXPHARMA": "Nifty Pharma", "^CNXFMCG": "Nifty FMCG", "^CNXMETAL": "Nifty Metal", "^CNXENERGY": "Nifty Energy", "^CNXREALTY": "Nifty Realty"};
+const NEWIX = ["^CNXMIDCAP", "NIFTYMIDCAP150.NS", "^NSEMDCP50", "NIFTY_MID_SELECT.NS", "^CNXSMALLCAP", "NIFTYSMLCAP250.NS", "NIFTYSMLCAP50.NS", "NIFTY_MIDSML_400.NS"];   // fetched in their own requests so one rejected symbol can never break the main feed
 const IDX = () => Object.assign({}, INDICES, Object.fromEntries(Object.entries((D && D.indices) || {}).filter(([k]) => !(k in INDICES))));   // our order first; the scan file can only add
 const NUMCOLS = ["entry", "stop", "target", "chase_limit", "max_hold", "score", "fill_price", "exit_price", "r_net", "alpha_pct"];
 function parseCSV(t) {
@@ -466,7 +467,7 @@ function liveSymbols() {
   Object.keys(EXTRA).forEach((k) => s.add(k + ".NS"));
   const H = (D && D.high_conviction) || {};
   (H.blocked || []).concat((H.catalyst || {}).blocked || [], H.ideas || []).forEach((b) => b && b.symbol && s.add(b.symbol + ".NS"));
-  return [...s];
+  return [...s].filter((k) => !NEWIX.includes(k));
 }
 function marketOpen() {
   const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000);
@@ -895,6 +896,9 @@ async function loadQuotes() {
     if (!Object.keys(out).length) throw new Error("empty");
     PREV = Q; Q = out; QSTATE = "live"; QTIME = new Date();
   } catch (e) { QSTATE = "err"; }
+  await Promise.all(NEWIX.map(async (k) => {       // one symbol per request: an older Worker or a symbol Yahoo lacks only hides that one tile
+    try { const r = await fetch(W() + "/?symbols=" + encodeURIComponent(k)); if (r.ok) { const j = (await r.json()).quotes || {}; if (j[k] && j[k].price > 0) Q[k] = j[k]; } } catch (e) {}
+  }));
   try {              // separate request: an older Worker that rejects these symbols must not break the stock quotes
     const r = await fetch(W() + "/?symbols=" + encodeURIComponent(COMMOD.join(",")));
     if (r.ok) CQ = (await r.json()).quotes || {};
