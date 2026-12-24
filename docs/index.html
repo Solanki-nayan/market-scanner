@@ -716,7 +716,7 @@ function fiiView() {
     '<div class="note" style="padding:0 4px 12px">Source: ' + esc(f.source || "") + ' · ' + esc(f.note || "") + '</div>';
 }
 // ------------------------------------------------------------------ Screens tab: 52-week highs/lows, volume spikes, breadth, bulk/block deals
-let SC = "high", DEALS = null, DEALS_TRIED = false, DEALSIDE = "ALL";
+let SC = "high", DEALS = null, DEALS_TRIED = false, DEALSIDE = "ALL", DEALVIEW = "stock";
 async function dealsOpen() {
   if (DEALS_TRIED) return; DEALS_TRIED = true;
   try { const r = await fetch("deals.json?ts=" + Date.now(), {cache: "no-store"}); DEALS = r.ok ? await r.json() : {available: false, error: "deals.json not published yet (run the Market Intelligence workflow)"}; }
@@ -779,15 +779,32 @@ function resultsCard() {
     return '<tr data-open="' + esc(sym) + '" style="cursor:pointer"><td><b>' + esc(sym) + '</b></td><td>' + esc(f.next_results) + '</td><td class="' + (d <= 7 ? "warn" : "") + '">' + d + 'd</td><td style="font-size:11.5px">' + (held.has(sym) ? "holding" : sig.has(sym) ? "new idea" : "") + '</td></tr>'; }).join("") + '</table>' : '<div class="note">No upcoming results dates found yet. The list fills after the next Market Intelligence run.</div>') +
     '<div class="note">Yahoo\'s results dates for Indian stocks are patchy, so a missing date does not mean no results are due. Positions can gap through their stop on results day.</div></div>';
 }
+function dealsByStock(rows) {
+  const m = {};
+  rows.forEach((r) => { const g = (m[r.symbol] = m[r.symbol] || {symbol: r.symbol, buy: 0, sell: 0, n: 0, bc: {}, sc: {}}), v = +r.value_cr || 0, b = String(r.side).startsWith("BUY");
+    if (b) { g.buy += v; g.bc[r.client] = (g.bc[r.client] || 0) + v; } else { g.sell += v; g.sc[r.client] = (g.sc[r.client] || 0) + v; } g.n++; });
+  const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+  return Object.values(m).map((g) => ({...g, net: g.buy - g.sell, tb: top(g.bc), ts: top(g.sc)})).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+}
 function dealsCard() {
   if (!DEALS) return '<div class="card"><div class="note">Loading deals…</div></div>';
   if (!DEALS.available) return '<div class="card"><div class="k">Bulk and block deals</div><div class="note warn">' + esc(DEALS.error || "Not available yet.") + '</div></div>';
+  const seg = (v, l) => '<button class="sm' + (DEALSIDE === v ? " on" : "") + '" data-sc="side:' + v + '">' + l + '</button>', vw = (v, l) => '<button class="sm' + (DEALVIEW === v ? " on" : "") + '" data-sc="dv:' + v + '">' + l + "</button>";
+  const foot = '<div class="note">' + esc(DEALS.note || "") + " Updated " + esc((DEALS.generated_at || "").slice(0, 10)) + '.</div></div>';
+  const head = '<div class="card"><div class="k">Bulk and block deals</div><div class="chips">' + vw("stock", "Net by stock") + vw("deals", "All deals") + "</div>";
+  if (DEALVIEW === "stock") {
+    const G = dealsByStock(DEALS.rows), tb = G.reduce((t, g) => t + g.buy, 0), ts = G.reduce((t, g) => t + g.sell, 0);
+    const lbl = (g) => { const t = g.buy + g.sell, k = t ? g.net / t : 0; return k > 0.6 ? ["Mostly buying", "up"] : k < -0.6 ? ["Mostly selling", "dn"] : ["Mixed", ""]; };
+    const cl = (e) => e ? esc(String(e[0]).slice(0, 26)) + " ₹" + num(e[1], 1) : "–";
+    return head + '<div class="note" style="margin:6px 0">All stocks together: bought ₹' + num(tb, 0) + " Cr · sold ₹" + num(ts, 0) + " Cr · net <b class=\"" + cls(tb - ts) + '">' + (tb - ts >= 0 ? "+" : "−") + "₹" + num(Math.abs(tb - ts), 0) + " Cr</b>. Biggest net position first.</div>" +
+      '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Bought ₹Cr</th><th>Sold ₹Cr</th><th>Net ₹Cr</th><th>Deals</th></tr>' + G.slice(0, 60).map((g) => { const L = lbl(g);
+        return '<tr data-open="' + esc(g.symbol) + '" style="cursor:pointer"><td><b>' + esc(g.symbol) + '</b><div class="note ' + L[1] + '" style="margin:0">' + L[0] + '</div><div class="note" style="margin:0;font-size:11px">Top buyer ' + cl(g.tb) + " · top seller " + cl(g.ts) + '</div></td><td class="up">' + num(g.buy, 1) + '</td><td class="dn">' + num(g.sell, 1) + '</td><td class="' + cls(g.net) + '"><b>' + (g.net >= 0 ? "+" : "−") + num(Math.abs(g.net), 1) + "</b></td><td>" + g.n + "</td></tr>"; }).join("") + "</table></div>" +
+      '<div class="note">Net = total bought minus total sold in the deals NSE lists. Clients can be related parties, so one stock can show both sides. A large net figure is a clue about big-money intent, not a signal on its own.</div>' + foot;
+  }
   const rows = DEALS.rows.filter((r) => DEALSIDE === "ALL" || r.side.startsWith(DEALSIDE));
-  const seg = (v, l) => '<button class="sm' + (DEALSIDE === v ? " on" : "") + '" data-sc="side:' + v + '">' + l + '</button>';
-  return '<div class="card"><div class="k">Bulk and block deals</div><div class="chips">' + seg("ALL", "All") + seg("BUY", "Buy") + seg("SELL", "Sell") + '</div>' +
+  return head + '<div class="chips">' + seg("ALL", "All") + seg("BUY", "Buy") + seg("SELL", "Sell") + '</div>' +
     '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Date</th><th>Client</th><th>Side</th><th>₹ Cr</th></tr>' + rows.slice(0, 40).map((r) =>
-      '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b><div class="note" style="margin:0">' + esc(r.kind) + " · ₹" + num(r.price) + '</div></td><td style="font-size:12px;white-space:nowrap">' + esc(r.date || "–") + '</td><td style="font-size:12px">' + esc(r.client) + '</td><td class="' + (r.side.startsWith("BUY") ? "up" : "dn") + '">' + esc(r.side) + '</td><td>' + num(r.value_cr, 1) + '</td></tr>').join("") + '</table></div>' +
-    '<div class="note">' + esc(DEALS.note || "") + " Updated " + esc((DEALS.generated_at || "").slice(0, 10)) + '.</div></div>';
+      '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b><div class="note" style="margin:0">' + esc(r.kind) + " · ₹" + num(r.price) + '</div></td><td style="font-size:12px;white-space:nowrap">' + esc(r.date || "–") + '</td><td style="font-size:12px">' + esc(r.client) + '</td><td class="' + (r.side.startsWith("BUY") ? "up" : "dn") + '">' + esc(r.side) + '</td><td>' + num(r.value_cr, 1) + '</td></tr>').join("") + '</table></div>' + foot;
 }
 // Live core: joins the live NSE quotes with each stock's stored levels (52-week high/low, averages) for the whole liquid universe.
 let LR = {key: "", rows: [], newDay: true};
@@ -1706,7 +1723,7 @@ document.addEventListener("click", (e) => {
   if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
   else if (d.fiiRetry) { FII = null; render(); fiiOpen(); }
-  else if (d.sc) { if (d.sc.startsWith("side:")) DEALSIDE = d.sc.slice(5); else SC = d.sc; render(); }
+  else if (d.sc) { if (d.sc.startsWith("side:")) DEALSIDE = d.sc.slice(5); else if (d.sc.startsWith("dv:")) DEALVIEW = d.sc.slice(3); else SC = d.sc; render(); }
   else if (d.marketRefresh) loadMarketIntel(true);
   else if (d.ptoggle) { POSOPEN.has(d.ptoggle) ? POSOPEN.delete(d.ptoggle) : POSOPEN.add(d.ptoggle); render(); }
   else if (d.pf) { const [g, v] = d.pf.split(":"); POSF[g] = v; render(); }
