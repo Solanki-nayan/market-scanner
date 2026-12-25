@@ -44,7 +44,7 @@ signal_id,issue_date,symbol,name,style,setup,status,fill_date,exit_date,exit_rea
 2026-12-01-PPLPHARMA-SHORT,2026-12-01,PPLPHARMA,Piramal Pharma Ltd.,SHORT,Momentum leader,OPEN,2026-12-02,,,,,,,,,,,,,249.4,221.75,318.65,254.0,40,87.0,249.0,,,,,,,,,,,,,,,,,,,,,,
 2026-12-01-TECHM-SHORT,2026-12-01,TECHM,Tech Mahindra Ltd.,SHORT,Momentum leader,OPEN,2026-12-02,,,,,,,,,,,,,924.45,845.5,1121.9,938.1,40,85.8,912.0,,,,,,,,,,,,,,,,,,,,,,
 2026-12-01-PNB-SHORT,2026-12-01,PNB,Punjab National Bank,SHORT,Momentum leader,OPEN,2026-12-02,,,,,,,,,,,,,150.15,137.05,182.9,152.35,40,88.3,150.0,,,,,,,,,,,,,,,,,,,,,,
-2026-12-01-INDHOTEL-SHORT,2026-12-01,INDHOTEL,Indian Hotels Co. Ltd.,SHORT,Momentum leader,OPEN,2026-12-02,,,,,,,,,,,,,918.0,851.65,1083.8,929.05,40,85.2,915.4500122070312,,,,,,,,,,,,,,,,,,,,,,
+2026-12-01-INDHOTEL-SHORT,2026-12-01,INDHOTEL,Indian Hotels Co. Ltd.,SHORT,Momentum leader,CLOSED_STOP,2026-12-02,2026-12-24,STOP,,,,,,,,,,,918.0,851.65,1083.8,929.05,40,85.2,915.4500122070312,851.65,-1.0,-1.043,,,,,,-2.017,-6.969,-4.953,,,,,,,,,,,
 2026-12-01-ZENTEC-MID,2026-12-01,ZENTEC,Zen Technologies Ltd.,MID,Weekly breakout (Stage 2),OPEN,2026-12-02,,,,,,,,,,,,,1909.3,1654.95,2545.15,1940.1,120,87.1,1910.300048828125,,,,,,,,,,,,,,,,,,,,,,
 2026-11-30-BALKRISIND-MID,2026-11-30,BALKRISIND,Balkrishna Industries Ltd.,MID,Weekly breakout (Stage 2),OPEN,2026-12-01,,,,,,,,,,,,,2424.1,2146.75,3117.45,2456.9,120,85.6,2442.800048828125,,,,,,,,,,,,,,,,,,,,,,
 2026-12-01-MARICO-MID,2026-12-01,MARICO,Marico Ltd.,MID,Weekly breakout (Stage 2),OPEN,2026-12-02,,,,,,,,,,,,,942.7,818.7,1252.75,952.3,120,80.2,942.7000122070312,,,,,,,,,,,,,,,,,,,,,,
