@@ -1,50 +1,50 @@
 {
  "breadth": {
-  "adv": 287,
-  "dec": 539,
-  "highs": 17,
-  "lows": 27,
-  "n": 828,
-  "pct20": 32.608695652173914,
-  "pct200": 39.61352657004831,
-  "pct50": 34.90338164251207,
+  "adv": 309,
+  "dec": 514,
+  "highs": 8,
+  "lows": 32,
+  "n": 825,
+  "pct20": 31.87878787878788,
+  "pct200": 38.666666666666664,
+  "pct50": 34.060606060606055,
   "segments": {
    "LARGE": {
-    "adv": 4,
-    "dec": 21,
+    "adv": 15,
+    "dec": 9,
     "highs": 0,
     "lows": 1,
-    "n": 25,
-    "pct20": 24.0,
-    "pct200": 36.0,
-    "pct50": 36.0
+    "n": 24,
+    "pct20": 29.166666666666668,
+    "pct200": 37.5,
+    "pct50": 41.66666666666667
    },
    "MID": {
-    "adv": 17,
-    "dec": 88,
+    "adv": 60,
+    "dec": 45,
     "highs": 0,
     "lows": 7,
     "n": 105,
-    "pct20": 21.904761904761905,
-    "pct200": 30.476190476190478,
+    "pct20": 25.71428571428571,
+    "pct200": 29.523809523809526,
     "pct50": 26.666666666666668
    },
    "SMALL": {
-    "adv": 266,
-    "dec": 430,
-    "highs": 17,
-    "lows": 19,
-    "n": 698,
-    "pct20": 34.52722063037249,
-    "pct200": 41.117478510028654,
-    "pct50": 36.10315186246418
+    "adv": 234,
+    "dec": 460,
+    "highs": 8,
+    "lows": 24,
+    "n": 696,
+    "pct20": 32.90229885057471,
+    "pct200": 40.08620689655172,
+    "pct50": 34.91379310344828
    }
   }
  },
  "catchup_tried_for": "2026-12-25",
  "last_morning_date": "2026-12-28",
- "last_scan_at": "2026-12-24T23:26+05:30",
- "last_scan_data_date": "2026-12-24",
+ "last_scan_at": "2026-12-28T22:49+05:30",
+ "last_scan_data_date": "2026-12-28",
  "thesis_alerted": {
   "2026-11-27-ACE-LONG": [
    "heavy_selling:WATCH"
@@ -121,9 +121,6 @@
   "2026-12-07-PETRONET-SHORT": [
    "news_negative:WATCH"
   ],
-  "2026-12-10-NAUKRI-MID": [
-   "below_ema:WATCH"
-  ],
   "2026-12-10-PNB-LONG": [
    "news_negative:WATCH"
   ],
@@ -152,10 +149,10 @@
   "2026-12-14-MINDACORP-MID": [
    "news_negative:WATCH"
   ],
-  "2026-12-15-ASAHIINDIA-SHORT": [
-   "trend_break:EXIT"
-  ],
   "2026-12-15-SUNPHARMA-MID": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-15-UNOMINDA-LONG": [
    "news_negative:WATCH"
   ],
   "2026-12-16-ATHERENERG-SHORT": [
@@ -166,20 +163,15 @@
    "news_negative:WATCH"
   ],
   "2026-12-16-LGEINDIA-LONG": [
+   "below_200ema:WATCH",
    "heavy_selling:WATCH",
    "news_negative:WATCH"
-  ],
-  "2026-12-17-ANANDRATHI-SWING": [
-   "news_severe:EXIT"
   ],
   "2026-12-17-ASTERDM-MID": [
    "pledge:WATCH"
   ],
   "2026-12-17-CHALET-MID": [
    "pledge:WATCH"
-  ],
-  "2026-12-17-SHREEJISPG-SHORT": [
-   "heavy_selling:WATCH"
   ],
   "2026-12-21-LOTUSDEV-LONG": [
    "heavy_selling:WATCH"
