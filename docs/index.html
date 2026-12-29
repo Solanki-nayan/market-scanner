@@ -853,13 +853,13 @@ function liveRows() {
       vol_ratio: vr == null ? 0 : vr, deliv_pct: dv, breakout: price >= ref, live: true,
       above: [m20, m50, m200].map((m) => m == null ? null : price > m)});
   });
-  LR = {key, rows, newDay: same < rows.length / 2, hasVol: withVol > rows.length * 0.5};
+  LR = {key, rows, newDay: same < rows.length / 2, hasVol: withVol > rows.length * 0.5, nVol: withVol};
   return rows.length ? LR : null;
 }
 function liveScreens() {
   const L = liveRows(); if (!L) return null;
   const rows = L.rows;
-  return {n: rows.length, hasVol: L.hasVol,
+  return {n: rows.length, hasVol: L.hasVol, nVol: L.nVol,
     near_high: rows.filter((r) => r.from_high_pct >= -2).sort((a, b) => (b.breakout - a.breakout) || (b.from_high_pct - a.from_high_pct)).slice(0, 40),
     near_low: rows.filter((r) => r.from_low_pct <= 2).sort((a, b) => a.from_low_pct - b.from_low_pct).slice(0, 25),
     vol_spikes: rows.filter((r) => r.vol_ratio >= 2).sort((a, b) => b.vol_ratio - a.vol_ratio).slice(0, 30)};
@@ -886,14 +886,15 @@ function screensView() {
     : MI.status === "loading" ? '<div class="note" style="margin:6px 0">Fetching live quotes… showing the last scan meanwhile.</div>'
     : '<div class="row" style="margin:6px 0"><div class="note warn" style="margin:0">' + (MI.status === "error" ? esc(MI.error || "Live feed unavailable") + " · " : "") + 'Showing the last scan close.</div><button class="sm pri" data-market-refresh="1">Retry live</button></div>';
   h += !S.base ? '<div class="note warn" style="margin:6px 0">Live screens switch on after the next scan (it stores each stock\'s 52-week levels once). Showing the last scan close until then.</div>' : status;
-  const src = L || S;
+  let src = L || S, volFallback = false;
+  if (SC === "vol" && L && (!L.hasVol || !L.vol_spikes.length) && (S.vol_spikes || []).length) { src = S; volFallback = true; }   // live feed without volume (or nothing 2x yet): show the last scan's spikes instead of an empty list
   if (!src.near_high) return h + '<div class="card"><div class="note">Screens appear after the next scan (they are computed from the same daily candles).</div></div>';
   const meta = {high: ["Near 52-week high (within 2%)", src.near_high, "high", "A stock at its highs with big volume and high delivery is a stronger breakout than one on thin volume."],
     vol: ["Volume spike (2× or more the 20-day average)", src.vol_spikes, "high", "A spike alone is not a signal: check the direction of the day and whether delivery is high."],
     low: ["Near 52-week low (within 2%)", src.near_low, "low", "Stocks at lows are weak. This list is for avoiding or for short-side awareness, not a buy list."]}[SC];
-  const asof = L ? "Live" + (L.hasVol ? "" : " · volume not in this feed, spike list needs the NSE feed") : "As of " + esc(S.asof || "") + " close";
+  const asof = volFallback ? "Last scan close (" + esc(S.asof || "") + ") · " + (L.hasVol ? "no stock is at 2× the time-adjusted average yet today" : "the live feed has volume for only " + L.nVol + " of " + L.n + " stocks") + ", so the last session's spikes are shown" : L ? "Live" + (L.hasVol ? "" : " · volume not in this feed, spike list needs the NSE feed") : "As of " + esc(S.asof || "") + " close";
   const delivNote = L ? " · delivery % is from the last session" : (S.has_delivery ? "" : " · delivery % not available");
-  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">' + asof + " · " + meta[1].length + " shown of " + (L ? L.n : S.universe) + " liquid stocks" + delivNote + '</div>' + screenTable(meta[1], meta[2]) +
+  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">' + asof + " · " + meta[1].length + " shown of " + (L && !volFallback ? L.n : S.universe) + " liquid stocks" + delivNote + '</div>' + screenTable(meta[1], meta[2]) +
     '<div class="note">' + meta[3] + ' Liquid stocks only (₹5 Cr+ average daily value). Volume is compared with the time-adjusted 20-day average. Tap a row for the chart.</div></div>';
 }
 async function loadQuotes() {
