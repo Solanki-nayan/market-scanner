@@ -1325,11 +1325,12 @@ function pfBook() {
       const q = quote(p.symbol), cs = candlesOf(p.symbol), last = cs.length ? cs[cs.length - 1][4] : null, cf = caFactor(p.symbol), price = q ? q.price * cf : last;
       if (price == null) return;
       const inv = a.qty * p.fill_price, val = a.qty * price, day = q && q.prev ? a.qty * (q.price - q.prev) * cf : null;
-      rows.push({p, cf, qty: a.qty, avg: p.fill_price, price, inv, val, pnl: val - inv, pct: (price / p.fill_price - 1) * 100, day, live: !!q, sleeve: a.sleeve || (p.style === "LONG" ? "INVEST" : "TRADE")});
+      rows.push({p, cf, qty: a.qty, avg: p.fill_price, price, inv, val, pnl: val - inv, pct: (price / p.fill_price - 1) * 100, day, dayPct: q && q.prev ? (q.price / q.prev - 1) * 100 : null, live: !!q, sleeve: a.sleeve || (p.style === "LONG" ? "INVEST" : "TRADE")});
     } else if (a.pnl != null && !String(p.status).startsWith("PEND")) { realised += a.pnl; closedN++; closedCost += a.cost || 0; }
   });
   return {rows, realised, closedN, closedCost};
 }
+let PFS = {k: "val", d: -1};
 function portfolioOverview() {
   const B = pfBook(), R = B.rows; if (!R.length) return "";
   const sum = (f) => R.reduce((t, r) => t + f(r), 0), inv = sum((r) => r.inv), val = sum((r) => r.val), unr = val - inv;
@@ -1352,10 +1353,12 @@ function portfolioOverview() {
   const best = [...R].sort((a, b) => b.pct - a.pct), mv = (r) => '<div class="row sigcard" data-open="' + esc(r.p.symbol) + '" style="padding:7px 0;border-top:1px solid var(--bd)"><span><b>' + esc(r.p.symbol) + '</b> <span class="mut" style="font-size:12px">' + sl(r.p.style) + '</span></span><span class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + "</b> · " + rs(r.pnl) + "</span></div>";
   h += '<div class="card"><div class="k">Best 5</div>' + best.slice(0, 5).map(mv).join("") + '<div class="k" style="margin-top:14px">Worst 5</div>' + best.slice(-5).reverse().map(mv).join("") + "</div></div>";
   // holdings table
-  const T = [...R].sort((a, b) => b.val - a.val);
-  h += '<div class="card"><div class="k">Holdings · ' + R.length + ' stocks</div><div style="overflow-x:auto"><table class="pftab"><thead><tr><th>Stock</th><th>Qty</th><th>Avg buy</th><th>LTP</th><th>Invested</th><th>Value</th><th>P&amp;L</th><th>Return</th><th>Day</th></tr></thead><tbody>' +
-    T.map((r) => '<tr data-open="' + esc(r.p.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.p.symbol) + '</b><div class="note" style="margin:0">' + sl(r.p.style) + (r.cf > 1 ? ' · <b>split/bonus ×' + r.cf + " adjusted</b>" : "") + "</div></td><td class=\"num\">" + (r.cf > 1 ? num(r.qty * r.cf, 0) : r.qty) + '</td><td class="num">' + num(r.avg / (r.cf || 1)) + '</td><td class="num">' + num(r.price / (r.cf || 1)) + '</td><td class="num">' + num(r.inv, 0) + '</td><td class="num">' + num(r.val, 0) + '</td><td class="num ' + cls(r.pnl) + '">' + rs(r.pnl) + '</td><td class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + '</b></td><td class="num ' + cls(r.day) + '">' + (r.day == null ? "–" : rs(r.day)) + "</td></tr>").join("") +
-    '<tr style="font-weight:500"><td>Total</td><td></td><td></td><td></td><td class="num">' + num(inv, 0) + '</td><td class="num">' + num(val, 0) + '</td><td class="num ' + cls(unr) + '">' + rs(unr) + '</td><td class="num ' + cls(unr) + '">' + pc(inv ? unr / inv * 100 : null) + '</td><td class="num ' + cls(day) + '">' + (dayRows.length ? rs(day) : "–") + "</td></tr></tbody></table></div>" +
+  const KEY = {sym: (r) => r.p.symbol, qty: (r) => r.qty * (r.cf || 1), avg: (r) => r.avg / (r.cf || 1), ltp: (r) => r.price / (r.cf || 1), inv: (r) => r.inv, val: (r) => r.val, pnl: (r) => r.pnl, pct: (r) => r.pct, day: (r) => r.day, dpct: (r) => r.dayPct};
+  const kf = KEY[PFS.k] || KEY.val, dir = PFS.d, cmp = (a, b) => { const x = kf(a), y = kf(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir; };
+  const T = [...R].sort(cmp), th = (k, l) => '<th data-pfs="' + k + '" style="cursor:pointer;user-select:none" title="Sort by ' + l + '">' + l + (PFS.k === k ? (PFS.d > 0 ? " ▲" : " ▼") : "") + "</th>";
+  h += '<div class="card"><div class="k">Holdings · ' + R.length + ' stocks</div><div style="overflow-x:auto"><table class="pftab"><thead><tr>' + th("sym", "Stock") + th("qty", "Qty") + th("avg", "Avg buy") + th("ltp", "LTP") + th("inv", "Invested") + th("val", "Value") + th("pnl", "P&amp;L") + th("pct", "Return") + th("day", "Day ₹") + th("dpct", "Day %") + '</tr></thead><tbody>' +
+    T.map((r) => '<tr data-open="' + esc(r.p.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.p.symbol) + '</b><div class="note" style="margin:0">' + sl(r.p.style) + (r.cf > 1 ? ' · <b>split/bonus ×' + r.cf + " adjusted</b>" : "") + "</div></td><td class=\"num\">" + (r.cf > 1 ? num(r.qty * r.cf, 0) : r.qty) + '</td><td class="num">' + num(r.avg / (r.cf || 1)) + '</td><td class="num">' + num(r.price / (r.cf || 1)) + '</td><td class="num">' + num(r.inv, 0) + '</td><td class="num">' + num(r.val, 0) + '</td><td class="num ' + cls(r.pnl) + '">' + rs(r.pnl) + '</td><td class="num ' + cls(r.pnl) + '"><b>' + pc(r.pct) + '</b></td><td class="num ' + cls(r.day) + '">' + (r.day == null ? "–" : rs(r.day)) + '</td><td class="num ' + cls(r.dayPct) + '"><b>' + pc(r.dayPct) + "</b></td></tr>").join("") +
+    '<tr style="font-weight:500"><td>Total</td><td></td><td></td><td></td><td class="num">' + num(inv, 0) + '</td><td class="num">' + num(val, 0) + '</td><td class="num ' + cls(unr) + '">' + rs(unr) + '</td><td class="num ' + cls(unr) + '">' + pc(inv ? unr / inv * 100 : null) + '</td><td class="num ' + cls(day) + '">' + (dayRows.length ? rs(day) : "–") + '</td><td class="num ' + cls(day) + '">' + (dayRows.length ? pc(day / (dayRows.reduce((t, r) => t + r.val - r.day, 0) || 1) * 100) : "–") + "</td></tr></tbody></table></div>" +
     '<div class="note">Equal paper amount per idea, before brokerage and taxes. Realised P&amp;L counts closed trades. This is a test portfolio of the scanner\'s ideas, not your broker account.</div></div>';
   return h;
 }
@@ -1741,7 +1744,7 @@ document.addEventListener("change", (e) => {
   (g === "pf" ? POSF : REC)[k] = t.value; render();
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-rv],[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
+  const t = e.target.closest("[data-pfs],[data-rv],[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
   if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
@@ -1758,6 +1761,7 @@ document.addEventListener("click", (e) => {
   else if (d.act === "run") openRun();
   else if (d.act === "close") closeSheet();
   else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
+  else if (d.pfs) { PFS = PFS.k === d.pfs ? {k: d.pfs, d: -PFS.d} : {k: d.pfs, d: d.pfs === "sym" ? 1 : -1}; render(true); }
   else if (d.rv) { RVOPEN = RVOPEN === d.rv ? null : d.rv; if (RVOPEN) loadNews(RVOPEN); render(true); }
   else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
   else if (d.other) { OTHERS = !OTHERS; render(); }
