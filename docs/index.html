@@ -217,6 +217,10 @@ input.q,.fl select,input.sz,textarea.jn{border:0;background:var(--chip);border-r
   #app[data-tab=positions]>.fl{margin:8px 0 18px;max-width:900px}
 }
 @media (min-width:1400px){#app{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}}
+@media (min-width:1024px){
+  #app[data-tab=mine]{column-count:2 !important}
+  #app[data-tab=mine]>:not(.card),#app[data-tab=mine]>.card:last-child{column-span:all}
+}
 /* ================= unslop layer: graphite ramp, one amber accent, flat surfaces ================= */
 :root{--font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 :root{--bg:#F7F7F6;--bg2:#F0F0EE;--card:#FFFFFF;--chip:#F0F0EE;--ink:#171717;--sec:#525252;--mut:#6B6B6B;--line:rgba(23,23,23,.1);--bd:rgba(23,23,23,.1);--up:#15803D;--dn:#C62828;--acc:#E3A12F;--acc2:#E3A12F;--acct:#8A5A00;--warn:#8A5A00;--gold:#E3A12F;--teal2:rgba(21,128,61,.16);--brick2:rgba(198,40,40,.16);--glass:#F7F7F6;--pill:#171717}
@@ -330,7 +334,7 @@ a{color:var(--sec);text-decoration-color:var(--line);text-underline-offset:2px}a
   #sheet .pane{border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 64px rgba(0,0,0,.35)}
   #toast{bottom:24px}
 }
-@media (min-width:1400px){#app{column-count:var(--n,3)}#app[data-tab=positions]{column-count:auto}}
+@media (min-width:1400px){#app{column-count:var(--n,3)}#app[data-tab=positions]{column-count:auto}#app[data-tab=mine]{column-count:2}}
 </style>
 </head>
 <body>
