@@ -1618,8 +1618,8 @@ function paintSheet() {
   let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div>' + (isIdx(sym) ? "" : '<button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + "</button> ") + '<button class="sm" data-act="close">✕</button></div></div>' +
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? IDX()[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
-    '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
-    (S.mode === "tv" ? tvEmbed(sym) : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
+    '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + ((S.mode === "daily" || S.mode === "pro") && S.rng === k ? " on" : "") + '" data-mode="' + (S.mode === "pro" ? "pro" : "daily") + '" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "pro" ? " on" : "") + '" data-mode="pro">Pro chart</button></div>' +
+    (S.mode === "pro" ? '<div id="sheetret" style="margin:2px 0 6px"></div><div id="proch" style="height:360px;width:100%"></div><div class="note" id="sheettip">Drag to move, scroll or pinch to zoom, hold to read a candle. EMA 20 / 50 / 200, volume' + (o && o.entry != null ? " and this idea's stop, entry and target" : "") + ' are drawn on the chart. ' + tvEmbed(sym) + "</div>" : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
   if (o && o.entry != null) {
     const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
     h += '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(o.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(o.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(o.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
@@ -1644,14 +1644,56 @@ function tvSymbol(sym) {
   if (sym[0] === "^" || known) return "NSE:" + sym.replace(/^\^/, "").replace(/\.NS$/, "");
   return "NSE:" + sym.replace(/\.NS$/, "").replace(/&/g, "_").replace(/-/g, "_");
 }
-function tvEmbed(sym) {                                 // TradingView does not allow NSE data inside free embeds ("symbol isn't available here"), so this opens the full chart on tradingview.com
-  const url = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSymbol(sym));
-  return '<div class="card" style="text-align:center;padding:28px 16px;margin:8px 0"><div style="font-weight:600;margin-bottom:6px">TradingView chart for ' + esc(tvSymbol(sym)) + '</div>' +
-    '<div class="note" style="max-width:46ch;margin:0 auto 16px">TradingView does not allow NSE prices inside other websites, so the chart opens on tradingview.com in a new tab. You can add EMAs and other indicators there. Prices are about 15 min delayed.</div>' +
-    '<a class="sm pri" style="display:inline-block;text-decoration:none;padding:10px 18px" href="' + url + '" target="_blank" rel="noopener">Open chart on TradingView</a></div>';
+function tvEmbed(sym) {                                 // TradingView will not show NSE prices inside other websites, so it is only a link to its own site
+  return '<a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tvSymbol(sym)) + '" target="_blank" rel="noopener">Open the same chart on TradingView</a>.';
+}
+// Pro chart: TradingView's open-source Lightweight Charts library (loaded on first use) drawing our own free daily data
+let LWC = null;
+function loadLWC() {
+  if (window.LightweightCharts) return Promise.resolve(true);
+  if (!LWC) LWC = new Promise((res) => {
+    const el = document.createElement("script"); el.src = "https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js";
+    el.onload = () => res(!!window.LightweightCharts); el.onerror = () => { LWC = null; res(false); }; document.head.appendChild(el);
+  });
+  return LWC;
+}
+async function drawPro(S) {
+  const el = $("#proch"); if (!el) return;
+  const ok = await loadLWC(); if (SHEET !== S || $("#proch") !== el) return;
+  if (!ok) { el.innerHTML = '<div class="note warn" style="padding:16px">The chart library could not load (offline or blocked). Use the 1M, 3M, 6M or 12M candles instead.</div>'; return; }
+  const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
+  const up = col("--up"), dn = col("--dn"), mut = col("--mut"), line = col("--line") || "rgba(128,128,128,.25)", bg = col("--card") || "#fff";
+  const raw = withLive(S.sym, chartCandles(S.sym)), seen = new Set(), c = [];
+  raw.slice().sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach((k) => { if (k[0] && !seen.has(k[0]) && [1, 2, 3, 4].every((i) => k[i] > 0)) { seen.add(k[0]); c.push(k); } });
+  if (c.length < 2) { el.innerHTML = '<div class="note" style="padding:16px">' + (W() ? "Loading candles…" : "No candles yet (needs workerUrl).") + "</div>"; return; }
+  try {
+    if (!S.pro || S.pro.el !== el) {
+      el.innerHTML = "";
+      const chart = LightweightCharts.createChart(el, {width: el.clientWidth, height: 360, layout: {background: {type: "solid", color: bg}, textColor: mut, fontSize: 11},
+        grid: {vertLines: {color: line}, horzLines: {color: line}}, rightPriceScale: {borderColor: line}, timeScale: {borderColor: line, rightOffset: 4},
+        crosshair: {mode: 0}});
+      const cs = chart.addCandlestickSeries({upColor: up, downColor: dn, borderUpColor: up, borderDownColor: dn, wickUpColor: up, wickDownColor: dn});
+      const vol = chart.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "", lastValueVisible: false, priceLineVisible: false});
+      vol.priceScale().applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
+      const ema = {}; [20, 50, 200].forEach((n) => { ema[n] = chart.addLineSeries({color: EMAC[n], lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false}); });
+      (S.o && S.o.entry != null ? levels(S.o) : []).forEach((l) => cs.createPriceLine({price: l.y, color: l.color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: l.label}));
+      S.pro = {el, chart, cs, vol, ema, n: 0};
+      new ResizeObserver(() => { if (S.pro && S.pro.el === el) S.pro.chart.applyOptions({width: el.clientWidth}); }).observe(el);
+    }
+    const P = S.pro, closes = c.map((k) => k[4]);
+    P.cs.setData(c.map((k) => ({time: k[0], open: k[1], high: k[2], low: k[3], close: k[4]})));
+    P.vol.setData(c.map((k) => ({time: k[0], value: k[5] || 0, color: k[4] >= k[1] ? up + "66" : dn + "66"})));
+    [20, 50, 200].forEach((n) => { const e = emaSeries(closes, n); P.ema[n].setData(c.map((k, i) => (e[i] == null ? null : {time: k[0], value: e[i]})).filter(Boolean)); });
+    if (P.n !== S.rng + c.length) {                       // set the visible window only when the range or the data length changed, so a live refresh keeps the user's zoom
+      const n = RNG[S.rng] || 63; P.chart.timeScale().setVisibleLogicalRange({from: Math.max(-1, c.length - n - 1), to: c.length + 3}); P.n = S.rng + c.length;
+    }
+    periodReturn(S);
+  } catch (e) { el.innerHTML = '<div class="note warn" style="padding:16px">The chart could not be drawn. Use the 1M, 3M, 6M or 12M candles instead.</div>'; S.pro = null; }
 }
 async function drawSheetChart() {
-  const S = SHEET; if (!S) return; const cv = $("#sheetcv"); if (!cv) return;
+  const S = SHEET; if (!S) return;
+  if (S.mode === "pro") return drawPro(S);
+  const cv = $("#sheetcv"); if (!cv) return;
   const lines = S.o && S.o.entry != null ? levels(S.o) : [], q = quote(S.sym);
   if (S.mode === "daily") {
     const geom = drawCandles(cv, withLive(S.sym, chartCandles(S.sym)), lines, q ? q.price : null, S.cur, RNG[S.rng] || 63);
@@ -1762,7 +1804,7 @@ function render(soft) {
   { const a = $("#app"); a.dataset.tab = tab; const n = a.querySelectorAll(":scope>.card").length; a.style.setProperty("--n", Math.max(1, Math.min(n, 3))); a.style.setProperty("--n2", Math.max(1, Math.min(n, 2))); }   // desktop: columns follow the card count, so a lone card is full width
   if (tab === "record") drawEquity();
   if (tab === "positions") drawPF();
-  if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
+  if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily" || SHEET.mode === "pro") drawSheetChart(); }
   window.scrollTo(0, y);
 }
 document.addEventListener("change", (e) => {
