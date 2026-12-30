@@ -1646,8 +1646,13 @@ function tvSymbol(sym) {
 }
 function tvEmbed(sym) {                                 // free TradingView widget (NSE, delayed ~15 min); add EMA from its Indicators button
   const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const u = "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent(tvSymbol(sym)) + "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&withdateranges=1&hideideas=1&theme=" + (dark ? "dark" : "light") + "&style=1&timezone=Asia%2FKolkata&locale=en";
-  return '<iframe src="' + u + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe><div class="note">TradingView chart for <b>' + esc(tvSymbol(sym)) + '</b> (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tvSymbol(sym)) + '" target="_blank" rel="noopener">Open full chart</a></div>';
+  // TradingView's supported embed (the Advanced Chart script widget), run inside an iframe so it can't touch the page
+  const cfg = {autosize: true, symbol: tvSymbol(sym), interval: "D", timezone: "Asia/Kolkata", theme: dark ? "dark" : "light", style: "1", locale: "en",
+    allow_symbol_change: false, hide_side_toolbar: true, hide_top_toolbar: false, save_image: false, withdateranges: true, support_host: "https://www.tradingview.com"};
+  const doc = '<!doctype html><html><body style="margin:0;height:100vh;background:' + (dark ? "#131722" : "#fff") + '"><div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>' +
+    '<script src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>' + JSON.stringify(cfg).replace(/</g, "\\u003c") + '<\/script></div></body></html>';
+  const frame = '<iframe srcdoc="' + esc(doc) + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe>';
+  return frame + '<div class="note">TradingView chart for <b>' + esc(tvSymbol(sym)) + '</b> (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tvSymbol(sym)) + '" target="_blank" rel="noopener">Open full chart</a></div>';
 }
 async function drawSheetChart() {
   const S = SHEET; if (!S) return; const cv = $("#sheetcv"); if (!cv) return;
