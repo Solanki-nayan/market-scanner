@@ -1618,7 +1618,7 @@ function paintSheet() {
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? IDX()[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
     '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
-    (S.mode === "tv" ? tvEmbed(sym) : '<canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
+    (S.mode === "tv" ? tvEmbed(sym) : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
   if (o && o.entry != null) {
     const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
     h += '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(o.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(o.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(o.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
@@ -1645,10 +1645,24 @@ async function drawSheetChart() {
   if (S.mode === "daily") {
     const geom = drawCandles(cv, withLive(S.sym, chartCandles(S.sym)), lines, q ? q.price : null, S.cur, RNG[S.rng] || 63);
     S.geom = geom;
+    periodReturn(S);
   } else {
+    const rb = $("#sheetret"); if (rb) { const qq = quote(S.sym); rb.innerHTML = qq && qq.prev ? retHtml("Today", (qq.price / qq.prev - 1) * 100, "vs previous close") : ""; }
     if (!S.intra && W()) { drawIntraday(cv, null, lines); try { const r = await fetch(W() + "/?intraday=" + encodeURIComponent(S.ns)); S.intra = r.ok ? await r.json() : {points: []}; } catch (e) { S.intra = {points: []}; } if (SHEET !== S) return; }
     drawIntraday(cv, S.intra || {points: []}, lines);
   }
+}
+function retHtml(lbl, pct, sub, extra) {
+  return '<span class="note" style="margin:0">' + lbl + ' return</span> <b class="num ' + cls(pct) + '" style="font-size:20px">' + (pct >= 0 ? "+" : "−") + num(Math.abs(pct), 2) + '%</b> <span class="note" style="margin:0">' + sub + (extra ? " · " + extra : "") + "</span>";
+}
+function periodReturn(S) {                              // return over the selected range: latest price vs the close just before the window starts
+  const el = $("#sheetret"); if (!el) return;
+  const c = withLive(S.sym, chartCandles(S.sym)), n = RNG[S.rng] || 63;
+  if (c.length < 3) { el.innerHTML = ""; return; }
+  const last = c[c.length - 1][4], i0 = c.length - 1 - n, full = i0 >= 0, base = c[Math.max(0, i0)][4], from = c[Math.max(0, i0)][0];
+  const win = c.slice(Math.max(0, i0 + 1)), hi = Math.max(...win.map((x) => x[2])), lo = Math.min(...win.map((x) => x[3]));
+  el.innerHTML = retHtml({"1m": "1 month", "3m": "3 months", "6m": "6 months", "12m": "12 months"}[S.rng] || "Period", (last / base - 1) * 100,
+    "since " + from + (full ? "" : " (all the history loaded so far)"), "range " + num(lo) + " – " + num(hi) + " · " + num((last / hi - 1) * 100, 1) + "% from high");
 }
 function sheetPointer(e) {
   const S = SHEET; if (!S || S.mode !== "daily") return;
