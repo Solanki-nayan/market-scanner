@@ -1635,10 +1635,19 @@ function paintSheet() {
   if (!isIdx(sym)) h += evidenceCard(sym) + moverCard(sym) + newsCard(sym) + finCard(sym);
   $("#pane").innerHTML = h; drawSheetChart();
 }
+// TradingView ticker for one of our symbols. Yahoo index names (^NSEI, NIFTYSMLCAP250.NS) differ from TradingView's (NIFTY, NIFTYSMLCAP250);
+// stocks are plain NSE tickers, so a trailing .NS is dropped and & / - become _ (M&M -> M_M).
+const TV_IDX = {"^NSEI": "NIFTY", "^NSEBANK": "BANKNIFTY", "^INDIAVIX": "INDIAVIX", "^NSEMDCP50": "NIFTYMIDCAP50"};
+function tvSymbol(sym) {
+  const known = INDICES[sym] || SECTOR_IX[sym];
+  if (TV_IDX[sym]) return "NSE:" + TV_IDX[sym];
+  if (sym[0] === "^" || known) return "NSE:" + sym.replace(/^\^/, "").replace(/\.NS$/, "");
+  return "NSE:" + sym.replace(/\.NS$/, "").replace(/&/g, "_").replace(/-/g, "_");
+}
 function tvEmbed(sym) {                                 // free TradingView widget (NSE, delayed ~15 min); add EMA from its Indicators button
   const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  const u = "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent((isIdx(sym) ? "NSE:" + ({"^NSEI": "NIFTY", "^NSEBANK": "BANKNIFTY", "^INDIAVIX": "INDIAVIX"}[sym] || sym.slice(1)) : "NSE:" + sym.replace(/&/g, "_").replace(/-/g, "_"))) + "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&withdateranges=1&hideideas=1&theme=" + (dark ? "dark" : "light") + "&style=1&timezone=Asia%2FKolkata&locale=en";
-  return '<iframe src="' + u + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe><div class="note">TradingView chart (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent("NSE:" + sym) + '" target="_blank" rel="noopener">Open full chart</a></div>';
+  const u = "https://s.tradingview.com/widgetembed/?symbol=" + encodeURIComponent(tvSymbol(sym)) + "&interval=D&hidesidetoolbar=1&symboledit=0&saveimage=0&withdateranges=1&hideideas=1&theme=" + (dark ? "dark" : "light") + "&style=1&timezone=Asia%2FKolkata&locale=en";
+  return '<iframe src="' + u + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe><div class="note">TradingView chart (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tvSymbol(sym)) + '" target="_blank" rel="noopener">Open full chart</a></div>';
 }
 async function drawSheetChart() {
   const S = SHEET; if (!S) return; const cv = $("#sheetcv"); if (!cv) return;
