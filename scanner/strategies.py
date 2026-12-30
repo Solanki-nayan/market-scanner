@@ -364,6 +364,33 @@ def market_regime(bench: pd.DataFrame | None, breadth: Optional[dict] = None, mi
             "breadth": breadth, "vix": vix, "conditions": conds, "met": met, "total": total, "fading": fade}
 
 
+def add_confidence(regime: dict, extras: Optional[list] = None) -> dict:
+    """Regime confidence (0-100) next to the label. DISPLAY ONLY: it never changes the state or any filter.
+    BULL: share of conditions that agree it is bullish. BEAR: share that agree it is bearish. NEUTRAL: how evenly mixed
+    the evidence is. Midcap / smallcap index trend checks (`extras`) are included. Also says how far Nifty is from flipping."""
+    conds = [c for c in (regime.get("conditions") or []) if c.get("ok") is not None] + [c for c in (extras or []) if c.get("ok") is not None]
+    regime["extra_conditions"] = list(extras or [])
+    if not conds or regime.get("state") not in ("BULL", "NEUTRAL", "BEAR"):
+        return regime
+    ratio = sum(1 for c in conds if c["ok"]) / len(conds)
+    st = regime["state"]
+    conf = ratio if st == "BULL" else (1 - ratio) if st == "BEAR" else 1 - abs(2 * ratio - 1)
+    regime["confidence"] = int(round(conf * 100))
+    regime["confidence_label"] = "High" if conf >= 0.75 else "Medium" if conf >= 0.55 else "Low"
+    regime["conf_agree"] = [sum(1 for c in conds if c["ok"]), len(conds)]
+    close, e50, e200 = regime.get("close"), regime.get("ema50"), regime.get("ema200")
+    try:
+        if st == "BULL":
+            regime["flip_note"] = f"Nifty is {(close / e50 - 1) * 100:.1f}% above its 50-EMA; a close below it weakens the trend."
+        elif st == "NEUTRAL" and close > e200:
+            regime["flip_note"] = f"Nifty is {(close / e200 - 1) * 100:.1f}% above its 200-EMA; a close below it turns BEAR."
+        elif st == "BEAR":
+            regime["flip_note"] = f"Nifty is {(1 - close / e50) * 100:.1f}% below its 50-EMA and {(1 - close / e200) * 100:.1f}% below its 200-EMA."
+    except Exception:
+        pass
+    return regime
+
+
 def risk_multiplier(regime: dict, cfg: Config, style: str) -> float:
     """Position-risk multiplier: halved in a NEUTRAL/unknown market for tactical styles, cut further when VIX is extreme."""
     if style == "LONG":

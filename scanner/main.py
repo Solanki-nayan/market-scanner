@@ -159,6 +159,10 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
     regime = strategies.market_regime(bench)
     signals, cands, ctx, n_scanned = strategies.scan_universe(fresh_prices, names, bench, regime, cfg, sectors, vix, seg_map)
     regime = ctx.regime
+    try:
+        strategies.add_confidence(regime, [] if args.demo else data.load_index_trend())
+    except Exception as exc:                      # display only: never let it break a scan
+        print(f"[regime] confidence skipped: {exc}")
     n_cands_all = len(cands)
 
     signals = [s_ for s_ in signals if s_.style in cfg.enabled_styles]          # mid / long-term are paused

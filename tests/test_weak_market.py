@@ -50,3 +50,27 @@ def test_market_exit_sells_next_open_with_reason(tmp_path):
     row = t.df.iloc[0].to_dict()
     out = simulate(row, df[df.index > pd.Timestamp("2026-12-01")], 0.3)
     assert out["exit_reason"] == "MARKET" and out["exit_date"] == "2026-12-07"
+
+
+def _reg(state, oks):
+    return {"state": state, "close": 25000.0, "ema50": 25500.0, "ema200": 24500.0,
+            "conditions": [{"ok": o} for o in oks]}
+
+
+def test_confidence_bull_bear_neutral():
+    r = S.add_confidence(_reg("BULL", [True] * 9 + [False]))
+    assert r["confidence"] == 90 and r["confidence_label"] == "High" and r["state"] == "BULL"
+    r = S.add_confidence(_reg("BULL", [True] * 5 + [False] * 4))
+    assert r["confidence"] == 56 and r["confidence_label"] == "Medium"
+    r = S.add_confidence(_reg("BEAR", [False] * 8 + [True] * 2))
+    assert r["confidence"] == 80
+    r = S.add_confidence(_reg("NEUTRAL", [True] * 5 + [False] * 5))
+    assert r["confidence"] == 100
+    assert "200-EMA" in r["flip_note"]
+
+
+def test_confidence_counts_extras_and_never_changes_state():
+    base = _reg("BULL", [True] * 4)
+    r = S.add_confidence(base, [{"key": "m", "label": "Midcap 100 index above its 50-EMA", "ok": False}])
+    assert r["confidence"] == 80 and r["state"] == "BULL" and len(r["extra_conditions"]) == 1
+    assert S.add_confidence({"state": "UNKNOWN", "conditions": []}).get("confidence") is None
