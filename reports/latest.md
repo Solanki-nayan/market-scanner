@@ -1,60 +1,77 @@
-📊 Evening scan - data as of 28 Dec 2026 close
-Scanned 1410 of 2004 stocks (liquidity-ranked NSE universe (2000 stocks) + 4 more from Nifty 500 / watchlist)
+📊 Evening scan - data as of 29 Dec 2026 close
+Scanned 1413 of 2004 stocks (liquidity-ranked NSE universe (2000 stocks) + 4 more from Nifty 500 / watchlist)
 
 🔴 Market filter: BEARISH - Nifty is below its 200-EMA or most trend and breadth conditions are failing. Swing/short/mid setups are switched off; only long-term ideas shown.
 Market condition: bearish - 4 of 10 conditions met
-Nifty 25,391 · 20-EMA 25,543 · 50-EMA 25,026 · 200-EMA 24,402
-❌ Nifty above its 20-EMA (25,391 vs 25,543)
-✅ Nifty above its 50-EMA (25,391 vs 25,026)
-✅ Nifty above its 200-EMA (25,391 vs 24,402)
-✅ 50-EMA above 200-EMA (25,026 vs 24,402)
-❌ Large-cap breadth: 50%+ of stocks above 50-EMA (42% of 24)
-❌ Mid-cap breadth: 50%+ of stocks above 50-EMA (27% of 105)
-❌ Small-cap breadth: 50%+ of stocks above 50-EMA (35% of 696)
-❌ Short-term breadth: 50%+ of stocks above 20-EMA (29%)
-❌ More advancers than decliners (last session) (309 vs 514)
-✅ India VIX below 22 (12.9)
-Breadth (all stocks): 34% above 50-EMA, 32% above 20-EMA, 39% above 200-EMA · 8 new 52-week highs vs 32 lows
-By segment (above 50-EMA / 20-EMA): Large 42% / 29% · Mid 27% / 26% · Small 35% / 33%
-India VIX 12.9
-Sector breadth: 21% of sectors have a positive 3-month return
-Leading sectors: Healthcare (97), Automobile and Auto Components (90), Oil Gas & Consumable Fuels (85)
-Weakening sectors: Construction Materials (18), Capital Goods (31), Construction (32)
+Nifty 25,275 · 20-EMA 25,517 · 50-EMA 25,035 · 200-EMA 24,410
+❌ Nifty above its 20-EMA (25,275 vs 25,517)
+✅ Nifty above its 50-EMA (25,275 vs 25,035)
+✅ Nifty above its 200-EMA (25,275 vs 24,410)
+✅ 50-EMA above 200-EMA (25,035 vs 24,410)
+❌ Large-cap breadth: 50%+ of stocks above 50-EMA (38% of 24)
+❌ Mid-cap breadth: 50%+ of stocks above 50-EMA (29% of 106)
+❌ Small-cap breadth: 50%+ of stocks above 50-EMA (33% of 691)
+❌ Short-term breadth: 50%+ of stocks above 20-EMA (28%)
+❌ More advancers than decliners (last session) (297 vs 522)
+✅ India VIX below 22 (13.4)
+Breadth (all stocks): 33% above 50-EMA, 29% above 20-EMA, 38% above 200-EMA · 19 new 52-week highs vs 38 lows
+By segment (above 50-EMA / 20-EMA): Large 38% / 29% · Mid 29% / 25% · Small 33% / 29%
+India VIX 13.4
+Sector breadth: 16% of sectors have a positive 3-month return
+Leading sectors: Healthcare (100), Automobile and Auto Components (89), Oil Gas & Consumable Fuels (86)
+Weakening sectors: Construction Materials (19), Capital Goods (31), Construction (32)
 
-ℹ️ 3 stock(s) did not have the 28 Dec 2026 candle yet and were left out of this scan.
+ℹ️ Catch-up scan: the evening scan did not complete earlier, so this is run now, before the open. Entries are valid for today's open.
 
-ℹ️ Market condition and ranks are based on the 1594 stocks that had the candle (80% of the universe).
+ℹ️ Market is BEAR (day 0 of 7). Open positions are sold at the next open if it is still BEAR after 7 days.
 
 🎯 High-conviction ideas: none today. That is by design: most days nothing passes every check, and no trade is a valid position.
+Closest misses (not trade ideas):
+• KRISHANA T=g F=- M=a N=a: only 0 of 2 other pillars clearly supportive (fundamentals grey, money flow amber, news amber)
+• SHARDAMOTR T=r F=- M=r N=a: technical pillar red: at least 1.5R to the next resistance; only 0 of 2 other pillars clearly supportive (fundamentals grey, money flow red, news amber)
+• MBAPL T=r F=- M=a N=a: technical pillar red: at least 1.5R to the next resistance; only 0 of 2 other pillars clearly supportive (fundamentals grey, money flow amber, news amber)
 News-catalyst lane: market condition is bearish: the catalyst lane is off.
 
-44 setup(s) were held back by the market filter or quality score.
+ℹ️ 35 ordinary setup(s) were logged for paper tracking only. See the dashboard (Ideas) for them.
+
+2 setup(s) were held back by the market filter or quality score.
 
 📰 Market headlines (keyword tone: neutral)
-• Closing Bell, 28 December 2026: BSE Sensex and Nifty 50 Finish Higher After Recovering From Early Losses
-• Stock markets rebound on value buying; Sensex climbs 340 points, Nifty ends near 25,400
-• Indian Stock Markets Rebound: Sensex Climbs 340 Pts, Nifty Up
-• Stock market outlook today, Dec 28: Sensex, Nifty prediction-DJIA, S&P, NASDAQ, GIFT Nifty, Kospi, Nikkei, Taiwan cues
-• Stock Market Highlights: Sensex Ends 340 Points Higher, Nifty 50 Near 25,400; Max Healthcare, Dr Reddy's Among Top Gaine
+• Why Is the Stock Market Up Today? Sensex Jumps Over 700 Points, Nifty Crosses 25,450 as Four Factors Lift Sentiment
+• Stock Market Today: Sensex Crashes Over 1,000 Points From Day's High, Nifty 50 Below 25,200; BSE, Jio Finance Top Losers
+• Stock market outlook today, Dec 30: Sensex, Nifty prediction-DJIA, S&P, NASDAQ, GIFT Nifty, Kospi, Nikkei, Taiwan cues
+• Stock Market Crash: What led to a sharp fall in Sensex and Nifty on Wednesday
+• Indian Stock Market: Negative Returns in 2026 Amid Global Woes
 
 📈 Track record (closed signals, net of ~0.30% costs)
-SWING: 16 closed · win 44% · avg -0.09R
+SWING: 17 closed · win 47% · avg +0.01R
 SHORT TERM: 12 closed · win 0% · avg -0.93R
-MID TERM: 2 closed · win 0% · avg -0.79R
+MID TERM: 3 closed · win 0% · avg -0.87R
 LONG TERM: 2 closed · win 0% · avg -0.79R
-All: 32 closed · win 22% · avg -0.49R · total -15.7R
-vs Nifty over the same holding days: avg -3.7% · beat the index in 25% of trades
-Waiting to fill: 0 · Open: 105 · Not taken (gapped): 4
+All: 34 closed · win 24% · avg -0.44R · total -15.1R
+vs Nifty over the same holding days: avg -3.3% · beat the index in 26% of trades
+Waiting to fill: 35 · Open: 103 · Not taken (gapped): 4
 
 Rule-based screen on delayed Yahoo data, not investment advice and not a prediction. Levels are references; verify on your own chart and size positions you can afford to lose.
 
 ⚠️ Thesis check on open positions
 
-🟡 WATCH: warning signs, trade stays open
-UNOMINDA (Long Term, -4.2% since entry)
-• Negative news (operational / legal): Uno Minda receives ₹1.68 crore tax demand from Haryana authorities (read)
+🔴 EXIT: the reason for the trade looks broken
+PVRINOX (Short Term, -6.1% since entry)
+• Severe negative news (promoter selling): PVR Inox promoter Ajay Kumar Bijli sells 2.05 lakh shares (read)
+• Negative news (downgrade / target cut): PVR Inox Ltd Downgraded to Buy Amid Mixed Technical Signals and Strong Financials (read)
+• Closed ₹1,577.50, below the 50-EMA (₹1,583.18)
 
-LGEINDIA (Long Term, -9.0% since entry)
-• Closed ₹1,627.70, below the 200-EMA (₹1,651.86)
+LGEINDIA (Long Term, -9.3% since entry)
+• Severe negative news (promoter selling): LG Electronics India promoter sells 2% stake via ₹2,405 crore block trade (read)
+• Closed ₹1,621.70, below the 200-EMA (₹1,651.56)
+The paper portfolio sells at the next open. If you hold it with real money, decide yourself: your stop still applies.
+
+🟡 WATCH: warning signs, trade stays open
+PPLPHARMA (Short Term, +8.4% since entry)
+• Negative news (management exit): Resignation of Director/KMP/SMP (read)
+
+APOLLOTYRE (Mid Term, -7.0% since entry)
+• Negative news (weak results): Apollo Tyres faces near-term margin pressure amid rising commodity costs (read)
 
 Rule-based, from headlines and daily candles: it can be wrong. Open the link and the chart before acting.
