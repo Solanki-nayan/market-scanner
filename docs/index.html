@@ -1644,15 +1644,11 @@ function tvSymbol(sym) {
   if (sym[0] === "^" || known) return "NSE:" + sym.replace(/^\^/, "").replace(/\.NS$/, "");
   return "NSE:" + sym.replace(/\.NS$/, "").replace(/&/g, "_").replace(/-/g, "_");
 }
-function tvEmbed(sym) {                                 // free TradingView widget (NSE, delayed ~15 min); add EMA from its Indicators button
-  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  // TradingView's supported embed (the Advanced Chart script widget), run inside an iframe so it can't touch the page
-  const cfg = {autosize: true, symbol: tvSymbol(sym), interval: "D", timezone: "Asia/Kolkata", theme: dark ? "dark" : "light", style: "1", locale: "en",
-    allow_symbol_change: false, hide_side_toolbar: true, hide_top_toolbar: false, save_image: false, withdateranges: true, support_host: "https://www.tradingview.com"};
-  const doc = '<!doctype html><html><body style="margin:0;height:100vh;background:' + (dark ? "#131722" : "#fff") + '"><div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>' +
-    '<script src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>' + JSON.stringify(cfg).replace(/</g, "\\u003c") + '<\/script></div></body></html>';
-  const frame = '<iframe srcdoc="' + esc(doc) + '" style="width:100%;height:420px;border:0;border-radius:12px" loading="lazy"></iframe>';
-  return frame + '<div class="note">TradingView chart for <b>' + esc(tvSymbol(sym)) + '</b> (free widget, about 15 min delayed). Tap <b>Indicators</b> inside it to add EMA lines. <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(tvSymbol(sym)) + '" target="_blank" rel="noopener">Open full chart</a></div>';
+function tvEmbed(sym) {                                 // TradingView does not allow NSE data inside free embeds ("symbol isn't available here"), so this opens the full chart on tradingview.com
+  const url = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(tvSymbol(sym));
+  return '<div class="card" style="text-align:center;padding:28px 16px;margin:8px 0"><div style="font-weight:600;margin-bottom:6px">TradingView chart for ' + esc(tvSymbol(sym)) + '</div>' +
+    '<div class="note" style="max-width:46ch;margin:0 auto 16px">TradingView does not allow NSE prices inside other websites, so the chart opens on tradingview.com in a new tab. You can add EMAs and other indicators there. Prices are about 15 min delayed.</div>' +
+    '<a class="sm pri" style="display:inline-block;text-decoration:none;padding:10px 18px" href="' + url + '" target="_blank" rel="noopener">Open chart on TradingView</a></div>';
 }
 async function drawSheetChart() {
   const S = SHEET; if (!S) return; const cv = $("#sheetcv"); if (!cv) return;
