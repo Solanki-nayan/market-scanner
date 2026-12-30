@@ -1,383 +1,383 @@
 # Backtest report
 
-Universe: 491 stocks · 2024-12-10 to 2026-12-10 · costs 0.30% per round trip
+Universe: 335 stocks · 2024-12-29 to 2026-12-29 · costs 0.30% per round trip
 
 **Read this first:** the universe is today's Nifty 500 (survivorship bias flatters the numbers), LONG ideas cannot be backtested, MID is evaluated on weekly closes, and same-day signals are correlated. Use this to find setups that do NOT work, not as proof that one does.
 
 ## Variant: base
-Signals 1247 · not taken (gap) 38 · unfinished 111 · blocked by market filter 7834 · cooldown 3255 · blocked by sector filter 300
+Signals 914 · not taken (gap) 29 · unfinished 141 · blocked by market filter 5151 · cooldown 2452 · blocked by sector filter 201
 
 ### Per setup (net of costs)
-- **20-day breakout**: 65 trades · win 40% · avg -0.03R · PF 0.95 · maxDD -14.5R · hold 10d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4534 trades · win 37% · avg -0.13R · PF 0.79 · maxDD -675.3R · hold 11d → _no edge / negative_
-- **Momentum leader**: 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d → _marginal - could be noise_
+- **20-day breakout**: 45 trades · win 36% · avg -0.10R · PF 0.84 · maxDD -13.3R · hold 9d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2979 trades · win 39% · avg -0.07R · PF 0.89 · maxDD -320.7R · hold 12d → _no edge / negative_
+- **Momentum leader**: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 25 trades · win 24% · avg -0.37R · PF 0.51 · maxDD -14.5R · hold 9d | second 40 trades · win 50% · avg +0.18R · PF 1.38 · maxDD -4.9R · hold 10d
-- Any uptrend stock (baseline): first 2321 trades · win 37% · avg -0.14R · PF 0.77 · maxDD -349.9R · hold 12d | second 2213 trades · win 37% · avg -0.12R · PF 0.81 · maxDD -376.9R · hold 11d
-- Momentum leader: first 428 trades · win 44% · avg +0.06R · PF 1.13 · maxDD -36.0R · hold 40d | second 469 trades · win 36% · avg -0.09R · PF 0.86 · maxDD -66.1R · hold 35d
-- Weekly breakout (Stage 2): first 34 trades · win 38% · avg +0.24R · PF 1.67 · maxDD -4.5R · hold 97d | second 102 trades · win 28% · avg -0.04R · PF 0.90 · maxDD -13.8R · hold 81d
+- 20-day breakout: first 18 trades · win 17% · avg -0.47R · PF 0.39 · maxDD -11.8R · hold 8d | second 27 trades · win 48% · avg +0.15R · PF 1.31 · maxDD -3.1R · hold 9d
+- Any uptrend stock (baseline): first 1516 trades · win 39% · avg -0.08R · PF 0.86 · maxDD -207.5R · hold 12d | second 1463 trades · win 39% · avg -0.05R · PF 0.92 · maxDD -194.6R · hold 11d
+- Momentum leader: first 295 trades · win 44% · avg +0.01R · PF 1.03 · maxDD -38.1R · hold 41d | second 303 trades · win 35% · avg -0.13R · PF 0.79 · maxDD -68.7R · hold 35d
+- Weekly breakout (Stage 2): first 31 trades · win 32% · avg +0.01R · PF 1.03 · maxDD -8.8R · hold 94d | second 70 trades · win 26% · avg -0.09R · PF 0.82 · maxDD -11.5R · hold 78d
 
 ### By market state
-- MID / BULL: 91 trades · win 27% · avg +0.06R · PF 1.14 · maxDD -8.9R · hold 82d
-- MID / NEUTRAL: 45 trades · win 38% · avg -0.04R · PF 0.91 · maxDD -7.3R · hold 91d
-- SHORT / BULL: 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d
-- SWING / BULL: 50 trades · win 40% · avg -0.02R · PF 0.96 · maxDD -12.2R · hold 10d
-- SWING / NEUTRAL: 15 trades · win 40% · avg -0.06R · PF 0.90 · maxDD -4.3R · hold 8d
+- MID / BULL: 72 trades · win 25% · avg -0.03R · PF 0.93 · maxDD -9.2R · hold 78d
+- MID / NEUTRAL: 29 trades · win 34% · avg -0.12R · PF 0.73 · maxDD -4.5R · hold 94d
+- SHORT / BULL: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d
+- SWING / BULL: 36 trades · win 39% · avg -0.04R · PF 0.92 · maxDD -10.7R · hold 9d
+- SWING / NEUTRAL: 9 trades · win 22% · avg -0.31R · PF 0.59 · maxDD -4.8R · hold 7d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.09R (n=46) | mid score: avg +0.01R (n=45) | high score: avg -0.03R (n=45)
-- SHORT: low score: avg -0.11R (n=299) | mid score: avg +0.00R (n=299) | high score: avg +0.06R (n=299)
-- SWING: low score: avg -0.30R (n=22) | mid score: avg -0.04R (n=21) | high score: avg +0.24R (n=22)
+- MID: low score: avg +0.00R (n=34) | mid score: avg -0.17R (n=33) | high score: avg -0.00R (n=34)
+- SHORT: low score: avg -0.14R (n=200) | mid score: avg +0.05R (n=199) | high score: avg -0.09R (n=199)
+- SWING: low score: avg -0.17R (n=15) | mid score: avg -0.04R (n=15) | high score: avg -0.08R (n=15)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.09R (n=366) | mid: avg +0.02R (n=366) | high: avg +0.04R (n=366)
-- acc20: low: avg +0.03R (n=366) | mid: avg -0.09R (n=366) | high: avg +0.02R (n=366)
-- bbw_ratio: low: avg +0.02R (n=366) | mid: avg -0.04R (n=366) | high: avg -0.02R (n=366)
-- obv_trend: low: avg -0.06R (n=366) | mid: avg +0.05R (n=366) | high: avg -0.02R (n=366)
-- sector_rank: low: avg -0.06R (n=366) | mid: avg -0.02R (n=365) | high: avg +0.05R (n=366)
-- ret63: low: avg -0.15R (n=366) | mid: avg +0.06R (n=366) | high: avg +0.06R (n=366)
+- adx: low: avg -0.16R (n=248) | mid: avg -0.06R (n=248) | high: avg +0.04R (n=248)
+- acc20: low: avg -0.06R (n=248) | mid: avg -0.16R (n=248) | high: avg +0.03R (n=248)
+- bbw_ratio: low: avg -0.07R (n=248) | mid: avg -0.09R (n=248) | high: avg -0.03R (n=248)
+- obv_trend: low: avg -0.13R (n=248) | mid: avg -0.07R (n=248) | high: avg +0.01R (n=248)
+- sector_rank: low: avg -0.08R (n=248) | mid: avg -0.02R (n=248) | high: avg -0.09R (n=248)
+- ret63: low: avg -0.21R (n=248) | mid: avg +0.02R (n=248) | high: avg +0.01R (n=248)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d | top3 95 trades · win 29% · avg -0.01R · PF 0.98 · maxDD -13.3R · hold 87d
-- SHORT: all 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d | top3 424 trades · win 43% · avg +0.04R · PF 1.07 · maxDD -35.8R · hold 37d
-- SWING: all 65 trades · win 40% · avg -0.03R · PF 0.95 · maxDD -14.5R · hold 10d | top3 65 trades · win 40% · avg -0.03R · PF 0.95 · maxDD -13.7R · hold 10d
+- MID: all 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d | top3 76 trades · win 26% · avg -0.07R · PF 0.84 · maxDD -12.4R · hold 85d
+- SHORT: all 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d | top3 364 trades · win 42% · avg -0.01R · PF 0.98 · maxDD -46.1R · hold 38d
+- SWING: all 45 trades · win 36% · avg -0.10R · PF 0.84 · maxDD -13.3R · hold 9d | top3 45 trades · win 36% · avg -0.10R · PF 0.84 · maxDD -13.3R · hold 9d
 
 ## Variant: tight_targets
-Signals 1245 · not taken (gap) 37 · unfinished 108 · blocked by market filter 7854 · cooldown 3253 · blocked by sector filter 299
+Signals 910 · not taken (gap) 28 · unfinished 135 · blocked by market filter 5165 · cooldown 2452 · blocked by sector filter 200
 
 ### Per setup (net of costs)
-- **20-day breakout**: 73 trades · win 49% · avg +0.08R · PF 1.17 · maxDD -6.8R · hold 8d → _marginal - could be noise_
-- **Any uptrend stock (baseline)**: 4564 trades · win 43% · avg -0.11R · PF 0.81 · maxDD -594.4R · hold 9d → _no edge / negative_
-- **Momentum leader**: 898 trades · win 41% · avg -0.00R · PF 1.00 · maxDD -56.8R · hold 35d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 129 trades · win 31% · avg +0.05R · PF 1.12 · maxDD -7.8R · hold 79d → _marginal - could be noise_
+- **20-day breakout**: 49 trades · win 41% · avg -0.13R · PF 0.77 · maxDD -13.7R · hold 7d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2993 trades · win 44% · avg -0.06R · PF 0.89 · maxDD -295.3R · hold 9d → _no edge / negative_
+- **Momentum leader**: 602 trades · win 40% · avg -0.04R · PF 0.92 · maxDD -76.7R · hold 36d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 96 trades · win 29% · avg +0.01R · PF 1.02 · maxDD -8.2R · hold 78d → _marginal - could be noise_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 30 trades · win 40% · avg -0.03R · PF 0.95 · maxDD -6.8R · hold 7d | second 43 trades · win 56% · avg +0.16R · PF 1.37 · maxDD -4.0R · hold 8d
-- Any uptrend stock (baseline): first 2335 trades · win 42% · avg -0.11R · PF 0.81 · maxDD -293.2R · hold 9d | second 2229 trades · win 43% · avg -0.11R · PF 0.82 · maxDD -333.2R · hold 9d
-- Momentum leader: first 435 trades · win 45% · avg +0.08R · PF 1.17 · maxDD -31.6R · hold 38d | second 463 trades · win 38% · avg -0.08R · PF 0.87 · maxDD -55.6R · hold 32d
-- Weekly breakout (Stage 2): first 31 trades · win 35% · avg +0.16R · PF 1.44 · maxDD -4.5R · hold 88d | second 98 trades · win 30% · avg +0.02R · PF 1.04 · maxDD -7.8R · hold 76d
+- 20-day breakout: first 21 trades · win 29% · avg -0.39R · PF 0.41 · maxDD -11.6R · hold 8d | second 28 trades · win 50% · avg +0.07R · PF 1.14 · maxDD -2.2R · hold 6d
+- Any uptrend stock (baseline): first 1516 trades · win 44% · avg -0.07R · PF 0.88 · maxDD -175.3R · hold 9d | second 1477 trades · win 44% · avg -0.05R · PF 0.90 · maxDD -173.5R · hold 9d
+- Momentum leader: first 295 trades · win 44% · avg +0.04R · PF 1.07 · maxDD -37.6R · hold 38d | second 307 trades · win 36% · avg -0.12R · PF 0.80 · maxDD -60.3R · hold 33d
+- Weekly breakout (Stage 2): first 29 trades · win 34% · avg +0.15R · PF 1.40 · maxDD -8.2R · hold 90d | second 67 trades · win 27% · avg -0.05R · PF 0.89 · maxDD -7.8R · hold 73d
 
 ### By market state
-- MID / BULL: 91 trades · win 29% · avg +0.06R · PF 1.14 · maxDD -7.8R · hold 76d
-- MID / NEUTRAL: 38 trades · win 37% · avg +0.04R · PF 1.09 · maxDD -4.8R · hold 87d
-- SHORT / BULL: 898 trades · win 41% · avg -0.00R · PF 1.00 · maxDD -56.8R · hold 35d
-- SWING / BULL: 56 trades · win 48% · avg +0.04R · PF 1.08 · maxDD -10.6R · hold 8d
-- SWING / NEUTRAL: 17 trades · win 53% · avg +0.22R · PF 1.45 · maxDD -3.3R · hold 7d
+- MID / BULL: 72 trades · win 26% · avg -0.02R · PF 0.95 · maxDD -9.1R · hold 73d
+- MID / NEUTRAL: 24 trades · win 38% · avg +0.10R · PF 1.25 · maxDD -3.0R · hold 95d
+- SHORT / BULL: 602 trades · win 40% · avg -0.04R · PF 0.92 · maxDD -76.7R · hold 36d
+- SWING / BULL: 39 trades · win 44% · avg -0.05R · PF 0.90 · maxDD -11.0R · hold 7d
+- SWING / NEUTRAL: 10 trades · win 30% · avg -0.42R · PF 0.40 · maxDD -4.8R · hold 8d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.08R (n=43) | mid score: avg -0.08R (n=43) | high score: avg +0.16R (n=43)
-- SHORT: low score: avg -0.10R (n=300) | mid score: avg +0.01R (n=299) | high score: avg +0.08R (n=299)
-- SWING: low score: avg -0.06R (n=25) | mid score: avg +0.16R (n=24) | high score: avg +0.15R (n=24)
+- MID: low score: avg +0.04R (n=32) | mid score: avg -0.08R (n=32) | high score: avg +0.07R (n=32)
+- SHORT: low score: avg -0.11R (n=201) | mid score: avg +0.02R (n=200) | high score: avg -0.05R (n=201)
+- SWING: low score: avg -0.02R (n=17) | mid score: avg -0.10R (n=16) | high score: avg -0.28R (n=16)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.08R (n=367) | mid: avg +0.07R (n=366) | high: avg +0.04R (n=367)
-- acc20: low: avg +0.04R (n=367) | mid: avg -0.07R (n=366) | high: avg +0.06R (n=367)
-- bbw_ratio: low: avg +0.04R (n=367) | mid: avg +0.01R (n=366) | high: avg -0.02R (n=367)
-- obv_trend: low: avg -0.03R (n=367) | mid: avg +0.07R (n=366) | high: avg -0.01R (n=367)
-- sector_rank: low: avg +0.01R (n=367) | mid: avg -0.03R (n=366) | high: avg +0.05R (n=366)
-- ret63: low: avg -0.14R (n=367) | mid: avg +0.08R (n=366) | high: avg +0.09R (n=367)
+- adx: low: avg -0.16R (n=249) | mid: avg -0.01R (n=249) | high: avg +0.04R (n=249)
+- acc20: low: avg -0.04R (n=249) | mid: avg -0.13R (n=249) | high: avg +0.04R (n=249)
+- bbw_ratio: low: avg -0.09R (n=249) | mid: avg -0.04R (n=249) | high: avg -0.00R (n=249)
+- obv_trend: low: avg -0.10R (n=249) | mid: avg -0.03R (n=249) | high: avg -0.00R (n=249)
+- sector_rank: low: avg -0.06R (n=249) | mid: avg -0.03R (n=249) | high: avg -0.05R (n=249)
+- ret63: low: avg -0.17R (n=249) | mid: avg +0.02R (n=249) | high: avg +0.02R (n=249)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 129 trades · win 31% · avg +0.05R · PF 1.12 · maxDD -7.8R · hold 79d | top3 88 trades · win 30% · avg -0.01R · PF 0.98 · maxDD -9.0R · hold 79d
-- SHORT: all 898 trades · win 41% · avg -0.00R · PF 1.00 · maxDD -56.8R · hold 35d | top3 425 trades · win 44% · avg +0.06R · PF 1.11 · maxDD -36.3R · hold 34d
-- SWING: all 73 trades · win 49% · avg +0.08R · PF 1.17 · maxDD -6.8R · hold 8d | top3 73 trades · win 49% · avg +0.08R · PF 1.17 · maxDD -7.9R · hold 8d
+- MID: all 96 trades · win 29% · avg +0.01R · PF 1.02 · maxDD -8.2R · hold 78d | top3 71 trades · win 28% · avg -0.04R · PF 0.90 · maxDD -10.5R · hold 81d
+- SHORT: all 602 trades · win 40% · avg -0.04R · PF 0.92 · maxDD -76.7R · hold 36d | top3 365 trades · win 42% · avg +0.00R · PF 1.01 · maxDD -45.9R · hold 35d
+- SWING: all 49 trades · win 41% · avg -0.13R · PF 0.77 · maxDD -13.7R · hold 7d | top3 49 trades · win 41% · avg -0.13R · PF 0.77 · maxDD -13.7R · hold 7d
 
 ## Variant: wide_targets
-Signals 1258 · not taken (gap) 39 · unfinished 113 · blocked by market filter 7833 · cooldown 3256 · blocked by sector filter 304
+Signals 922 · not taken (gap) 30 · unfinished 142 · blocked by market filter 5149 · cooldown 2452 · blocked by sector filter 204
 
 ### Per setup (net of costs)
-- **20-day breakout**: 70 trades · win 41% · avg +0.05R · PF 1.09 · maxDD -16.6R · hold 11d → _marginal - could be noise_
-- **Any uptrend stock (baseline)**: 4519 trades · win 35% · avg -0.14R · PF 0.79 · maxDD -692.0R · hold 12d → _no edge / negative_
-- **Momentum leader**: 897 trades · win 39% · avg -0.01R · PF 0.99 · maxDD -70.2R · hold 39d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 139 trades · win 32% · avg +0.04R · PF 1.10 · maxDD -13.9R · hold 91d → _marginal - could be noise_
+- **20-day breakout**: 47 trades · win 36% · avg -0.04R · PF 0.94 · maxDD -13.9R · hold 10d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2971 trades · win 37% · avg -0.07R · PF 0.89 · maxDD -329.6R · hold 13d → _no edge / negative_
+- **Momentum leader**: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -76.3R · hold 39d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 105 trades · win 28% · avg -0.11R · PF 0.75 · maxDD -18.9R · hold 88d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 29 trades · win 28% · avg -0.37R · PF 0.49 · maxDD -16.6R · hold 10d | second 41 trades · win 51% · avg +0.35R · PF 1.76 · maxDD -4.9R · hold 12d
-- Any uptrend stock (baseline): first 2309 trades · win 35% · avg -0.15R · PF 0.76 · maxDD -374.3R · hold 13d | second 2210 trades · win 35% · avg -0.12R · PF 0.81 · maxDD -390.7R · hold 12d
-- Momentum leader: first 416 trades · win 44% · avg +0.09R · PF 1.18 · maxDD -40.7R · hold 42d | second 481 trades · win 35% · avg -0.09R · PF 0.86 · maxDD -70.2R · hold 37d
-- Weekly breakout (Stage 2): first 36 trades · win 39% · avg +0.28R · PF 1.80 · maxDD -4.5R · hold 108d | second 103 trades · win 29% · avg -0.04R · PF 0.90 · maxDD -13.9R · hold 85d
+- 20-day breakout: first 21 trades · win 24% · avg -0.35R · PF 0.51 · maxDD -12.8R · hold 9d | second 26 trades · win 46% · avg +0.21R · PF 1.42 · maxDD -3.1R · hold 10d
+- Any uptrend stock (baseline): first 1498 trades · win 38% · avg -0.08R · PF 0.86 · maxDD -206.3R · hold 13d | second 1473 trades · win 37% · avg -0.05R · PF 0.91 · maxDD -210.9R · hold 13d
+- Momentum leader: first 295 trades · win 44% · avg -0.00R · PF 1.00 · maxDD -39.8R · hold 42d | second 303 trades · win 34% · avg -0.12R · PF 0.81 · maxDD -74.1R · hold 37d
+- Weekly breakout (Stage 2): first 33 trades · win 33% · avg +0.05R · PF 1.12 · maxDD -7.8R · hold 101d | second 72 trades · win 25% · avg -0.18R · PF 0.61 · maxDD -17.1R · hold 82d
 
 ### By market state
-- MID / BULL: 90 trades · win 28% · avg +0.04R · PF 1.10 · maxDD -12.2R · hold 89d
-- MID / NEUTRAL: 49 trades · win 39% · avg +0.04R · PF 1.10 · maxDD -5.1R · hold 95d
-- SHORT / BULL: 897 trades · win 39% · avg -0.01R · PF 0.99 · maxDD -70.2R · hold 39d
-- SWING / BULL: 53 trades · win 40% · avg +0.05R · PF 1.09 · maxDD -13.6R · hold 11d
-- SWING / NEUTRAL: 17 trades · win 47% · avg +0.06R · PF 1.11 · maxDD -5.4R · hold 11d
+- MID / BULL: 72 trades · win 25% · avg -0.10R · PF 0.77 · maxDD -13.5R · hold 86d
+- MID / NEUTRAL: 33 trades · win 33% · avg -0.13R · PF 0.72 · maxDD -6.1R · hold 92d
+- SHORT / BULL: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -76.3R · hold 39d
+- SWING / BULL: 37 trades · win 38% · avg -0.01R · PF 0.98 · maxDD -11.2R · hold 10d
+- SWING / NEUTRAL: 10 trades · win 30% · avg -0.14R · PF 0.80 · maxDD -4.8R · hold 8d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.08R (n=47) | mid score: avg +0.09R (n=46) | high score: avg -0.05R (n=46)
-- SHORT: low score: avg -0.10R (n=299) | mid score: avg +0.02R (n=299) | high score: avg +0.06R (n=299)
-- SWING: low score: avg -0.04R (n=24) | mid score: avg -0.12R (n=23) | high score: avg +0.32R (n=23)
+- MID: low score: avg -0.15R (n=35) | mid score: avg -0.10R (n=35) | high score: avg -0.08R (n=35)
+- SHORT: low score: avg -0.14R (n=200) | mid score: avg +0.06R (n=199) | high score: avg -0.10R (n=199)
+- SWING: low score: avg -0.44R (n=16) | mid score: avg +0.33R (n=15) | high score: avg +0.02R (n=16)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.04R (n=369) | mid: avg +0.02R (n=368) | high: avg +0.03R (n=369)
-- acc20: low: avg +0.04R (n=369) | mid: avg -0.09R (n=368) | high: avg +0.06R (n=369)
-- bbw_ratio: low: avg +0.05R (n=369) | mid: avg -0.02R (n=368) | high: avg -0.02R (n=369)
-- obv_trend: low: avg -0.05R (n=369) | mid: avg +0.06R (n=368) | high: avg +0.01R (n=369)
-- sector_rank: low: avg -0.03R (n=369) | mid: avg -0.05R (n=368) | high: avg +0.09R (n=368)
-- ret63: low: avg -0.14R (n=369) | mid: avg +0.07R (n=368) | high: avg +0.08R (n=369)
+- adx: low: avg -0.14R (n=250) | mid: avg -0.12R (n=250) | high: avg +0.06R (n=250)
+- acc20: low: avg -0.07R (n=250) | mid: avg -0.18R (n=250) | high: avg +0.05R (n=250)
+- bbw_ratio: low: avg -0.07R (n=250) | mid: avg -0.12R (n=250) | high: avg -0.02R (n=250)
+- obv_trend: low: avg -0.18R (n=250) | mid: avg -0.09R (n=250) | high: avg +0.06R (n=250)
+- sector_rank: low: avg -0.07R (n=250) | mid: avg -0.05R (n=250) | high: avg -0.07R (n=250)
+- ret63: low: avg -0.25R (n=250) | mid: avg +0.03R (n=250) | high: avg +0.01R (n=250)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 139 trades · win 32% · avg +0.04R · PF 1.10 · maxDD -13.9R · hold 91d | top3 96 trades · win 31% · avg -0.03R · PF 0.92 · maxDD -16.6R · hold 94d
-- SHORT: all 897 trades · win 39% · avg -0.01R · PF 0.99 · maxDD -70.2R · hold 39d | top3 424 trades · win 42% · avg +0.06R · PF 1.10 · maxDD -35.4R · hold 39d
-- SWING: all 70 trades · win 41% · avg +0.05R · PF 1.09 · maxDD -16.6R · hold 11d | top3 70 trades · win 41% · avg +0.05R · PF 1.09 · maxDD -16.0R · hold 11d
+- MID: all 105 trades · win 28% · avg -0.11R · PF 0.75 · maxDD -18.9R · hold 88d | top3 80 trades · win 26% · avg -0.15R · PF 0.66 · maxDD -19.6R · hold 90d
+- SHORT: all 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -76.3R · hold 39d | top3 364 trades · win 41% · avg -0.02R · PF 0.96 · maxDD -49.6R · hold 40d
+- SWING: all 47 trades · win 36% · avg -0.04R · PF 0.94 · maxDD -13.9R · hold 10d | top3 47 trades · win 36% · avg -0.04R · PF 0.94 · maxDD -13.9R · hold 10d
 
 ## Variant: tight_stop
-Signals 1269 · not taken (gap) 38 · unfinished 112 · blocked by market filter 7847 · cooldown 3255 · blocked by sector filter 310
+Signals 931 · not taken (gap) 29 · unfinished 140 · blocked by market filter 5162 · cooldown 2452 · blocked by sector filter 208
 
 ### Per setup (net of costs)
-- **20-day breakout**: 86 trades · win 36% · avg -0.20R · PF 0.75 · maxDD -25.9R · hold 6d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4546 trades · win 28% · avg -0.16R · PF 0.80 · maxDD -798.4R · hold 8d → _no edge / negative_
-- **Momentum leader**: 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d → _marginal - could be noise_
+- **20-day breakout**: 63 trades · win 37% · avg -0.16R · PF 0.79 · maxDD -21.8R · hold 6d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2998 trades · win 29% · avg -0.14R · PF 0.83 · maxDD -490.7R · hold 8d → _no edge / negative_
+- **Momentum leader**: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 33 trades · win 24% · avg -0.63R · PF 0.41 · maxDD -25.3R · hold 6d | second 53 trades · win 43% · avg +0.07R · PF 1.11 · maxDD -8.2R · hold 6d
-- Any uptrend stock (baseline): first 2328 trades · win 28% · avg -0.12R · PF 0.85 · maxDD -365.1R · hold 9d | second 2218 trades · win 28% · avg -0.20R · PF 0.75 · maxDD -523.5R · hold 8d
-- Momentum leader: first 435 trades · win 44% · avg +0.06R · PF 1.12 · maxDD -36.0R · hold 40d | second 462 trades · win 36% · avg -0.09R · PF 0.86 · maxDD -66.1R · hold 35d
-- Weekly breakout (Stage 2): first 34 trades · win 38% · avg +0.24R · PF 1.67 · maxDD -4.5R · hold 97d | second 102 trades · win 28% · avg -0.04R · PF 0.90 · maxDD -13.8R · hold 81d
+- 20-day breakout: first 23 trades · win 13% · avg -0.83R · PF 0.25 · maxDD -20.7R · hold 5d | second 40 trades · win 50% · avg +0.23R · PF 1.39 · maxDD -5.8R · hold 6d
+- Any uptrend stock (baseline): first 1524 trades · win 30% · avg -0.13R · PF 0.83 · maxDD -252.9R · hold 9d | second 1474 trades · win 29% · avg -0.14R · PF 0.82 · maxDD -319.7R · hold 8d
+- Momentum leader: first 295 trades · win 44% · avg +0.01R · PF 1.03 · maxDD -38.1R · hold 41d | second 303 trades · win 35% · avg -0.13R · PF 0.79 · maxDD -68.7R · hold 35d
+- Weekly breakout (Stage 2): first 31 trades · win 32% · avg +0.01R · PF 1.03 · maxDD -8.8R · hold 94d | second 70 trades · win 26% · avg -0.09R · PF 0.82 · maxDD -11.5R · hold 78d
 
 ### By market state
-- MID / BULL: 91 trades · win 27% · avg +0.06R · PF 1.14 · maxDD -8.9R · hold 82d
-- MID / NEUTRAL: 45 trades · win 38% · avg -0.04R · PF 0.91 · maxDD -7.3R · hold 91d
-- SHORT / BULL: 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d
-- SWING / BULL: 62 trades · win 37% · avg -0.11R · PF 0.84 · maxDD -18.8R · hold 6d
-- SWING / NEUTRAL: 24 trades · win 33% · avg -0.44R · PF 0.59 · maxDD -15.9R · hold 6d
+- MID / BULL: 72 trades · win 25% · avg -0.03R · PF 0.93 · maxDD -9.2R · hold 78d
+- MID / NEUTRAL: 29 trades · win 34% · avg -0.12R · PF 0.73 · maxDD -4.5R · hold 94d
+- SHORT / BULL: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d
+- SWING / BULL: 48 trades · win 42% · avg -0.01R · PF 0.98 · maxDD -14.6R · hold 6d
+- SWING / NEUTRAL: 15 trades · win 20% · avg -0.63R · PF 0.43 · maxDD -12.5R · hold 5d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.09R (n=46) | mid score: avg +0.01R (n=45) | high score: avg -0.03R (n=45)
-- SHORT: low score: avg -0.11R (n=299) | mid score: avg +0.00R (n=299) | high score: avg +0.06R (n=299)
-- SWING: low score: avg -0.25R (n=29) | mid score: avg -0.29R (n=28) | high score: avg -0.05R (n=29)
+- MID: low score: avg +0.00R (n=34) | mid score: avg -0.17R (n=33) | high score: avg -0.00R (n=34)
+- SHORT: low score: avg -0.14R (n=200) | mid score: avg +0.05R (n=199) | high score: avg -0.09R (n=199)
+- SWING: low score: avg -0.20R (n=21) | mid score: avg -0.34R (n=21) | high score: avg +0.05R (n=21)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.13R (n=373) | mid: avg +0.03R (n=373) | high: avg +0.02R (n=373)
-- acc20: low: avg +0.05R (n=373) | mid: avg -0.11R (n=373) | high: avg -0.02R (n=373)
-- bbw_ratio: low: avg +0.01R (n=373) | mid: avg -0.09R (n=373) | high: avg +0.00R (n=373)
-- obv_trend: low: avg -0.07R (n=373) | mid: avg +0.03R (n=373) | high: avg -0.03R (n=373)
-- sector_rank: low: avg -0.07R (n=373) | mid: avg -0.03R (n=372) | high: avg +0.03R (n=373)
-- ret63: low: avg -0.15R (n=373) | mid: avg +0.04R (n=373) | high: avg +0.03R (n=373)
+- adx: low: avg -0.16R (n=254) | mid: avg -0.07R (n=254) | high: avg +0.04R (n=254)
+- acc20: low: avg -0.07R (n=254) | mid: avg -0.15R (n=254) | high: avg +0.01R (n=254)
+- bbw_ratio: low: avg -0.10R (n=254) | mid: avg -0.08R (n=254) | high: avg -0.02R (n=254)
+- obv_trend: low: avg -0.17R (n=254) | mid: avg -0.07R (n=254) | high: avg +0.03R (n=254)
+- sector_rank: low: avg -0.09R (n=254) | mid: avg -0.00R (n=254) | high: avg -0.10R (n=254)
+- ret63: low: avg -0.19R (n=254) | mid: avg +0.00R (n=254) | high: avg -0.01R (n=254)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d | top3 95 trades · win 29% · avg -0.01R · PF 0.98 · maxDD -13.3R · hold 87d
-- SHORT: all 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d | top3 424 trades · win 43% · avg +0.04R · PF 1.07 · maxDD -35.8R · hold 37d
-- SWING: all 86 trades · win 36% · avg -0.20R · PF 0.75 · maxDD -25.9R · hold 6d | top3 86 trades · win 36% · avg -0.20R · PF 0.75 · maxDD -25.9R · hold 6d
+- MID: all 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d | top3 76 trades · win 26% · avg -0.07R · PF 0.84 · maxDD -12.4R · hold 85d
+- SHORT: all 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d | top3 364 trades · win 42% · avg -0.01R · PF 0.98 · maxDD -46.1R · hold 38d
+- SWING: all 63 trades · win 37% · avg -0.16R · PF 0.79 · maxDD -21.8R · hold 6d | top3 63 trades · win 37% · avg -0.16R · PF 0.79 · maxDD -21.8R · hold 6d
 
 ## Variant: wide_stop
-Signals 1247 · not taken (gap) 37 · unfinished 111 · blocked by market filter 7836 · cooldown 3255 · blocked by sector filter 300
+Signals 914 · not taken (gap) 28 · unfinished 141 · blocked by market filter 5153 · cooldown 2452 · blocked by sector filter 201
 
 ### Per setup (net of costs)
-- **20-day breakout**: 66 trades · win 41% · avg -0.06R · PF 0.87 · maxDD -12.4R · hold 11d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4517 trades · win 42% · avg -0.09R · PF 0.82 · maxDD -497.6R · hold 14d → _no edge / negative_
-- **Momentum leader**: 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d → _marginal - could be noise_
+- **20-day breakout**: 46 trades · win 35% · avg -0.16R · PF 0.71 · maxDD -12.6R · hold 10d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2962 trades · win 43% · avg -0.06R · PF 0.88 · maxDD -296.5R · hold 14d → _no edge / negative_
+- **Momentum leader**: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 24 trades · win 25% · avg -0.31R · PF 0.49 · maxDD -12.4R · hold 10d | second 42 trades · win 50% · avg +0.08R · PF 1.20 · maxDD -5.3R · hold 12d
-- Any uptrend stock (baseline): first 2311 trades · win 42% · avg -0.10R · PF 0.80 · maxDD -273.4R · hold 14d | second 2206 trades · win 43% · avg -0.08R · PF 0.84 · maxDD -285.9R · hold 13d
-- Momentum leader: first 416 trades · win 45% · avg +0.07R · PF 1.14 · maxDD -36.0R · hold 40d | second 481 trades · win 36% · avg -0.09R · PF 0.86 · maxDD -66.1R · hold 35d
-- Weekly breakout (Stage 2): first 34 trades · win 38% · avg +0.24R · PF 1.67 · maxDD -4.5R · hold 97d | second 102 trades · win 28% · avg -0.04R · PF 0.90 · maxDD -13.8R · hold 81d
+- 20-day breakout: first 18 trades · win 17% · avg -0.41R · PF 0.35 · maxDD -10.4R · hold 11d | second 28 trades · win 46% · avg +0.01R · PF 1.02 · maxDD -4.7R · hold 10d
+- Any uptrend stock (baseline): first 1501 trades · win 44% · avg -0.07R · PF 0.87 · maxDD -174.4R · hold 14d | second 1461 trades · win 43% · avg -0.06R · PF 0.89 · maxDD -188.8R · hold 14d
+- Momentum leader: first 295 trades · win 44% · avg +0.01R · PF 1.03 · maxDD -38.1R · hold 41d | second 303 trades · win 35% · avg -0.13R · PF 0.79 · maxDD -68.7R · hold 35d
+- Weekly breakout (Stage 2): first 31 trades · win 32% · avg +0.01R · PF 1.03 · maxDD -8.8R · hold 94d | second 70 trades · win 26% · avg -0.09R · PF 0.82 · maxDD -11.5R · hold 78d
 
 ### By market state
-- MID / BULL: 91 trades · win 27% · avg +0.06R · PF 1.14 · maxDD -8.9R · hold 82d
-- MID / NEUTRAL: 45 trades · win 38% · avg -0.04R · PF 0.91 · maxDD -7.3R · hold 91d
-- SHORT / BULL: 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d
-- SWING / BULL: 50 trades · win 42% · avg -0.05R · PF 0.90 · maxDD -11.8R · hold 12d
-- SWING / NEUTRAL: 16 trades · win 38% · avg -0.10R · PF 0.81 · maxDD -3.6R · hold 10d
+- MID / BULL: 72 trades · win 25% · avg -0.03R · PF 0.93 · maxDD -9.2R · hold 78d
+- MID / NEUTRAL: 29 trades · win 34% · avg -0.12R · PF 0.73 · maxDD -4.5R · hold 94d
+- SHORT / BULL: 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d
+- SWING / BULL: 36 trades · win 39% · avg -0.09R · PF 0.81 · maxDD -9.4R · hold 11d
+- SWING / NEUTRAL: 10 trades · win 20% · avg -0.39R · PF 0.44 · maxDD -4.9R · hold 8d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.09R (n=46) | mid score: avg +0.01R (n=45) | high score: avg -0.03R (n=45)
-- SHORT: low score: avg -0.11R (n=299) | mid score: avg +0.00R (n=299) | high score: avg +0.06R (n=299)
-- SWING: low score: avg -0.32R (n=22) | mid score: avg -0.07R (n=22) | high score: avg +0.21R (n=22)
+- MID: low score: avg +0.00R (n=34) | mid score: avg -0.17R (n=33) | high score: avg -0.00R (n=34)
+- SHORT: low score: avg -0.14R (n=200) | mid score: avg +0.05R (n=199) | high score: avg -0.09R (n=199)
+- SWING: low score: avg -0.30R (n=16) | mid score: avg -0.02R (n=15) | high score: avg -0.13R (n=15)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.10R (n=367) | mid: avg +0.03R (n=366) | high: avg +0.03R (n=366)
-- acc20: low: avg +0.02R (n=367) | mid: avg -0.09R (n=366) | high: avg +0.02R (n=366)
-- bbw_ratio: low: avg +0.02R (n=367) | mid: avg -0.05R (n=366) | high: avg -0.02R (n=366)
-- obv_trend: low: avg -0.07R (n=367) | mid: avg +0.04R (n=366) | high: avg -0.02R (n=366)
-- sector_rank: low: avg -0.06R (n=366) | mid: avg -0.03R (n=366) | high: avg +0.05R (n=366)
-- ret63: low: avg -0.15R (n=367) | mid: avg +0.06R (n=366) | high: avg +0.06R (n=366)
+- adx: low: avg -0.17R (n=249) | mid: avg -0.05R (n=248) | high: avg +0.03R (n=248)
+- acc20: low: avg -0.07R (n=249) | mid: avg -0.15R (n=248) | high: avg +0.03R (n=248)
+- bbw_ratio: low: avg -0.07R (n=249) | mid: avg -0.10R (n=248) | high: avg -0.03R (n=248)
+- obv_trend: low: avg -0.13R (n=249) | mid: avg -0.07R (n=248) | high: avg +0.01R (n=248)
+- sector_rank: low: avg -0.08R (n=249) | mid: avg -0.04R (n=248) | high: avg -0.08R (n=248)
+- ret63: low: avg -0.21R (n=249) | mid: avg +0.01R (n=248) | high: avg +0.01R (n=248)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d | top3 95 trades · win 29% · avg -0.01R · PF 0.98 · maxDD -13.3R · hold 87d
-- SHORT: all 897 trades · win 40% · avg -0.02R · PF 0.97 · maxDD -66.1R · hold 37d | top3 424 trades · win 43% · avg +0.04R · PF 1.07 · maxDD -35.8R · hold 37d
-- SWING: all 66 trades · win 41% · avg -0.06R · PF 0.87 · maxDD -12.4R · hold 11d | top3 66 trades · win 41% · avg -0.06R · PF 0.87 · maxDD -12.4R · hold 11d
+- MID: all 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d | top3 76 trades · win 26% · avg -0.07R · PF 0.84 · maxDD -12.4R · hold 85d
+- SHORT: all 598 trades · win 39% · avg -0.06R · PF 0.89 · maxDD -77.3R · hold 38d | top3 364 trades · win 42% · avg -0.01R · PF 0.98 · maxDD -46.1R · hold 38d
+- SWING: all 46 trades · win 35% · avg -0.16R · PF 0.71 · maxDD -12.6R · hold 10d | top3 46 trades · win 35% · avg -0.16R · PF 0.71 · maxDD -12.6R · hold 10d
 
 ## Variant: no_extra_filters
-Signals 2249 · not taken (gap) 81 · unfinished 153 · blocked by market filter 10349 · cooldown 4183 · blocked by sector filter 0
+Signals 1601 · not taken (gap) 55 · unfinished 165 · blocked by market filter 6969 · cooldown 3135 · blocked by sector filter 0
 
 ### Per setup (net of costs)
-- **20-day breakout**: 720 trades · win 37% · avg -0.10R · PF 0.84 · maxDD -83.2R · hold 11d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4534 trades · win 37% · avg -0.13R · PF 0.79 · maxDD -675.3R · hold 11d → _no edge / negative_
-- **Momentum leader**: 1113 trades · win 39% · avg -0.03R · PF 0.95 · maxDD -110.5R · hold 36d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 182 trades · win 30% · avg -0.01R · PF 0.98 · maxDD -20.6R · hold 82d → _no edge / negative_
+- **20-day breakout**: 487 trades · win 38% · avg -0.09R · PF 0.86 · maxDD -57.4R · hold 11d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2979 trades · win 39% · avg -0.07R · PF 0.89 · maxDD -320.7R · hold 12d → _no edge / negative_
+- **Momentum leader**: 770 trades · win 38% · avg -0.08R · PF 0.86 · maxDD -119.1R · hold 36d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 124 trades · win 29% · avg -0.06R · PF 0.86 · maxDD -19.5R · hold 83d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 332 trades · win 38% · avg -0.12R · PF 0.80 · maxDD -56.5R · hold 12d | second 388 trades · win 37% · avg -0.08R · PF 0.87 · maxDD -58.3R · hold 10d
-- Any uptrend stock (baseline): first 2335 trades · win 37% · avg -0.14R · PF 0.77 · maxDD -349.9R · hold 12d | second 2199 trades · win 37% · avg -0.12R · PF 0.81 · maxDD -376.9R · hold 11d
-- Momentum leader: first 514 trades · win 44% · avg +0.09R · PF 1.18 · maxDD -42.1R · hold 40d | second 599 trades · win 34% · avg -0.13R · PF 0.80 · maxDD -110.5R · hold 33d
-- Weekly breakout (Stage 2): first 58 trades · win 33% · avg +0.13R · PF 1.32 · maxDD -6.7R · hold 91d | second 124 trades · win 28% · avg -0.07R · PF 0.85 · maxDD -20.6R · hold 78d
+- 20-day breakout: first 231 trades · win 37% · avg -0.14R · PF 0.77 · maxDD -39.0R · hold 11d | second 256 trades · win 39% · avg -0.04R · PF 0.93 · maxDD -44.9R · hold 10d
+- Any uptrend stock (baseline): first 1529 trades · win 39% · avg -0.08R · PF 0.87 · maxDD -207.5R · hold 12d | second 1450 trades · win 39% · avg -0.05R · PF 0.91 · maxDD -194.6R · hold 11d
+- Momentum leader: first 368 trades · win 44% · avg +0.05R · PF 1.09 · maxDD -41.0R · hold 39d | second 402 trades · win 32% · avg -0.20R · PF 0.70 · maxDD -108.0R · hold 33d
+- Weekly breakout (Stage 2): first 42 trades · win 38% · avg +0.06R · PF 1.16 · maxDD -11.3R · hold 98d | second 82 trades · win 24% · avg -0.13R · PF 0.73 · maxDD -16.2R · hold 75d
 
 ### By market state
-- MID / BULL: 126 trades · win 28% · avg +0.00R · PF 1.01 · maxDD -12.9R · hold 80d
-- MID / NEUTRAL: 56 trades · win 34% · avg -0.03R · PF 0.93 · maxDD -11.8R · hold 86d
-- SHORT / BULL: 1113 trades · win 39% · avg -0.03R · PF 0.95 · maxDD -110.5R · hold 36d
-- SWING / BULL: 498 trades · win 37% · avg -0.10R · PF 0.83 · maxDD -65.5R · hold 11d
-- SWING / NEUTRAL: 222 trades · win 37% · avg -0.09R · PF 0.86 · maxDD -43.4R · hold 11d
+- MID / BULL: 87 trades · win 26% · avg -0.04R · PF 0.91 · maxDD -11.5R · hold 78d
+- MID / NEUTRAL: 37 trades · win 35% · avg -0.12R · PF 0.74 · maxDD -8.0R · hold 93d
+- SHORT / BULL: 770 trades · win 38% · avg -0.08R · PF 0.86 · maxDD -119.1R · hold 36d
+- SWING / BULL: 352 trades · win 37% · avg -0.10R · PF 0.85 · maxDD -52.1R · hold 10d
+- SWING / NEUTRAL: 135 trades · win 41% · avg -0.07R · PF 0.89 · maxDD -27.6R · hold 12d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.01R (n=61) | mid score: avg +0.02R (n=60) | high score: avg -0.04R (n=61)
-- SHORT: low score: avg -0.08R (n=371) | mid score: avg +0.03R (n=371) | high score: avg -0.03R (n=371)
-- SWING: low score: avg -0.14R (n=240) | mid score: avg -0.23R (n=240) | high score: avg +0.07R (n=240)
+- MID: low score: avg +0.04R (n=42) | mid score: avg -0.19R (n=41) | high score: avg -0.05R (n=41)
+- SHORT: low score: avg -0.12R (n=257) | mid score: avg +0.02R (n=256) | high score: avg -0.16R (n=257)
+- SWING: low score: avg -0.10R (n=163) | mid score: avg -0.22R (n=162) | high score: avg +0.06R (n=162)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.06R (n=672) | mid: avg -0.14R (n=671) | high: avg +0.05R (n=672)
-- acc20: low: avg -0.01R (n=672) | mid: avg -0.08R (n=671) | high: avg -0.06R (n=672)
-- bbw_ratio: low: avg -0.01R (n=672) | mid: avg -0.11R (n=671) | high: avg -0.04R (n=672)
-- obv_trend: low: avg -0.07R (n=672) | mid: avg -0.07R (n=671) | high: avg -0.02R (n=672)
-- ret63: low: avg -0.21R (n=672) | mid: avg -0.00R (n=671) | high: avg +0.05R (n=672)
+- adx: low: avg -0.10R (n=461) | mid: avg -0.15R (n=460) | high: avg +0.00R (n=460)
+- acc20: low: avg -0.08R (n=461) | mid: avg -0.10R (n=460) | high: avg -0.07R (n=460)
+- bbw_ratio: low: avg -0.13R (n=461) | mid: avg -0.09R (n=460) | high: avg -0.03R (n=460)
+- obv_trend: low: avg -0.10R (n=461) | mid: avg -0.09R (n=460) | high: avg -0.05R (n=460)
+- ret63: low: avg -0.17R (n=461) | mid: avg -0.06R (n=460) | high: avg -0.02R (n=460)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 182 trades · win 30% · avg -0.01R · PF 0.98 · maxDD -20.6R · hold 82d | top3 106 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -15.9R · hold 84d
-- SHORT: all 1113 trades · win 39% · avg -0.03R · PF 0.95 · maxDD -110.5R · hold 36d | top3 435 trades · win 42% · avg +0.05R · PF 1.09 · maxDD -48.0R · hold 35d
-- SWING: all 720 trades · win 37% · avg -0.10R · PF 0.84 · maxDD -83.2R · hold 11d | top3 523 trades · win 39% · avg -0.04R · PF 0.93 · maxDD -38.4R · hold 10d
+- MID: all 124 trades · win 29% · avg -0.06R · PF 0.86 · maxDD -19.5R · hold 83d | top3 87 trades · win 28% · avg -0.08R · PF 0.83 · maxDD -18.2R · hold 85d
+- SHORT: all 770 trades · win 38% · avg -0.08R · PF 0.86 · maxDD -119.1R · hold 36d | top3 390 trades · win 38% · avg -0.08R · PF 0.86 · maxDD -66.2R · hold 35d
+- SWING: all 487 trades · win 38% · avg -0.09R · PF 0.86 · maxDD -57.4R · hold 11d | top3 407 trades · win 39% · avg -0.08R · PF 0.87 · maxDD -49.6R · hold 11d
 
 ## Variant: breakeven_1r
-Signals 1247 · not taken (gap) 38 · unfinished 109 · blocked by market filter 7834 · cooldown 3255 · blocked by sector filter 300
+Signals 914 · not taken (gap) 29 · unfinished 131 · blocked by market filter 5151 · cooldown 2452 · blocked by sector filter 201
 
 ### Per setup (net of costs)
-- **20-day breakout**: 65 trades · win 31% · avg -0.05R · PF 0.90 · maxDD -13.9R · hold 9d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4542 trades · win 30% · avg -0.13R · PF 0.76 · maxDD -673.7R · hold 10d → _no edge / negative_
-- **Momentum leader**: 899 trades · win 32% · avg -0.02R · PF 0.95 · maxDD -66.6R · hold 34d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 136 trades · win 28% · avg +0.03R · PF 1.07 · maxDD -13.7R · hold 81d → _marginal - could be noise_
+- **20-day breakout**: 46 trades · win 28% · avg -0.08R · PF 0.85 · maxDD -11.3R · hold 8d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2989 trades · win 31% · avg -0.08R · PF 0.86 · maxDD -319.5R · hold 11d → _no edge / negative_
+- **Momentum leader**: 605 trades · win 31% · avg -0.06R · PF 0.88 · maxDD -74.0R · hold 35d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 103 trades · win 24% · avg -0.07R · PF 0.83 · maxDD -14.2R · hold 77d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 25 trades · win 12% · avg -0.46R · PF 0.31 · maxDD -12.2R · hold 8d | second 40 trades · win 42% · avg +0.21R · PF 1.49 · maxDD -3.9R · hold 10d
-- Any uptrend stock (baseline): first 2321 trades · win 30% · avg -0.13R · PF 0.77 · maxDD -326.1R · hold 10d | second 2221 trades · win 29% · avg -0.13R · PF 0.76 · maxDD -373.4R · hold 10d
-- Momentum leader: first 428 trades · win 36% · avg +0.03R · PF 1.07 · maxDD -29.6R · hold 38d | second 471 trades · win 28% · avg -0.08R · PF 0.85 · maxDD -66.6R · hold 32d
-- Weekly breakout (Stage 2): first 34 trades · win 38% · avg +0.24R · PF 1.67 · maxDD -4.5R · hold 97d | second 102 trades · win 25% · avg -0.04R · PF 0.89 · maxDD -13.7R · hold 75d
+- 20-day breakout: first 18 trades · win 11% · avg -0.46R · PF 0.29 · maxDD -9.7R · hold 7d | second 28 trades · win 39% · avg +0.16R · PF 1.37 · maxDD -3.2R · hold 8d
+- Any uptrend stock (baseline): first 1516 trades · win 31% · avg -0.09R · PF 0.83 · maxDD -196.7R · hold 11d | second 1473 trades · win 31% · avg -0.06R · PF 0.89 · maxDD -189.8R · hold 10d
+- Momentum leader: first 295 trades · win 36% · avg -0.02R · PF 0.96 · maxDD -42.3R · hold 38d | second 310 trades · win 26% · avg -0.10R · PF 0.80 · maxDD -58.3R · hold 31d
+- Weekly breakout (Stage 2): first 31 trades · win 32% · avg +0.01R · PF 1.03 · maxDD -8.8R · hold 94d | second 72 trades · win 21% · avg -0.11R · PF 0.75 · maxDD -13.2R · hold 70d
 
 ### By market state
-- MID / BULL: 91 trades · win 25% · avg +0.05R · PF 1.12 · maxDD -9.3R · hold 79d
-- MID / NEUTRAL: 45 trades · win 33% · avg -0.01R · PF 0.98 · maxDD -6.0R · hold 85d
-- SHORT / BULL: 899 trades · win 32% · avg -0.02R · PF 0.95 · maxDD -66.6R · hold 34d
-- SWING / BULL: 50 trades · win 32% · avg +0.01R · PF 1.02 · maxDD -9.6R · hold 10d
-- SWING / NEUTRAL: 15 trades · win 27% · avg -0.24R · PF 0.64 · maxDD -6.3R · hold 7d
+- MID / BULL: 72 trades · win 22% · avg -0.06R · PF 0.85 · maxDD -11.6R · hold 74d
+- MID / NEUTRAL: 31 trades · win 29% · avg -0.09R · PF 0.77 · maxDD -3.9R · hold 85d
+- SHORT / BULL: 605 trades · win 31% · avg -0.06R · PF 0.88 · maxDD -74.0R · hold 35d
+- SWING / BULL: 37 trades · win 30% · avg -0.03R · PF 0.94 · maxDD -8.7R · hold 9d
+- SWING / NEUTRAL: 9 trades · win 22% · avg -0.30R · PF 0.61 · maxDD -4.7R · hold 6d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.14R (n=46) | mid score: avg -0.03R (n=45) | high score: avg -0.04R (n=45)
-- SHORT: low score: avg -0.12R (n=300) | mid score: avg -0.02R (n=299) | high score: avg +0.06R (n=300)
-- SWING: low score: avg -0.23R (n=22) | mid score: avg -0.14R (n=21) | high score: avg +0.21R (n=22)
+- MID: low score: avg +0.00R (n=35) | mid score: avg -0.21R (n=34) | high score: avg -0.01R (n=34)
+- SHORT: low score: avg -0.12R (n=202) | mid score: avg -0.00R (n=201) | high score: avg -0.07R (n=202)
+- SWING: low score: avg -0.04R (n=16) | mid score: avg -0.19R (n=15) | high score: avg -0.03R (n=15)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.06R (n=367) | mid: avg +0.03R (n=366) | high: avg -0.03R (n=367)
-- acc20: low: avg +0.05R (n=367) | mid: avg -0.09R (n=366) | high: avg -0.02R (n=367)
-- bbw_ratio: low: avg +0.00R (n=367) | mid: avg -0.03R (n=366) | high: avg -0.03R (n=367)
-- obv_trend: low: avg -0.00R (n=367) | mid: avg +0.03R (n=366) | high: avg -0.08R (n=367)
-- sector_rank: low: avg -0.06R (n=367) | mid: avg -0.01R (n=366) | high: avg +0.02R (n=366)
-- ret63: low: avg -0.13R (n=367) | mid: avg +0.04R (n=366) | high: avg +0.03R (n=367)
+- adx: low: avg -0.11R (n=252) | mid: avg -0.03R (n=251) | high: avg -0.05R (n=251)
+- acc20: low: avg -0.07R (n=252) | mid: avg -0.10R (n=251) | high: avg -0.02R (n=251)
+- bbw_ratio: low: avg -0.09R (n=252) | mid: avg -0.06R (n=251) | high: avg -0.03R (n=251)
+- obv_trend: low: avg -0.05R (n=252) | mid: avg -0.07R (n=251) | high: avg -0.07R (n=251)
+- sector_rank: low: avg -0.09R (n=252) | mid: avg +0.00R (n=251) | high: avg -0.10R (n=251)
+- ret63: low: avg -0.16R (n=252) | mid: avg +0.00R (n=251) | high: avg -0.03R (n=251)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 136 trades · win 28% · avg +0.03R · PF 1.07 · maxDD -13.7R · hold 81d | top3 95 trades · win 26% · avg -0.01R · PF 0.97 · maxDD -13.6R · hold 82d
-- SHORT: all 899 trades · win 32% · avg -0.02R · PF 0.95 · maxDD -66.6R · hold 34d | top3 426 trades · win 35% · avg +0.02R · PF 1.05 · maxDD -35.5R · hold 34d
-- SWING: all 65 trades · win 31% · avg -0.05R · PF 0.90 · maxDD -13.9R · hold 9d | top3 65 trades · win 31% · avg -0.05R · PF 0.90 · maxDD -13.9R · hold 9d
+- MID: all 103 trades · win 24% · avg -0.07R · PF 0.83 · maxDD -14.2R · hold 77d | top3 78 trades · win 23% · avg -0.07R · PF 0.83 · maxDD -12.6R · hold 79d
+- SHORT: all 605 trades · win 31% · avg -0.06R · PF 0.88 · maxDD -74.0R · hold 35d | top3 367 trades · win 34% · avg -0.01R · PF 0.97 · maxDD -38.4R · hold 35d
+- SWING: all 46 trades · win 28% · avg -0.08R · PF 0.85 · maxDD -11.3R · hold 8d | top3 46 trades · win 28% · avg -0.08R · PF 0.85 · maxDD -11.3R · hold 8d
 
 ## Variant: breakeven_1_5r
-Signals 1247 · not taken (gap) 38 · unfinished 111 · blocked by market filter 7834 · cooldown 3255 · blocked by sector filter 300
+Signals 914 · not taken (gap) 29 · unfinished 140 · blocked by market filter 5151 · cooldown 2452 · blocked by sector filter 201
 
 ### Per setup (net of costs)
-- **20-day breakout**: 65 trades · win 38% · avg -0.01R · PF 0.98 · maxDD -13.0R · hold 10d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4534 trades · win 35% · avg -0.13R · PF 0.78 · maxDD -686.7R · hold 11d → _no edge / negative_
-- **Momentum leader**: 897 trades · win 36% · avg -0.02R · PF 0.97 · maxDD -67.4R · hold 36d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 136 trades · win 29% · avg +0.02R · PF 1.04 · maxDD -15.2R · hold 84d → _marginal - could be noise_
+- **20-day breakout**: 45 trades · win 33% · avg -0.08R · PF 0.87 · maxDD -12.3R · hold 9d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2982 trades · win 37% · avg -0.07R · PF 0.88 · maxDD -330.3R · hold 11d → _no edge / negative_
+- **Momentum leader**: 599 trades · win 36% · avg -0.06R · PF 0.88 · maxDD -76.0R · hold 37d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 101 trades · win 26% · avg -0.08R · PF 0.82 · maxDD -14.9R · hold 81d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 25 trades · win 24% · avg -0.31R · PF 0.55 · maxDD -13.0R · hold 9d | second 40 trades · win 48% · avg +0.18R · PF 1.38 · maxDD -4.9R · hold 10d
-- Any uptrend stock (baseline): first 2321 trades · win 35% · avg -0.14R · PF 0.77 · maxDD -342.9R · hold 11d | second 2213 trades · win 35% · avg -0.13R · PF 0.79 · maxDD -371.4R · hold 11d
-- Momentum leader: first 428 trades · win 40% · avg +0.05R · PF 1.11 · maxDD -32.9R · hold 39d | second 469 trades · win 32% · avg -0.08R · PF 0.86 · maxDD -67.4R · hold 33d
-- Weekly breakout (Stage 2): first 34 trades · win 38% · avg +0.24R · PF 1.67 · maxDD -4.5R · hold 97d | second 102 trades · win 26% · avg -0.06R · PF 0.87 · maxDD -15.2R · hold 80d
+- 20-day breakout: first 18 trades · win 17% · avg -0.42R · PF 0.42 · maxDD -10.8R · hold 8d | second 27 trades · win 44% · avg +0.15R · PF 1.30 · maxDD -3.2R · hold 9d
+- Any uptrend stock (baseline): first 1516 trades · win 37% · avg -0.09R · PF 0.85 · maxDD -205.1R · hold 11d | second 1466 trades · win 36% · avg -0.06R · PF 0.91 · maxDD -199.4R · hold 11d
+- Momentum leader: first 295 trades · win 40% · avg +0.00R · PF 1.00 · maxDD -37.4R · hold 40d | second 304 trades · win 31% · avg -0.13R · PF 0.79 · maxDD -67.0R · hold 34d
+- Weekly breakout (Stage 2): first 31 trades · win 32% · avg +0.01R · PF 1.03 · maxDD -8.8R · hold 94d | second 70 trades · win 23% · avg -0.12R · PF 0.74 · maxDD -13.9R · hold 75d
 
 ### By market state
-- MID / BULL: 91 trades · win 26% · avg +0.03R · PF 1.08 · maxDD -10.4R · hold 81d
-- MID / NEUTRAL: 45 trades · win 36% · avg -0.02R · PF 0.96 · maxDD -6.4R · hold 90d
-- SHORT / BULL: 897 trades · win 36% · avg -0.02R · PF 0.97 · maxDD -67.4R · hold 36d
-- SWING / BULL: 50 trades · win 38% · avg +0.01R · PF 1.01 · maxDD -10.7R · hold 10d
-- SWING / NEUTRAL: 15 trades · win 40% · avg -0.06R · PF 0.90 · maxDD -4.3R · hold 8d
+- MID / BULL: 72 trades · win 24% · avg -0.06R · PF 0.86 · maxDD -11.5R · hold 77d
+- MID / NEUTRAL: 29 trades · win 31% · avg -0.12R · PF 0.73 · maxDD -4.6R · hold 92d
+- SHORT / BULL: 599 trades · win 36% · avg -0.06R · PF 0.88 · maxDD -76.0R · hold 37d
+- SWING / BULL: 36 trades · win 36% · avg -0.02R · PF 0.97 · maxDD -9.7R · hold 9d
+- SWING / NEUTRAL: 9 trades · win 22% · avg -0.31R · PF 0.59 · maxDD -4.8R · hold 7d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.10R (n=46) | mid score: avg -0.02R (n=45) | high score: avg -0.03R (n=45)
-- SHORT: low score: avg -0.11R (n=299) | mid score: avg -0.01R (n=299) | high score: avg +0.06R (n=299)
-- SWING: low score: avg -0.30R (n=22) | mid score: avg -0.04R (n=21) | high score: avg +0.31R (n=22)
+- MID: low score: avg +0.01R (n=34) | mid score: avg -0.24R (n=33) | high score: avg -0.01R (n=34)
+- SHORT: low score: avg -0.14R (n=200) | mid score: avg +0.03R (n=199) | high score: avg -0.09R (n=200)
+- SWING: low score: avg -0.17R (n=15) | mid score: avg -0.05R (n=15) | high score: avg -0.01R (n=15)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.07R (n=366) | mid: avg +0.02R (n=366) | high: avg +0.01R (n=366)
-- acc20: low: avg +0.03R (n=366) | mid: avg -0.09R (n=366) | high: avg +0.02R (n=366)
-- bbw_ratio: low: avg +0.01R (n=366) | mid: avg -0.03R (n=366) | high: avg -0.02R (n=366)
-- obv_trend: low: avg -0.04R (n=366) | mid: avg +0.04R (n=366) | high: avg -0.04R (n=366)
-- sector_rank: low: avg -0.06R (n=366) | mid: avg -0.00R (n=365) | high: avg +0.03R (n=366)
-- ret63: low: avg -0.15R (n=366) | mid: avg +0.07R (n=366) | high: avg +0.05R (n=366)
+- adx: low: avg -0.15R (n=249) | mid: avg -0.06R (n=248) | high: avg +0.01R (n=248)
+- acc20: low: avg -0.07R (n=249) | mid: avg -0.14R (n=248) | high: avg +0.01R (n=248)
+- bbw_ratio: low: avg -0.10R (n=249) | mid: avg -0.07R (n=248) | high: avg -0.04R (n=248)
+- obv_trend: low: avg -0.11R (n=249) | mid: avg -0.07R (n=248) | high: avg -0.02R (n=248)
+- sector_rank: low: avg -0.08R (n=249) | mid: avg -0.02R (n=248) | high: avg -0.10R (n=248)
+- ret63: low: avg -0.20R (n=249) | mid: avg +0.01R (n=248) | high: avg -0.01R (n=248)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 136 trades · win 29% · avg +0.02R · PF 1.04 · maxDD -15.2R · hold 84d | top3 95 trades · win 28% · avg -0.01R · PF 0.98 · maxDD -13.2R · hold 86d
-- SHORT: all 897 trades · win 36% · avg -0.02R · PF 0.97 · maxDD -67.4R · hold 36d | top3 424 trades · win 39% · avg +0.03R · PF 1.05 · maxDD -39.5R · hold 36d
-- SWING: all 65 trades · win 38% · avg -0.01R · PF 0.98 · maxDD -13.0R · hold 10d | top3 65 trades · win 38% · avg -0.01R · PF 0.98 · maxDD -12.2R · hold 10d
+- MID: all 101 trades · win 26% · avg -0.08R · PF 0.82 · maxDD -14.9R · hold 81d | top3 76 trades · win 25% · avg -0.07R · PF 0.84 · maxDD -12.3R · hold 84d
+- SHORT: all 599 trades · win 36% · avg -0.06R · PF 0.88 · maxDD -76.0R · hold 37d | top3 365 trades · win 39% · avg -0.02R · PF 0.96 · maxDD -46.2R · hold 37d
+- SWING: all 45 trades · win 33% · avg -0.08R · PF 0.87 · maxDD -12.3R · hold 9d | top3 45 trades · win 33% · avg -0.08R · PF 0.87 · maxDD -12.3R · hold 9d
 
 ## Variant: old_rules
-Signals 2596 · not taken (gap) 83 · unfinished 165 · blocked by market filter 6437 · cooldown 5685 · blocked by sector filter 641
+Signals 1803 · not taken (gap) 63 · unfinished 179 · blocked by market filter 4385 · cooldown 4006 · blocked by sector filter 435
 
 ### Per setup (net of costs)
-- **20-day breakout**: 56 trades · win 41% · avg -0.04R · PF 0.93 · maxDD -13.4R · hold 10d → _no edge / negative_
-- **Any uptrend stock (baseline)**: 4534 trades · win 37% · avg -0.13R · PF 0.79 · maxDD -675.3R · hold 11d → _no edge / negative_
-- **Momentum leader**: 1339 trades · win 39% · avg -0.06R · PF 0.90 · maxDD -148.0R · hold 36d → _no edge / negative_
-- **Pullback to 20-EMA**: 817 trades · win 35% · avg -0.14R · PF 0.79 · maxDD -137.0R · hold 8d → _no edge / negative_
-- **Weekly breakout (Stage 2)**: 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d → _marginal - could be noise_
+- **20-day breakout**: 39 trades · win 36% · avg -0.13R · PF 0.79 · maxDD -12.3R · hold 9d → _no edge / negative_
+- **Any uptrend stock (baseline)**: 2979 trades · win 39% · avg -0.07R · PF 0.89 · maxDD -320.7R · hold 12d → _no edge / negative_
+- **Momentum leader**: 870 trades · win 40% · avg -0.06R · PF 0.89 · maxDD -64.9R · hold 36d → _no edge / negative_
+- **Pullback to 20-EMA**: 551 trades · win 34% · avg -0.17R · PF 0.76 · maxDD -100.9R · hold 9d → _no edge / negative_
+- **Weekly breakout (Stage 2)**: 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d → _no edge / negative_
 
 ### First half vs second half of the period (an edge that only exists in one half is suspect)
-- 20-day breakout: first 21 trades · win 24% · avg -0.38R · PF 0.53 · maxDD -13.4R · hold 8d | second 35 trades · win 51% · avg +0.15R · PF 1.32 · maxDD -4.9R · hold 11d
-- Any uptrend stock (baseline): first 2321 trades · win 37% · avg -0.14R · PF 0.77 · maxDD -349.9R · hold 12d | second 2213 trades · win 37% · avg -0.12R · PF 0.81 · maxDD -376.9R · hold 11d
-- Momentum leader: first 656 trades · win 38% · avg -0.10R · PF 0.82 · maxDD -148.0R · hold 37d | second 683 trades · win 39% · avg -0.01R · PF 0.98 · maxDD -77.0R · hold 35d
-- Pullback to 20-EMA: first 387 trades · win 31% · avg -0.21R · PF 0.72 · maxDD -83.4R · hold 8d | second 430 trades · win 38% · avg -0.09R · PF 0.87 · maxDD -61.9R · hold 8d
-- Weekly breakout (Stage 2): first 34 trades · win 38% · avg +0.24R · PF 1.67 · maxDD -4.5R · hold 97d | second 102 trades · win 28% · avg -0.04R · PF 0.90 · maxDD -13.8R · hold 81d
+- 20-day breakout: first 15 trades · win 20% · avg -0.41R · PF 0.46 · maxDD -10.5R · hold 8d | second 24 trades · win 46% · avg +0.05R · PF 1.09 · maxDD -4.3R · hold 10d
+- Any uptrend stock (baseline): first 1529 trades · win 39% · avg -0.08R · PF 0.87 · maxDD -207.5R · hold 12d | second 1450 trades · win 39% · avg -0.05R · PF 0.91 · maxDD -194.6R · hold 11d
+- Momentum leader: first 429 trades · win 41% · avg -0.08R · PF 0.85 · maxDD -58.4R · hold 38d | second 441 trades · win 39% · avg -0.04R · PF 0.93 · maxDD -57.4R · hold 35d
+- Pullback to 20-EMA: first 265 trades · win 28% · avg -0.27R · PF 0.64 · maxDD -83.2R · hold 9d | second 286 trades · win 39% · avg -0.07R · PF 0.89 · maxDD -34.5R · hold 9d
+- Weekly breakout (Stage 2): first 31 trades · win 32% · avg +0.01R · PF 1.03 · maxDD -8.8R · hold 94d | second 70 trades · win 26% · avg -0.09R · PF 0.82 · maxDD -11.5R · hold 78d
 
 ### By market state
-- MID / BULL: 91 trades · win 27% · avg +0.06R · PF 1.14 · maxDD -8.9R · hold 82d
-- MID / NEUTRAL: 45 trades · win 38% · avg -0.04R · PF 0.91 · maxDD -7.3R · hold 91d
-- SHORT / BULL: 789 trades · win 40% · avg -0.00R · PF 1.00 · maxDD -57.8R · hold 37d
-- SHORT / NEUTRAL: 547 trades · win 36% · avg -0.13R · PF 0.79 · maxDD -113.1R · hold 34d
+- MID / BULL: 72 trades · win 25% · avg -0.03R · PF 0.93 · maxDD -9.2R · hold 78d
+- MID / NEUTRAL: 29 trades · win 34% · avg -0.12R · PF 0.73 · maxDD -4.5R · hold 94d
+- SHORT / BULL: 523 trades · win 40% · avg -0.05R · PF 0.90 · maxDD -69.0R · hold 37d
+- SHORT / NEUTRAL: 344 trades · win 40% · avg -0.06R · PF 0.89 · maxDD -54.2R · hold 35d
 - SHORT / UNKNOWN: 3 trades · win 0% · avg -1.24R · PF 0.00 · maxDD -2.7R · hold 40d
-- SWING / BULL: 583 trades · win 31% · avg -0.23R · PF 0.69 · maxDD -154.8R · hold 8d
-- SWING / NEUTRAL: 290 trades · win 42% · avg +0.04R · PF 1.07 · maxDD -39.4R · hold 9d
+- SWING / BULL: 411 trades · win 30% · avg -0.26R · PF 0.65 · maxDD -128.6R · hold 8d
+- SWING / NEUTRAL: 179 trades · win 44% · avg +0.05R · PF 1.08 · maxDD -26.0R · hold 9d
 
 ### Does a higher score help? (terciles within each style)
-- MID: low score: avg +0.09R (n=46) | mid score: avg +0.01R (n=45) | high score: avg -0.03R (n=45)
-- SHORT: low score: avg -0.16R (n=447) | mid score: avg -0.03R (n=446) | high score: avg +0.02R (n=446)
-- SWING: low score: avg -0.25R (n=291) | mid score: avg -0.06R (n=291) | high score: avg -0.10R (n=291)
+- MID: low score: avg +0.00R (n=34) | mid score: avg -0.17R (n=33) | high score: avg -0.00R (n=34)
+- SHORT: low score: avg -0.16R (n=290) | mid score: avg +0.03R (n=290) | high score: avg -0.06R (n=290)
+- SWING: low score: avg -0.32R (n=197) | mid score: avg +0.03R (n=196) | high score: avg -0.20R (n=197)
 
 ### Do the extra features separate good trades from bad? (terciles; use only if high and low differ in BOTH halves)
-- adx: low: avg -0.14R (n=783) | mid: avg -0.11R (n=782) | high: avg +0.00R (n=783)
-- acc20: low: avg -0.12R (n=783) | mid: avg -0.04R (n=782) | high: avg -0.08R (n=783)
-- bbw_ratio: low: avg -0.10R (n=783) | mid: avg -0.07R (n=782) | high: avg -0.07R (n=783)
-- obv_trend: low: avg -0.03R (n=783) | mid: avg -0.13R (n=782) | high: avg -0.08R (n=783)
-- room_r: low: avg -0.18R (n=272) | mid: avg -0.10R (n=271) | high: avg -0.14R (n=272)
-- sector_rank: low: avg -0.09R (n=781) | mid: avg -0.14R (n=780) | high: avg -0.01R (n=781)
-- ret63: low: avg -0.15R (n=783) | mid: avg -0.01R (n=782) | high: avg -0.08R (n=783)
+- adx: low: avg -0.13R (n=521) | mid: avg -0.13R (n=520) | high: avg -0.04R (n=520)
+- acc20: low: avg -0.20R (n=521) | mid: avg -0.09R (n=520) | high: avg -0.01R (n=520)
+- bbw_ratio: low: avg -0.15R (n=521) | mid: avg -0.10R (n=520) | high: avg -0.05R (n=520)
+- obv_trend: low: avg -0.09R (n=521) | mid: avg -0.16R (n=520) | high: avg -0.05R (n=520)
+- room_r: low: avg -0.16R (n=183) | mid: avg -0.10R (n=182) | high: avg -0.23R (n=182)
+- sector_rank: low: avg -0.13R (n=521) | mid: avg -0.10R (n=520) | high: avg -0.07R (n=520)
+- ret63: low: avg -0.18R (n=521) | mid: avg +0.04R (n=520) | high: avg -0.16R (n=520)
 
 ### All signals vs only the top 3 per day by score
-- MID: all 136 trades · win 31% · avg +0.03R · PF 1.06 · maxDD -13.8R · hold 85d | top3 95 trades · win 29% · avg -0.01R · PF 0.98 · maxDD -13.3R · hold 87d
-- SHORT: all 1339 trades · win 39% · avg -0.06R · PF 0.90 · maxDD -148.0R · hold 36d | top3 689 trades · win 41% · avg -0.01R · PF 0.98 · maxDD -58.1R · hold 36d
-- SWING: all 873 trades · win 35% · avg -0.14R · PF 0.80 · maxDD -143.4R · hold 8d | top3 535 trades · win 36% · avg -0.13R · PF 0.81 · maxDD -87.5R · hold 8d
+- MID: all 101 trades · win 28% · avg -0.06R · PF 0.87 · maxDD -12.5R · hold 83d | top3 76 trades · win 26% · avg -0.07R · PF 0.84 · maxDD -12.4R · hold 85d
+- SHORT: all 870 trades · win 40% · avg -0.06R · PF 0.89 · maxDD -64.9R · hold 36d | top3 570 trades · win 39% · avg -0.07R · PF 0.88 · maxDD -49.4R · hold 36d
+- SWING: all 590 trades · win 34% · avg -0.16R · PF 0.76 · maxDD -109.6R · hold 9d | top3 435 trades · win 35% · avg -0.14R · PF 0.79 · maxDD -66.0R · hold 9d
 
 ## Variant comparison (average R net, all live setups, first half | second half)
-- base: overall -0.011R (1098 trades) | +0.031R | -0.053R
-- tight_targets: overall +0.011R (1100 trades) | +0.065R | -0.044R
-- wide_targets: overall +0.003R (1106 trades) | +0.054R | -0.047R
-- tight_stop: overall -0.025R (1119 trades) | +0.013R | -0.062R
-- wide_stop: overall -0.013R (1099 trades) | +0.036R | -0.062R
-- no_extra_filters: overall -0.052R (2015 trades) | -0.005R | -0.098R
-- breakeven_1r: overall -0.020R (1100 trades) | +0.013R | -0.052R
-- breakeven_1_5r: overall -0.012R (1098 trades) | +0.032R | -0.056R
-- old_rules: overall -0.082R (2348 trades) | -0.142R | -0.023R
+- base: overall -0.061R (744 trades) | +0.021R | -0.142R
+- tight_targets: overall -0.043R (747 trades) | +0.040R | -0.125R
+- wide_targets: overall -0.067R (750 trades) | +0.002R | -0.136R
+- tight_stop: overall -0.067R (762 trades) | +0.007R | -0.141R
+- wide_stop: overall -0.065R (745 trades) | +0.024R | -0.152R
+- no_extra_filters: overall -0.083R (1381 trades) | +0.012R | -0.177R
+- breakeven_1r: overall -0.064R (754 trades) | +0.004R | -0.132R
+- breakeven_1_5r: overall -0.067R (745 trades) | +0.014R | -0.147R
+- old_rules: overall -0.100R (1561 trades) | -0.119R | -0.081R
 
 Pick a variant only if it beats `base` in BOTH halves; otherwise the difference is probably noise.
 
@@ -387,26 +387,26 @@ Rules: 6 base candles max, departure >= 1.1 ATR, trend filter on, target 2.0R of
 Break-even on a random walk with a 1:2 bracket is a ~33% win rate before costs, so a real edge shows as avg R clearly above 0 in BOTH halves.
 
 ### Demand zones (long: tradeable in cash)
-- all: 3762 trades | win 32% | avg -84.202R net | target 32% / stop 68% / time-out 1% | held 4 sessions
-- first half: 1868 trades | win 31% | avg -0.227R net | target 31% / stop 68% / time-out 1% | held 4 sessions
-- second half: 1894 trades | win 33% | avg -167.025R net | target 33% / stop 67% / time-out 1% | held 3 sessions
-- score < 55: 209 trades | win 33% | avg +0.223R net | target 32% / stop 65% / time-out 3% | held 8 sessions
-- score 55-69: 1727 trades | win 33% | avg -0.200R net | target 32% / stop 67% / time-out 1% | held 4 sessions
-- score 70+: 1826 trades | win 32% | avg -173.313R net | target 32% / stop 68% / time-out 0% | held 3 sessions
-- zone height < 1 ATR: 2693 trades | win 32% | avg -117.608R net | target 32% / stop 68% / time-out 0% | held 2 sessions
-- zone height 1-2 ATR: 1007 trades | win 33% | avg -0.059R net | target 32% / stop 66% / time-out 1% | held 7 sessions
-- zone height > 2 ATR: 62 trades | win 34% | avg +0.141R net | target 26% / stop 55% / time-out 19% | held 19 sessions
+- all: 2611 trades | win 33% | avg -121.249R net | target 32% / stop 67% / time-out 1% | held 3 sessions
+- first half: 1305 trades | win 33% | avg -0.180R net | target 33% / stop 67% / time-out 1% | held 4 sessions
+- second half: 1306 trades | win 32% | avg -242.225R net | target 32% / stop 68% / time-out 1% | held 3 sessions
+- score < 55: 147 trades | win 31% | avg -0.136R net | target 31% / stop 66% / time-out 3% | held 8 sessions
+- score 55-69: 1174 trades | win 34% | avg -0.179R net | target 33% / stop 66% / time-out 1% | held 4 sessions
+- score 70+: 1290 trades | win 32% | avg -245.234R net | target 32% / stop 68% / time-out 0% | held 3 sessions
+- zone height < 1 ATR: 1899 trades | win 33% | avg -166.680R net | target 33% / stop 67% / time-out 0% | held 2 sessions
+- zone height 1-2 ATR: 674 trades | win 33% | avg -0.072R net | target 31% / stop 67% / time-out 2% | held 6 sessions
+- zone height > 2 ATR: 38 trades | win 29% | avg -0.195R net | target 21% / stop 55% / time-out 24% | held 22 sessions
 
 ### Supply zones (short: information only, not tradeable in delivery)
-- all: 3619 trades | win 30% | avg -0.278R net | target 30% / stop 69% / time-out 1% | held 4 sessions
-- first half: 1806 trades | win 31% | avg -0.257R net | target 30% / stop 69% / time-out 1% | held 4 sessions
-- second half: 1813 trades | win 30% | avg -0.299R net | target 30% / stop 70% / time-out 0% | held 3 sessions
-- score < 55: 226 trades | win 27% | avg -0.324R net | target 26% / stop 72% / time-out 2% | held 9 sessions
-- score 55-69: 2016 trades | win 30% | avg -0.276R net | target 30% / stop 70% / time-out 1% | held 3 sessions
-- score 70+: 1377 trades | win 32% | avg -0.274R net | target 31% / stop 68% / time-out 1% | held 3 sessions
-- zone height < 1 ATR: 2571 trades | win 31% | avg -0.301R net | target 31% / stop 69% / time-out 0% | held 2 sessions
-- zone height 1-2 ATR: 1002 trades | win 30% | avg -0.226R net | target 28% / stop 70% / time-out 2% | held 7 sessions
-- zone height > 2 ATR: 46 trades | win 33% | avg -0.115R net | target 28% / stop 65% / time-out 7% | held 16 sessions
+- all: 2443 trades | win 31% | avg -0.278R net | target 30% / stop 69% / time-out 0% | held 3 sessions
+- first half: 1217 trades | win 31% | avg -0.264R net | target 30% / stop 69% / time-out 1% | held 4 sessions
+- second half: 1226 trades | win 30% | avg -0.292R net | target 30% / stop 70% / time-out 0% | held 3 sessions
+- score < 55: 162 trades | win 28% | avg -0.311R net | target 27% / stop 72% / time-out 2% | held 10 sessions
+- score 55-69: 1344 trades | win 31% | avg -0.256R net | target 30% / stop 69% / time-out 0% | held 3 sessions
+- score 70+: 937 trades | win 31% | avg -0.304R net | target 31% / stop 69% / time-out 0% | held 2 sessions
+- zone height < 1 ATR: 1738 trades | win 30% | avg -0.322R net | target 30% / stop 70% / time-out 0% | held 2 sessions
+- zone height 1-2 ATR: 675 trades | win 31% | avg -0.175R net | target 30% / stop 68% / time-out 1% | held 7 sessions
+- zone height > 2 ATR: 30 trades | win 37% | avg -0.041R net | target 30% / stop 63% / time-out 7% | held 16 sessions
 
 **Verdict (demand zones, long side):** Demand zones do NOT beat costs on this data: do not add them as a trading setup.
 
