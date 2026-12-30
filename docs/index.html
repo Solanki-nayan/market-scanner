@@ -1649,11 +1649,19 @@ function tvEmbed(sym) {                                 // TradingView will not 
 }
 // Pro chart: TradingView's open-source Lightweight Charts library (loaded on first use) drawing our own free daily data
 let LWC = null;
+const LWC_SRC = ["https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js",
+                 "https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js",
+                 "https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"];   // tried in order
 function loadLWC() {
   if (window.LightweightCharts) return Promise.resolve(true);
   if (!LWC) LWC = new Promise((res) => {
-    const el = document.createElement("script"); el.src = "https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js";
-    el.onload = () => res(!!window.LightweightCharts); el.onerror = () => { LWC = null; res(false); }; document.head.appendChild(el);
+    const next = (i) => {
+      if (i >= LWC_SRC.length) { LWC = null; res(false); return; }
+      const el = document.createElement("script"); el.src = LWC_SRC[i];
+      el.onload = () => (window.LightweightCharts ? res(true) : next(i + 1)); el.onerror = () => { el.remove(); next(i + 1); };
+      document.head.appendChild(el);
+    };
+    next(0);
   });
   return LWC;
 }
