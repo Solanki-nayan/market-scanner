@@ -465,6 +465,7 @@ function liveSymbols() {
   WATCH.forEach((w) => s.add(w + ".NS"));
   if (SHEET && SHEET.ns) s.add(SHEET.ns);
   Object.keys(EXTRA).forEach((k) => s.add(k + ".NS"));
+  MYH.forEach((h) => s.add(h.sym + ".NS"));
   const H = (D && D.high_conviction) || {};
   (H.blocked || []).concat((H.catalyst || {}).blocked || [], H.ideas || []).forEach((b) => b && b.symbol && s.add(b.symbol + ".NS"));
   return [...s].filter((k) => !NEWIX.includes(k));
@@ -1332,6 +1333,70 @@ function pfBook() {
   return {rows, realised, closedN, closedCost};
 }
 let PFS = {k: "val", d: -1};
+// ---- My holdings: the user's real broker portfolio. Stays in THIS browser only (localStorage); never sent to GitHub, the Worker or Telegram. ----
+let MYH = (() => { try { return JSON.parse(localStorage.getItem("my_holdings") || "[]"); } catch (e) { return []; } })(), MYS = {k: "pnlpct", d: 1}, MYX = null, MYBUSY = false;
+const THEME = new Proxy({}, {get: (_, k) => { const u = ((MI.universe && MI.universe.stocks) || []).find((x) => x.symbol === k); return u && u.sector ? u.sector : undefined; }});   // sector from the public liquidity universe
+const SEVERE = /sebi|fraud|probe|raid|\bed\b|cbi|default|downgrade|resign|pledge|insolv|nclt|penalty|show.?cause|scam|promoter.*(sell|stake sale|block)|block deal|loss widens|net loss|plunge|crash|suspend/i;
+function myParse(txt) {
+  const L = txt.replace(/\r/g, "").split("\n").filter((x) => x.trim()); if (L.length < 2) return [];
+  const cut = (l) => (l.match(/("([^"]*)"|[^,]+)/g) || []).map((x) => x.replace(/^"|"$/g, "").trim());
+  const H = cut(L[0]).map((x) => x.toLowerCase()), ix = (re) => H.findIndex((x) => re.test(x)), a = ix(/instrument|symbol|stock/), q = ix(/^qty/), c = ix(/avg/), l = ix(/^ltp/), dc = ix(/day/);
+  if (a < 0 || q < 0 || c < 0) return [];
+  return L.slice(1).map(cut).map((r) => ({sym: (r[a] || "").toUpperCase().replace(/[^A-Z0-9&-]/g, ""), qty: +r[q], avg: +r[c], ltp0: l >= 0 ? +r[l] : null, day0: dc >= 0 ? +r[dc] : null, at: new Date().toISOString().slice(0, 10)})).filter((h) => h.sym && h.qty > 0 && h.avg > 0);
+}
+window.myImport = (f) => { if (!f) return; f.text().then((t) => { const h = myParse(t); if (!h.length) { alert("Could not read that file. Use Zerodha's Holdings export (Instrument, Qty., Avg. cost)."); return; } MYH = h; try { localStorage.setItem("my_holdings", JSON.stringify(h)); } catch (e) {} myAnalyse(); render(true); }); };
+const MYA = {};                                         // per-symbol technical analysis
+function myTech(h) {
+  const c = LONG[h.sym] || candlesOf(h.sym); if (!c || c.length < 60) return null;
+  const cl = c.map((x) => x[4]), n = cl.length, last = cl[n - 1], E = (k) => { const e = emaSeries(cl, k); return e[n - 1]; };
+  const e20 = E(20), e50 = E(50), e200 = n >= 200 ? E(200) : null, hi = Math.max(...c.slice(-252).map((x) => x[2])), lo20 = Math.min(...c.slice(-20).map((x) => x[3]));
+  const trend = e200 == null ? (last > e50 ? "Up (short history)" : "Down (short history)") : last > e50 && e50 > e200 ? "Uptrend" : last > e50 ? "Recovering" : last > e200 ? "Weak" : e50 < e200 ? "Downtrend" : "Weak";
+  const r = (k) => n > k ? (last / cl[n - 1 - k] - 1) * 100 : null;
+  return {last, e20, e50, e200, hi, lo20, trend, r1: r(21), r3: r(63), offHigh: (last / hi - 1) * 100};
+}
+async function myAnalyse() {
+  if (!MI.universe) { try { const r = await fetch("market-universe.json?ts=" + Date.now()); if (r.ok) MI.universe = await r.json(); } catch (e) {} }
+  if (MYBUSY || !W()) return; MYBUSY = true;
+  const q = MYH.map((h) => h.sym);
+  for (let i = 0; i < q.length; i += 6) { await Promise.all(q.slice(i, i + 6).map((s) => ensureLong(s))); if (tab === "mine") render(true); }
+  for (let i = 0; i < q.length; i += 4) { await Promise.all(q.slice(i, i + 4).map((s) => loadNews(s))); if (tab === "mine") render(true); }
+  MYBUSY = false;
+}
+function myRow(h) {
+  const q = quote(h.sym), t = myTech(h), px = q ? q.price : t ? t.last : (h.ltp0 || null), inv = h.qty * h.avg, val = px == null ? null : h.qty * px, pnl = val == null ? null : val - inv, pct = pnl == null ? null : pnl / inv * 100;
+  const day = q && q.prev ? (q.price / q.prev - 1) * 100 : (!q && !t && h.day0 != null ? h.day0 : null), nw = NEWS[h.sym], bad = nw && nw.items ? nw.items.filter((x) => SEVERE.test(x.title)) : [];
+  const f = ((FIN && FIN.stocks) || {})[h.sym] || {}, rd = f.next_results && daysTo(f.next_results) != null && daysTo(f.next_results) >= 0 ? f.next_results : null;
+  let view = ["–", "mut"], why = [];
+  if (t) {
+    const deep = pct != null && pct <= -15;
+    if (t.trend === "Uptrend") { view = ["Hold · trend intact", "up"]; why.push("Above its 50- and 200-day averages. A close below the 50-EMA (₹" + num(t.e50) + ") would weaken it."); }
+    else if (t.trend === "Downtrend" && deep) { view = ["Review · weak and deep loss", "dn"]; why.push("Below both averages with the 50-EMA under the 200-EMA, and you are " + num(Math.abs(pct), 0) + "% down. Decide on an exit level; waiting for recovery is a choice, not a plan."); }
+    else if (t.trend === "Downtrend") { view = ["Weak · watch", "warn"]; why.push("Downtrend. Needs a close above the 50-EMA (₹" + num(t.e50) + ") to improve."); }
+    else if (t.trend === "Weak") { view = ["Watch · below 50-EMA", "warn"]; why.push("Below the 50-EMA (₹" + num(t.e50) + ") but still above the 200-EMA (₹" + num(t.e200) + "). Losing the 200-EMA would turn it into a downtrend."); }
+    else { view = ["Recovering · hold, watch", "warn"]; why.push("Back above the 50-EMA but the 50-EMA has not crossed the 200-EMA yet."); }
+    why.push("1M " + (t.r1 == null ? "–" : (t.r1 >= 0 ? "+" : "") + num(t.r1, 1) + "%") + " · 3M " + (t.r3 == null ? "–" : (t.r3 >= 0 ? "+" : "") + num(t.r3, 1) + "%") + " · " + num(t.offHigh, 0) + "% from its 52-week high · 20-day low ₹" + num(t.lo20));
+  } else why.push(W() ? "Loading price history…" : "Set the Worker URL to load price history.");
+  if (bad.length) { if (view[1] !== "dn") view = [view[0] + " · news", "dn"]; why.push("Negative-sounding headline: " + bad[0].title); }
+  if (rd) why.push("Results on " + rd + " (" + daysTo(rd) + " days). Positions can gap on results.");
+  return {h, t, px, inv, val, pnl, pct, day, view, why, bad, rd, th: THEME[h.sym] || "Other"};
+}
+function mineView() {
+  if (!MYH.length) return '<div class="card"><div class="k">My holdings</div><div class="note">Import your Zerodha holdings (Console → Portfolio → Holdings → Download CSV). It is kept <b>only in this browser</b>. It is not uploaded to GitHub, the Worker or Telegram, because this site is public.</div><input type="file" accept=".csv,text/csv" onchange="myImport(this.files[0])" style="margin-top:8px"></div>';
+  if (!MYBUSY && !MYH.every((h) => LONG[h.sym] !== undefined)) setTimeout(myAnalyse, 0);
+  const R = MYH.map(myRow), have = R.filter((r) => r.val != null), inv = R.reduce((t, r) => t + r.inv, 0), val = have.reduce((t, r) => t + r.val, 0), invH = have.reduce((t, r) => t + r.inv, 0), pnl = val - invH;
+  const day = have.reduce((t, r) => t + (r.day == null ? 0 : r.val - r.val / (1 + r.day / 100)), 0), rsy = (v, d = 0) => (v >= 0 ? "+" : "−") + "₹" + num(Math.abs(v), d), pcs = (v) => v == null ? "–" : (v >= 0 ? "+" : "−") + num(Math.abs(v), 2) + "%";
+  const KEY = {sym: (r) => r.h.sym, qty: (r) => r.h.qty, avg: (r) => r.h.avg, ltp: (r) => r.px, inv: (r) => r.inv, val: (r) => r.val, pnl: (r) => r.pnl, pnlpct: (r) => r.pct, day: (r) => r.day, view: (r) => ({"up": 0, "warn": 1, "dn": 2, "mut": 3}[r.view[1]])};
+  const kf = KEY[MYS.k] || KEY.pnlpct, cmp = (a, b) => { const x = kf(a), y = kf(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === "string" ? x.localeCompare(y) : x - y) * MYS.d; };
+  const th = (k, l) => '<th data-mys="' + k + '" style="cursor:pointer;user-select:none">' + l + (MYS.k === k ? (MYS.d > 0 ? " ▲" : " ▼") : "") + "</th>";
+  const T = {}; R.forEach((r) => { (T[r.th] = T[r.th] || {n: 0, v: 0, p: 0, i: 0}); T[r.th].n++; T[r.th].v += r.val || 0; T[r.th].i += r.inv; T[r.th].p += r.pnl || 0; });
+  const themes = Object.entries(T).sort((a, b) => b[1].v - a[1].v), cnt = (k) => R.filter((r) => r.view[1] === k).length;
+  const rows = [...R].sort(cmp).map((r) => '<tr data-myx="' + esc(r.h.sym) + '" style="cursor:pointer"><td><b>' + esc(r.h.sym) + '</b><div class="note" style="margin:0">' + esc(r.th) + "</div></td><td class=\"num\">" + r.h.qty + '</td><td class="num">' + num(r.h.avg) + '</td><td class="num">' + num(r.px) + '</td><td class="num">' + num(r.inv, 0) + '</td><td class="num">' + num(r.val, 0) + '</td><td class="num ' + cls(r.pnl) + '">' + (r.pnl == null ? "–" : rsy(r.pnl)) + '</td><td class="num ' + cls(r.pct) + '"><b>' + pcs(r.pct) + '</b></td><td class="num ' + cls(r.day) + '">' + pcs(r.day) + '</td><td class="' + r.view[1] + '" style="font-size:12.5px">' + esc(r.view[0]) + (r.rd ? " · results " + daysTo(r.rd) + "d" : "") + "</td></tr>" +
+    (MYX === r.h.sym ? '<tr><td colspan="10" style="background:var(--bg2,transparent)"><ul class="mut" style="margin:4px 0 4px 16px;font-size:12.5px">' + r.why.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" + ((NEWS[r.h.sym] && NEWS[r.h.sym].items || []).slice(0, 4).map((x) => '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none;padding:3px 0;font-size:12.5px">' + (SEVERE.test(x.title) ? "⚠ " : "") + esc(x.title) + ' <span class="note" style="margin:0">· ' + esc(x.source || "") + " · " + ago(x.t) + " ↗</span></a>").join("") || '<div class="note">No headlines loaded yet.</div>') + '<div style="margin-top:4px"><button class="sm" data-open="' + esc(r.h.sym) + '">Open chart</button></div></td></tr>' : "")).join("");
+  return '<div class="card"><div class="k">My holdings · ' + R.length + ' stocks · private to this browser</div><div class="pfsum" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:6px 0"><div><div class="note" style="margin:0">Invested</div><b class="num" style="font-size:18px">₹' + num(inv, 0) + '</b></div><div><div class="note" style="margin:0">Current value</div><b class="num" style="font-size:18px">₹' + num(val, 0) + '</b></div><div><div class="note" style="margin:0">Total P&amp;L</div><b class="num ' + cls(pnl) + '" style="font-size:18px">' + rsy(pnl) + " (" + pcs(pnl / (invH || 1) * 100) + ')</b></div><div><div class="note" style="margin:0">Today (approx.)</div><b class="num ' + cls(day) + '" style="font-size:18px">' + rsy(day) + '</b></div><div><div class="note" style="margin:0">Trend check</div><b style="font-size:14px"><span class="up">' + cnt("up") + ' hold</span> · <span class="warn">' + cnt("warn") + ' watch</span> · <span class="dn">' + cnt("dn") + " review</span></b></div></div>" +
+    '<div class="note">' + (MYBUSY ? "Analysing price history and news… " : "") + "Prices are about 15 min delayed (until live prices load, the price from your CSV is used). Tap a stock for the reasons and headlines. The label is a plain trend rule (price against its 50 and 200-day averages, size of loss, negative headlines). It is a prompt to look, not a recommendation.</div></div>" +
+    '<div class="card"><div class="k">Concentration by theme</div><table><tr><th>Theme</th><th>Stocks</th><th>Value ₹</th><th>Share</th><th>P&amp;L</th></tr>' + themes.map(([k, v]) => "<tr><td>" + esc(k) + "</td><td>" + v.n + '</td><td class="num">' + num(v.v, 0) + '</td><td class="num"><b>' + num(v.v / (val || 1) * 100, 0) + '%</b></td><td class="num ' + cls(v.p) + '">' + rsy(v.p) + "</td></tr>").join("") + "</table></div>" +
+    '<div class="card"><div style="overflow-x:auto"><table class="pftab"><thead><tr>' + th("sym", "Stock") + th("qty", "Qty") + th("avg", "Avg cost") + th("ltp", "LTP") + th("inv", "Invested") + th("val", "Value") + th("pnl", "P&amp;L") + th("pnlpct", "Return") + th("day", "Day %") + th("view", "View") + "</tr></thead><tbody>" + rows + '</tbody></table></div><div style="margin-top:8px"><input type="file" accept=".csv,text/csv" onchange="myImport(this.files[0])"> <button class="sm" data-myclear="1">Remove my holdings</button></div></div>';
+}
 function portfolioOverview() {
   const B = pfBook(), R = B.rows; if (!R.length) return "";
   const sum = (f) => R.reduce((t, r) => t + f(r), 0), inv = sum((r) => r.inv), val = sum((r) => r.val), unr = val - inv;
@@ -1737,8 +1802,8 @@ async function runWorkflow(key) {
 }
 
 // ------------------------------------------------------------------ shell
-const GROUPS = {ideas: ["signals", "today"], trades: ["positions", "record"], research: ["market", "movers", "fii", "screens", "explore"]};
-const TABLBL = {signals: "Today's ideas", today: "Autopilot", explore: "Explore", screens: "Screens", positions: "Holdings", record: "Record", market: "Market", movers: "Movers", fii: "FII/DII"};
+const GROUPS = {ideas: ["signals", "today"], trades: ["positions", "mine", "record"], research: ["market", "movers", "fii", "screens", "explore"]};
+const TABLBL = {signals: "Today's ideas", today: "Autopilot", explore: "Explore", screens: "Screens", positions: "Holdings", mine: "My holdings", record: "Record", market: "Market", movers: "Movers", fii: "FII/DII"};
 const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(t)) || "ideas";
 function syncNav() { const g = groupOf(tab); document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.g === g)); }
 function subBar() { const l = GROUPS[groupOf(tab)]; return l.length < 2 ? "" : '<div class="sub">' + l.map((t) => '<button data-t="' + t + '" class="' + (t === tab ? "on" : "") + '">' + TABLBL[t] + '</button>').join("") + '</div>'; }
@@ -1747,7 +1812,7 @@ function render(soft) {
   syncNav();
   if (soft && tab === "explore" && document.activeElement && document.activeElement.id === "q") return;   // never steal focus while typing
   const y = window.scrollY;
-  $("#app").innerHTML = subBar() + {signals: signalsView, positions: positionsView, explore: exploreView, today: todayView, screens: screensView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
+  $("#app").innerHTML = subBar() + {signals: signalsView, positions: positionsView, mine: mineView, explore: exploreView, today: todayView, screens: screensView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
   { const a = $("#app"); a.dataset.tab = tab; const n = a.querySelectorAll(":scope>.card").length; a.style.setProperty("--n", Math.max(1, Math.min(n, 3))); a.style.setProperty("--n2", Math.max(1, Math.min(n, 2))); }   // desktop: columns follow the card count, so a lone card is full width
   if (tab === "record") drawEquity();
   if (tab === "positions") drawPF();
@@ -1759,7 +1824,7 @@ document.addEventListener("change", (e) => {
   (g === "pf" ? POSF : REC)[k] = t.value; render();
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-pfs],[data-rv],[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
+  const t = e.target.closest("[data-mys],[data-myx],[data-myclear],[data-pfs],[data-rv],[data-t],[data-style],[data-act],[data-open],[data-run],[data-savetoken],[data-cleartoken],[data-sort],[data-search],[data-quick],[data-mode],[data-other],[data-market-refresh],[data-mv],[data-jm],[data-today],[data-sc],[data-fii-retry],[data-ptoggle],[data-pf],[data-expo],[data-rf]"); if (!t) return;
   const d = t.dataset;
   if (d.t) { tab = d.t; syncNav(); render(); window.scrollTo(0, 0); if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse(); }
   else if (d.mv) { const [g, v] = d.mv.split(":"); MV[g] = g === "thr" ? +v : v; render(); }
@@ -1776,6 +1841,9 @@ document.addEventListener("click", (e) => {
   else if (d.act === "run") openRun();
   else if (d.act === "close") closeSheet();
   else if (d.act === "watch" && SHEET) { const i = WATCH.indexOf(SHEET.sym); i >= 0 ? WATCH.splice(i, 1) : WATCH.push(SHEET.sym); store.set("watch", JSON.stringify(WATCH)); paintSheet(); render(); toast(i >= 0 ? "Removed from watchlist" : "Added to watchlist"); }
+  else if (d.mys) { MYS = MYS.k === d.mys ? {k: d.mys, d: -MYS.d} : {k: d.mys, d: d.mys === "sym" ? 1 : -1}; render(true); }
+  else if (d.myx) { MYX = MYX === d.myx ? null : d.myx; if (MYX) loadNews(MYX); render(true); }
+  else if (d.myclear) { if (confirm("Remove your holdings from this browser?")) { try { localStorage.removeItem("my_holdings"); } catch (e) {} MYH = []; render(true); } }
   else if (d.pfs) { PFS = PFS.k === d.pfs ? {k: d.pfs, d: -PFS.d} : {k: d.pfs, d: d.pfs === "sym" ? 1 : -1}; render(true); }
   else if (d.rv) { RVOPEN = RVOPEN === d.rv ? null : d.rv; if (RVOPEN) loadNews(RVOPEN); render(true); }
   else if (d.open) { openSheet(d.open, {style: d.sty, pos: !!d.pos}); }
