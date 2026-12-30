@@ -307,28 +307,6 @@ def load_bench(cfg: Config) -> pd.DataFrame | None:
     return drop_partial_bar(raw.get(BENCH_TICKER))
 
 
-INDEX_TREND = (("^CNXMIDCAP", "Midcap 100"), ("^CNXSMALLCAP", "Smallcap 100"))
-
-
-def load_index_trend() -> list:
-    """Is the midcap / smallcap INDEX itself above its 50-EMA? (fail-soft: an index Yahoo lacks is simply left out.)
-    Display and confidence only: it does not change the BULL / NEUTRAL / BEAR label."""
-    out = []
-    try:
-        raw = fetch_history([t for t, _ in INDEX_TREND], "1y", 1, retries=1)
-    except Exception as exc:
-        print(f"[data] index trend unavailable: {exc}")
-        return out
-    for t, label in INDEX_TREND:
-        df = raw.get(t)
-        if df is None or len(df) < 60:
-            continue
-        c = df["Close"].astype(float)
-        last, e50 = float(c.iloc[-1]), float(c.ewm(span=50, adjust=False).mean().iloc[-1])
-        out.append({"key": "ix50_" + t.strip("^"), "label": f"{label} index above its 50-EMA", "ok": bool(last > e50), "detail": f"{last:,.0f} vs {e50:,.0f}"})
-    return out
-
-
 def load_vix() -> float | None:
     """Latest India VIX close (fail-soft: None if Yahoo has no usable value)."""
     try:

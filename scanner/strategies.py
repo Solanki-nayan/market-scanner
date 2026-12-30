@@ -307,27 +307,6 @@ def regime_conditions(close, e20, e50, e200, breadth, vix, vix_high) -> list:
     return out
 
 
-def fading_signs(close: pd.Series, pct20: Optional[float], vix: Optional[float], vix_high: float = 22.0) -> list:
-    """Quick warning signs that a bull is fading (days, not weeks). Two or more downgrade BULL to NEUTRAL.
-    Uses only the Nifty close, short-term breadth and VIX, so it never loosens the filter."""
-    out = []
-    try:
-        e20 = ind.ema(close, 20)
-        if float(close.iloc[-1]) < float(e20.iloc[-1]) and float(e20.iloc[-1]) < float(e20.iloc[-4]):
-            out.append("Nifty is below a falling 20-EMA")
-        if len(close) > 6 and float(close.iloc[-1]) / float(close.iloc[-6]) - 1 <= -0.02:
-            out.append("Nifty down 2%+ in 5 sessions")
-        if len(close) > 21 and float(close.iloc[-1]) / float(close.iloc[-21:].max()) - 1 <= -0.04:
-            out.append("Nifty 4%+ below its 1-month high")
-    except Exception:
-        pass
-    if pct20 is not None and pct20 < 40:
-        out.append(f"only {pct20:.0f}% of stocks above their 20-EMA")
-    if vix is not None and vix > vix_high:
-        out.append(f"India VIX {vix:.0f} is high")
-    return out
-
-
 def market_regime(bench: pd.DataFrame | None, breadth: Optional[dict] = None, min_pct50: float = 35.0,
                   vix: Optional[float] = None, vix_high: float = 22.0) -> dict:
     """Market condition from the Nifty trend (20/50/200-EMA), breadth by market-cap segment and India VIX.
@@ -355,40 +334,8 @@ def market_regime(bench: pd.DataFrame | None, breadth: Optional[dict] = None, mi
         gate = classify_regime(last, e50, e200, p50, min_pct50)
         other = LEVEL_TO_STATE[level]
         state = gate if _STATE_ORDER[gate] <= _STATE_ORDER[other] else other
-    fade = fading_signs(c, p20, vix, vix_high)
-    if state == "BULL" and len(fade) >= 2:        # early warning: a bull that is clearly rolling over counts as NEUTRAL now, not a week later
-        state = "NEUTRAL"
-        if level in ("STRONG_BULL", "BULL"):
-            level = "SIDEWAYS"
     return {"state": state, "level": level, "score": score, "close": last, "ema20": e20, "ema50": e50, "ema200": e200,
-            "breadth": breadth, "vix": vix, "conditions": conds, "met": met, "total": total, "fading": fade}
-
-
-def add_confidence(regime: dict, extras: Optional[list] = None) -> dict:
-    """Regime confidence (0-100) next to the label. DISPLAY ONLY: it never changes the state or any filter.
-    BULL: share of conditions that agree it is bullish. BEAR: share that agree it is bearish. NEUTRAL: how evenly mixed
-    the evidence is. Midcap / smallcap index trend checks (`extras`) are included. Also says how far Nifty is from flipping."""
-    conds = [c for c in (regime.get("conditions") or []) if c.get("ok") is not None] + [c for c in (extras or []) if c.get("ok") is not None]
-    regime["extra_conditions"] = list(extras or [])
-    if not conds or regime.get("state") not in ("BULL", "NEUTRAL", "BEAR"):
-        return regime
-    ratio = sum(1 for c in conds if c["ok"]) / len(conds)
-    st = regime["state"]
-    conf = ratio if st == "BULL" else (1 - ratio) if st == "BEAR" else 1 - abs(2 * ratio - 1)
-    regime["confidence"] = int(round(conf * 100))
-    regime["confidence_label"] = "High" if conf >= 0.75 else "Medium" if conf >= 0.55 else "Low"
-    regime["conf_agree"] = [sum(1 for c in conds if c["ok"]), len(conds)]
-    close, e50, e200 = regime.get("close"), regime.get("ema50"), regime.get("ema200")
-    try:
-        if st == "BULL":
-            regime["flip_note"] = f"Nifty is {(close / e50 - 1) * 100:.1f}% above its 50-EMA; a close below it weakens the trend."
-        elif st == "NEUTRAL" and close > e200:
-            regime["flip_note"] = f"Nifty is {(close / e200 - 1) * 100:.1f}% above its 200-EMA; a close below it turns BEAR."
-        elif st == "BEAR":
-            regime["flip_note"] = f"Nifty is {(1 - close / e50) * 100:.1f}% below its 50-EMA and {(1 - close / e200) * 100:.1f}% below its 200-EMA."
-    except Exception:
-        pass
-    return regime
+            "breadth": breadth, "vix": vix, "conditions": conds, "met": met, "total": total}
 
 
 def risk_multiplier(regime: dict, cfg: Config, style: str) -> float:
@@ -457,23 +404,9 @@ def sector_summary(ctx: "Context", top: int = 3) -> dict:
     return {"leading": items[:top], "weakening": list(reversed(items[-top:]))}
 
 
-def is_weak_market_leader(sig, cfg: Config) -> bool:
-    """A stock that clearly outperforms a weak market: top relative-strength rank, up over 3 months in absolute terms,
-    not lagging its sector, and a decent setup score."""
-    f = getattr(sig, "feat", None) or {}
-    rs, r63 = f.get("rs_rank"), f.get("ret63")
-    if rs is None or r63 is None:
-        return False
-    return bool(rs >= cfg.leader_rs_min and r63 >= cfg.leader_min_ret63 and f.get("beats_sector", 1.0) != 0.0
-                and getattr(sig, "score", 0) >= cfg.leader_min_score)
-
-
-def regime_blocks(style: str, score: float, state: str, cfg: Config, leader: bool = False) -> bool:
-    """True if the market filter switches this signal off. One rule, used live and in the backtest.
-    `leader` (live only): a relative-strength leader is allowed through a BEAR / NEUTRAL filter."""
+def regime_blocks(style: str, score: float, state: str, cfg: Config) -> bool:
+    """True if the market filter switches this signal off. One rule, used live and in the backtest."""
     if style == "LONG":
-        return False
-    if leader and cfg.weak_market_leaders and state in ("BEAR", "NEUTRAL", "UNKNOWN"):
         return False
     if state == "BEAR":
         return True
@@ -489,14 +422,9 @@ def apply_regime(signals: list, regime: dict, cfg: Config) -> tuple[list, int]:
     """Market filter: BEAR switches off SWING/SHORT/MID; NEUTRAL keeps only high-score ones (and no SHORT)."""
     kept, dropped = [], 0
     for s in signals:
-        lead = regime["state"] != "BULL" and is_weak_market_leader(s, cfg)
-        if regime_blocks(s.style, s.score, regime["state"], cfg, leader=lead):
+        if regime_blocks(s.style, s.score, regime["state"], cfg):
             dropped += 1
         else:
-            if lead and regime_blocks(s.style, s.score, regime["state"], cfg):
-                s.feat["weak_mkt_leader"] = 1.0
-                s.reasons = list(s.reasons) + [f"Outperforming a {regime['state'].lower()} market: RS rank {s.feat.get('rs_rank'):.0f}, "
-                                               f"{s.feat.get('ret63', 0) * 100:+.0f}% in 3 months. Take a smaller position (about half)."]
             kept.append(s)
     return kept, dropped
 

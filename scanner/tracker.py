@@ -78,7 +78,7 @@ def simulate(sig: dict, later: pd.DataFrame, cost_pct: float, trail: pd.Series |
             if t is not None and not pd.isna(t) and float(t) > cur_stop:
                 cur_stop = float(t)
         if thesis_day and b.Index.date().isoformat() > thesis_day and b.Index.date().isoformat() > fill_date:
-            exit_price, reason = float(b.Open), ("MARKET" if str(sig.get("thesis") or "").startswith("MARKET") else "THESIS")
+            exit_price, reason = float(b.Open), "THESIS"
         elif b.Low <= cur_stop:                  # stop wins if both are touched in one candle
             exit_price, reason = min(cur_stop, float(b.Open)), "STOP"
         elif b.High >= target:
@@ -141,18 +141,6 @@ class Tracker:
             return
         self.df.at[idx, "thesis_date"] = day
         self.df.at[idx, "thesis"] = text[:300]
-
-    def exit_all_open(self, day: str, text: str) -> int:
-        """Market stayed BEAR past the grace period: sell every open position at the next session's open (exit reason MARKET)."""
-        n = 0
-        for idx in self.df.index[self.df["status"] == "OPEN"]:
-            cur = self.df.at[idx, "thesis_date"]
-            if isinstance(cur, str) and len(cur) >= 10:
-                continue
-            self.df.at[idx, "thesis_date"] = day
-            self.df.at[idx, "thesis"] = "MARKET: " + text[:280]
-            n += 1
-        return n
 
     def active(self) -> pd.DataFrame:
         return self.df[self.df["status"].isin(OPEN_STATES)]
