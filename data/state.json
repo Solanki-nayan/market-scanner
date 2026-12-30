@@ -2,51 +2,51 @@
  "bear_last": "2026-12-29",
  "bear_since": "2026-12-29",
  "breadth": {
-  "adv": 297,
-  "dec": 522,
+  "adv": 155,
+  "dec": 656,
   "highs": 19,
-  "lows": 38,
-  "n": 821,
-  "pct20": 28.623629719853838,
-  "pct200": 38.489646772228994,
-  "pct50": 33.00852618757612,
+  "lows": 84,
+  "n": 814,
+  "pct20": 21.990171990171987,
+  "pct200": 35.25798525798526,
+  "pct50": 27.64127764127764,
   "segments": {
    "LARGE": {
-    "adv": 8,
-    "dec": 16,
+    "adv": 10,
+    "dec": 13,
     "highs": 0,
     "lows": 0,
     "n": 24,
     "pct20": 29.166666666666668,
-    "pct200": 37.5,
-    "pct50": 37.5
+    "pct200": 33.33333333333333,
+    "pct50": 41.66666666666667
    },
    "MID": {
-    "adv": 40,
-    "dec": 64,
-    "highs": 1,
-    "lows": 9,
-    "n": 106,
-    "pct20": 25.471698113207548,
-    "pct200": 27.358490566037734,
-    "pct50": 29.245283018867923
+    "adv": 30,
+    "dec": 74,
+    "highs": 4,
+    "lows": 22,
+    "n": 105,
+    "pct20": 21.904761904761905,
+    "pct200": 28.57142857142857,
+    "pct50": 25.71428571428571
    },
    "SMALL": {
-    "adv": 249,
-    "dec": 442,
-    "highs": 18,
-    "lows": 29,
-    "n": 691,
-    "pct20": 29.088277858176554,
-    "pct200": 40.2315484804631,
-    "pct50": 33.42981186685962
+    "adv": 115,
+    "dec": 569,
+    "highs": 15,
+    "lows": 62,
+    "n": 685,
+    "pct20": 21.751824817518248,
+    "pct200": 36.35036496350365,
+    "pct50": 27.44525547445256
    }
   }
  },
  "catchup_tried_for": "2026-12-29",
  "last_morning_date": "2026-12-30",
- "last_scan_at": "2026-12-30T14:43+05:30",
- "last_scan_data_date": "2026-12-29",
+ "last_scan_at": "2026-12-30T17:35+05:30",
+ "last_scan_data_date": "2026-12-30",
  "thesis_alerted": {
   "2026-11-27-ACE-LONG": [
    "heavy_selling:WATCH"
@@ -95,6 +95,9 @@
   "2026-12-01-ANGELONE-LONG": [
    "news_negative:WATCH"
   ],
+  "2026-12-01-MARICO-MID": [
+   "trend_break:EXIT"
+  ],
   "2026-12-01-PNB-SHORT": [
    "news_negative:WATCH"
   ],
@@ -106,11 +109,6 @@
   ],
   "2026-12-03-BAJAJHLDNG-MID": [
    "below_ema:WATCH"
-  ],
-  "2026-12-03-PVRINOX-SHORT": [
-   "below_ema:WATCH",
-   "news_negative:WATCH",
-   "news_severe:EXIT"
   ],
   "2026-12-07-AETHER-SHORT": [
    "news_negative:WATCH"
@@ -125,10 +123,14 @@
   "2026-12-07-PETRONET-SHORT": [
    "news_negative:WATCH"
   ],
+  "2026-12-10-MARICO-SHORT": [
+   "trend_break:EXIT"
+  ],
   "2026-12-10-PNB-LONG": [
    "news_negative:WATCH"
   ],
   "2026-12-11-APOLLOTYRE-MID": [
+   "below_ema:WATCH",
    "news_negative:WATCH"
   ],
   "2026-12-11-CEATLTD-MID": [
@@ -169,20 +171,38 @@
   "2026-12-16-LAURUSLABS-SHORT": [
    "news_negative:WATCH"
   ],
-  "2026-12-16-LGEINDIA-LONG": [
-   "below_200ema:WATCH",
-   "heavy_selling:WATCH",
-   "news_negative:WATCH",
-   "news_severe:EXIT"
-  ],
   "2026-12-17-ASTERDM-MID": [
    "pledge:WATCH"
   ],
   "2026-12-17-CHALET-MID": [
    "pledge:WATCH"
   ],
-  "2026-12-21-LOTUSDEV-LONG": [
+  "2026-12-29-COHANCE-SHORT": [
+   "pledge:WATCH"
+  ],
+  "2026-12-29-GOKEX-SHORT": [
+   "pledge:WATCH"
+  ],
+  "2026-12-29-ICIL-SHORT": [
+   "surveillance:WATCH"
+  ],
+  "2026-12-29-KRISHANA-SHORT": [
    "heavy_selling:WATCH"
+  ],
+  "2026-12-29-MINDACORP-SHORT": [
+   "news_negative:WATCH"
+  ],
+  "2026-12-29-RUBICON-SHORT": [
+   "surveillance:WATCH"
+  ],
+  "2026-12-29-SUDEEPPHRM-SHORT": [
+   "surveillance:WATCH"
+  ],
+  "2026-12-29-THELEELA-SHORT": [
+   "pledge:WATCH"
+  ],
+  "2026-12-29-UNOMINDA-SHORT": [
+   "news_negative:WATCH"
   ]
  }
 }
