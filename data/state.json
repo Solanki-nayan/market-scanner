@@ -45,7 +45,7 @@
  },
  "catchup_tried_for": "2026-12-29",
  "last_morning_date": "2026-12-30",
- "last_scan_at": "2026-12-30T17:35+05:30",
+ "last_scan_at": "2026-12-30T18:00+05:30",
  "last_scan_data_date": "2026-12-30",
  "thesis_alerted": {
   "2026-11-27-ACE-LONG": [
@@ -176,33 +176,6 @@
   ],
   "2026-12-17-CHALET-MID": [
    "pledge:WATCH"
-  ],
-  "2026-12-29-COHANCE-SHORT": [
-   "pledge:WATCH"
-  ],
-  "2026-12-29-GOKEX-SHORT": [
-   "pledge:WATCH"
-  ],
-  "2026-12-29-ICIL-SHORT": [
-   "surveillance:WATCH"
-  ],
-  "2026-12-29-KRISHANA-SHORT": [
-   "heavy_selling:WATCH"
-  ],
-  "2026-12-29-MINDACORP-SHORT": [
-   "news_negative:WATCH"
-  ],
-  "2026-12-29-RUBICON-SHORT": [
-   "surveillance:WATCH"
-  ],
-  "2026-12-29-SUDEEPPHRM-SHORT": [
-   "surveillance:WATCH"
-  ],
-  "2026-12-29-THELEELA-SHORT": [
-   "pledge:WATCH"
-  ],
-  "2026-12-29-UNOMINDA-SHORT": [
-   "news_negative:WATCH"
   ]
  }
 }

@@ -33,61 +33,17 @@ News-catalyst lane: market condition is bearish: the catalyst lane is off.
 📰 Market headlines (keyword tone: neutral)
 • Why Is the Stock Market Up Today? Sensex Jumps Over 700 Points, Nifty Crosses 25,450 as Four Factors Lift Sentiment
 • Nifty, Sensex open lower; market to stay range-bound with positive undertone: experts
-• Stock Market Today: Sensex Drops 311 Points, Nifty 50 Ends Below 25,200; BSE, Tata Steel Top Losers; Yes Bank Gains
 • Stock market today: Sensex falls 635 points, Nifty slips 0.78%; Dalal Street stares at first annual loss in a decade
-• Sensex Dips Over 500 Points, Nifty 50 Also Slumps: Why is the Stock Market Down Today?
+• Market Highlights: Sensex Drops 635 Points, Nifty 50 Ends Below 25,100; BSE, Shriram Finance Top Losers; Yes Bank Gains
+• Indian Markets Fall 2nd Day: Sensex Down 635 Pts Amid US Fed Fears
 
 📈 Track record (closed signals, net of ~0.30% costs)
 SWING: 17 closed · win 47% · avg +0.01R
-SHORT TERM: 14 closed · win 0% · avg -0.91R
+SHORT TERM: 13 closed · win 0% · avg -0.90R
 MID TERM: 3 closed · win 0% · avg -0.87R
 LONG TERM: 4 closed · win 0% · avg -0.80R
-All: 38 closed · win 21% · avg -0.48R · total -18.3R
-vs Nifty over the same holding days: avg -4.1% · beat the index in 24% of trades
-Waiting to fill: 0 · Open: 134 · Not taken (gapped): 4
+All: 37 closed · win 22% · avg -0.47R · total -17.3R
+vs Nifty over the same holding days: avg -3.9% · beat the index in 24% of trades
+Waiting to fill: 0 · Open: 100 · Not taken (gapped): 39
 
 Rule-based screen on delayed Yahoo data, not investment advice and not a prediction. Levels are references; verify on your own chart and size positions you can afford to lose.
-
-⚠️ Thesis check on open positions
-
-🔴 EXIT: the reason for the trade looks broken
-MARICO (Mid Term, -1.8% since entry)
-• Trend break: closed ₹926.10, below the 20-EMA (₹941.06) and the 10-session low (₹936.40) on 1.9x volume
-
-MARICO (Short Term, -0.5% since entry)
-• Trend break: closed ₹926.10, below the 20-EMA (₹941.06) and the 10-session low (₹936.40) on 1.9x volume
-The paper portfolio sells at the next open. If you hold it with real money, decide yourself: your stop still applies.
-
-🟡 WATCH: warning signs, trade stays open
-APOLLOTYRE (Mid Term, -7.4% since entry)
-• Negative news (weak results): Apollo Tyres faces near-term margin pressure amid rising commodity costs (read)
-• Closed ₹424.95, below the 50-EMA (₹425.54)
-
-KRISHANA (Short Term, -4.2% since entry)
-• Heavy selling: -3.3% on 2.4x volume
-
-UNOMINDA (Short Term, -1.0% since entry)
-• Negative news (operational / legal): Uno Minda Subsidiary Receives Karnataka Order Seeking Rs. 2,50,55,512/- Tax, Rs. 25,05,552/- Penalty and Rs. 2,12,91,516/- Interest (read)
-
-SUDEEPPHRM (Short Term, +0.8% since entry)
-• On the NSE ASM (additional surveillance) list
-
-RUBICON (Short Term, +2.6% since entry)
-• On the NSE ASM (additional surveillance) list
-
-THELEELA (Short Term, -1.6% since entry)
-• 74% of the promoter holding is pledged
-
-ICIL (Short Term, -2.0% since entry)
-• On the NSE ASM (additional surveillance) list
-
-COHANCE (Short Term, -2.4% since entry)
-• 95% of the promoter holding is pledged
-
-MINDACORP (Short Term, -0.1% since entry)
-• Negative news (operational / legal): Minda Corporation subsidiary MIL receives Rs 15.68 crore tax demand (read)
-
-GOKEX (Short Term, -0.7% since entry)
-• 96% of the promoter holding is pledged
-
-Rule-based, from headlines and daily candles: it can be wrong. Open the link and the chart before acting.
