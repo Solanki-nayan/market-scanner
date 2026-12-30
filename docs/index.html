@@ -1618,7 +1618,7 @@ function paintSheet() {
   let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div>' + (isIdx(sym) ? "" : '<button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + "</button> ") + '<button class="sm" data-act="close">✕</button></div></div>' +
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? IDX()[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
-    '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + ((S.mode === "daily" || S.mode === "pro") && S.rng === k ? " on" : "") + '" data-mode="' + (S.mode === "pro" ? "pro" : "daily") + '" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "pro" ? " on" : "") + '" data-mode="pro">Pro chart</button></div>' +
+    '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "pro" ? " on" : "") + '" data-mode="pro">Pro chart</button></div>' +
     (S.mode === "pro" ? '<div id="sheetret" style="margin:2px 0 6px"></div><div id="proch" style="height:360px;width:100%"></div><div class="note" id="sheettip">Drag to move, scroll or pinch to zoom, hold to read a candle. EMA 20 / 50 / 200, volume' + (o && o.entry != null ? " and this idea's stop, entry and target" : "") + ' are drawn on the chart. ' + tvEmbed(sym) + "</div>" : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
   if (o && o.entry != null) {
     const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
@@ -1668,7 +1668,7 @@ function loadLWC() {
 async function drawPro(S) {
   const el = $("#proch"); if (!el) return;
   const ok = await loadLWC(); if (SHEET !== S || $("#proch") !== el) return;
-  if (!ok) { el.innerHTML = '<div class="note warn" style="padding:16px">The chart library could not load (offline or blocked). Use the 1M, 3M, 6M or 12M candles instead.</div>'; return; }
+  if (!ok) { el.innerHTML = '<div class="note warn" style="padding:16px">The chart library could not load (offline or blocked). Tap 1M, 3M, 6M or 12M for the normal candles.</div>'; return; }
   const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
   const up = col("--up"), dn = col("--dn"), mut = col("--mut"), line = col("--line") || "rgba(128,128,128,.25)", bg = col("--card") || "#fff";
   const raw = withLive(S.sym, chartCandles(S.sym)), seen = new Set(), c = [];
@@ -1692,11 +1692,11 @@ async function drawPro(S) {
     P.cs.setData(c.map((k) => ({time: k[0], open: k[1], high: k[2], low: k[3], close: k[4]})));
     P.vol.setData(c.map((k) => ({time: k[0], value: k[5] || 0, color: k[4] >= k[1] ? up + "66" : dn + "66"})));
     [20, 50, 200].forEach((n) => { const e = emaSeries(closes, n); P.ema[n].setData(c.map((k, i) => (e[i] == null ? null : {time: k[0], value: e[i]})).filter(Boolean)); });
-    if (P.n !== S.rng + c.length) {                       // set the visible window only when the range or the data length changed, so a live refresh keeps the user's zoom
-      const n = RNG[S.rng] || 63; P.chart.timeScale().setVisibleLogicalRange({from: Math.max(-1, c.length - n - 1), to: c.length + 3}); P.n = S.rng + c.length;
+    if (P.n !== c.length) {                       // set the visible window only when the range or the data length changed, so a live refresh keeps the user's zoom
+      const n = 126; P.chart.timeScale().setVisibleLogicalRange({from: Math.max(-1, c.length - n - 1), to: c.length + 3}); P.n = c.length;
     }
     periodReturn(S);
-  } catch (e) { el.innerHTML = '<div class="note warn" style="padding:16px">The chart could not be drawn. Use the 1M, 3M, 6M or 12M candles instead.</div>'; S.pro = null; }
+  } catch (e) { el.innerHTML = '<div class="note warn" style="padding:16px">The chart could not be drawn. Tap 1M, 3M, 6M or 12M for the normal candles.</div>'; S.pro = null; }
 }
 async function drawSheetChart() {
   const S = SHEET; if (!S) return;
