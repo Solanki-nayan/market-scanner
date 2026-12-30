@@ -304,6 +304,10 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
         print(f"[thesis] {thesis_res.get('checked', 0)} open positions checked: {ex_} exit, {len(thesis_res['flags']) - ex_} watch, "
               f"{len(thesis_res['new'])} new alert(s)")
 
+    bear_note = _bear_timer(cfg, regime, state, tracker, data_date, args)
+    if bear_note:
+        warnings.append(bear_note)
+
     if not args.dry_run:
         tracker.add(picked)
 
@@ -329,6 +333,32 @@ def run_scan(args, cfg: Config, catchup: bool = False) -> int:
             _write_latest(messages)
             _write_dashboard(cfg, data_date, now, regime, picked, tracker, fresh_prices, ctx, sectors, args.demo, funnel, watch, hc_summary, thesis_res.get("flags", []))
     return 0
+
+
+def _bear_timer(cfg, regime, state, tracker, data_date: str, args) -> str:
+    """Wait up to `bear_exit_days` for a BEAR market to turn; if it has not, sell all open positions at the next open.
+    BEAR flickering to NEUTRAL for fewer than 3 days does not reset the clock. Returns a one-line note for the report."""
+    if not cfg.bear_exit_enabled or args.demo:
+        return ""
+    today = date.fromisoformat(data_date)
+    since, last = state.get("bear_since"), state.get("bear_last")
+    if regime.get("state") == "BEAR":
+        if not since:
+            since = data_date
+            state.set("bear_since", since)
+        state.set("bear_last", data_date)
+        days = (today - date.fromisoformat(since)).days
+        regime["bear_days"] = days
+        regime["bear_exit_in"] = max(0, cfg.bear_exit_days - days)
+        if days >= cfg.bear_exit_days:
+            n = 0 if args.dry_run else tracker.exit_all_open(data_date, f"market stayed BEAR for {days} days (since {since})")
+            if n:
+                return f"Market has been BEAR for {days} days: {n} open position(s) will be sold at the next open."
+            return ""
+        return f"Market is BEAR (day {days} of {cfg.bear_exit_days}). Open positions are sold at the next open if it is still BEAR after {cfg.bear_exit_days} days."
+    if since and last and (today - date.fromisoformat(last)).days >= 3:
+        state.set("bear_since", "")
+    return ""
 
 
 def _write_dashboard(cfg, data_date, now, regime, picked, tracker, prices, ctx, sectors=None, demo=False,

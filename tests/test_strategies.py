@@ -84,13 +84,15 @@ def test_regime_filter():
     d, w = _prep(demo.breakout_series(5))
     sig = S.swing_breakout("X", "X", d, w, _ctx(), CFG)
     long_sig = S.Signal(**{**sig.__dict__, "style": "LONG"})
-    kept, dropped = S.apply_regime([sig, long_sig], {"state": "BEAR"}, CFG)
+    import dataclasses
+    cfg = dataclasses.replace(CFG, weak_market_leaders=False)      # the plain filter; leaders passing through is tested in test_weak_market.py
+    kept, dropped = S.apply_regime([sig, long_sig], {"state": "BEAR"}, cfg)
     assert [s.style for s in kept] == ["LONG"] and dropped == 1
     sig.score = 60
-    kept, dropped = S.apply_regime([sig], {"state": "NEUTRAL"}, CFG)
+    kept, dropped = S.apply_regime([sig], {"state": "NEUTRAL"}, cfg)
     assert kept == [] and dropped == 1
     sig.score = 90
-    kept, _ = S.apply_regime([sig], {"state": "NEUTRAL"}, CFG)
+    kept, _ = S.apply_regime([sig], {"state": "NEUTRAL"}, cfg)
     assert len(kept) == 1
 
 
