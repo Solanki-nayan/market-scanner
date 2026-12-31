@@ -2,51 +2,51 @@
  "bear_last": "2026-12-29",
  "bear_since": "2026-12-29",
  "breadth": {
-  "adv": 155,
-  "dec": 656,
-  "highs": 19,
-  "lows": 84,
-  "n": 814,
-  "pct20": 21.990171990171987,
-  "pct200": 35.25798525798526,
-  "pct50": 27.64127764127764,
+  "adv": 599,
+  "dec": 221,
+  "highs": 9,
+  "lows": 53,
+  "n": 822,
+  "pct20": 29.80535279805353,
+  "pct200": 39.78102189781022,
+  "pct50": 31.873479318734795,
   "segments": {
    "LARGE": {
-    "adv": 10,
+    "adv": 36,
     "dec": 13,
-    "highs": 0,
+    "highs": 1,
     "lows": 0,
-    "n": 24,
-    "pct20": 29.166666666666668,
-    "pct200": 33.33333333333333,
-    "pct50": 41.66666666666667
+    "n": 49,
+    "pct20": 28.57142857142857,
+    "pct200": 71.42857142857143,
+    "pct50": 57.14285714285714
    },
    "MID": {
-    "adv": 30,
-    "dec": 74,
-    "highs": 4,
-    "lows": 22,
-    "n": 105,
-    "pct20": 21.904761904761905,
-    "pct200": 28.57142857142857,
-    "pct50": 25.71428571428571
+    "adv": 72,
+    "dec": 31,
+    "highs": 1,
+    "lows": 7,
+    "n": 104,
+    "pct20": 29.807692307692307,
+    "pct200": 33.65384615384615,
+    "pct50": 30.76923076923077
    },
    "SMALL": {
-    "adv": 115,
-    "dec": 569,
-    "highs": 15,
-    "lows": 62,
-    "n": 685,
-    "pct20": 21.751824817518248,
-    "pct200": 36.35036496350365,
-    "pct50": 27.44525547445256
+    "adv": 491,
+    "dec": 177,
+    "highs": 7,
+    "lows": 46,
+    "n": 669,
+    "pct20": 29.895366218236173,
+    "pct200": 38.41554559043348,
+    "pct50": 30.194319880418536
    }
   }
  },
  "catchup_tried_for": "2026-12-29",
  "last_morning_date": "2026-12-31",
- "last_scan_at": "2026-12-30T18:00+05:30",
- "last_scan_data_date": "2026-12-30",
+ "last_scan_at": "2026-12-31T20:24+05:30",
+ "last_scan_data_date": "2026-12-31",
  "thesis_alerted": {
   "2026-11-27-ACE-LONG": [
    "heavy_selling:WATCH"
@@ -158,6 +158,9 @@
   "2026-12-14-MINDACORP-MID": [
    "news_negative:WATCH"
   ],
+  "2026-12-15-SHRIPISTON-LONG": [
+   "news_negative:WATCH"
+  ],
   "2026-12-15-SUNPHARMA-MID": [
    "news_negative:WATCH"
   ],
@@ -168,8 +171,12 @@
    "news_negative:WATCH",
    "surveillance:WATCH"
   ],
-  "2026-12-16-LAURUSLABS-SHORT": [
+  "2026-12-16-HDFCBANK-MID": [
    "news_negative:WATCH"
+  ],
+  "2026-12-16-LAURUSLABS-SHORT": [
+   "news_negative:WATCH",
+   "surveillance:WATCH"
   ],
   "2026-12-17-ASTERDM-MID": [
    "pledge:WATCH"
