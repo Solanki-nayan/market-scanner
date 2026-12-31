@@ -474,7 +474,12 @@ function liveSymbols() {
   (H.blocked || []).concat((H.catalyst || {}).blocked || [], H.ideas || []).forEach((b) => b && b.symbol && s.add(b.symbol + ".NS"));
   return [...s].filter((k) => !NEWIX.includes(k));
 }
+let HOL = null;                                          // docs/holidays.json (NSE trading holidays)
+fetch("holidays.json?v=" + Math.floor(Date.now() / 3.6e6)).then((r) => r.ok ? r.json() : null).then((j) => { HOL = j; try { paintLive(); } catch (e) {} }).catch(() => {});
+const istDay = () => { const t = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000), p = (x) => String(x).padStart(2, "0"); return t.getFullYear() + "-" + p(t.getMonth() + 1) + "-" + p(t.getDate()); };
+const holidayToday = () => HOL && (HOL.holidays || []).find((h) => h.date === istDay() && !h.weekend);
 function marketOpen() {
+  if (holidayToday()) return false;
   const ist = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000);
   const m = ist.getHours() * 60 + ist.getMinutes(), d = ist.getDay();
   return d >= 1 && d <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 40;
@@ -927,7 +932,7 @@ async function loadQuotes() {
 }
 function paintLive() {
   const t = QTIME ? QTIME.toLocaleTimeString("en-IN", {hour: "2-digit", minute: "2-digit"}) : "";
-  const txt = {off: "Live prices off · set workerUrl in config.js", live: (marketOpen() ? "Market open" : "Market closed") + " · quotes ≈15 min delayed · " + t, err: "Live feed unavailable · showing scan data"}[QSTATE];
+  const txt = {off: "Live prices off · set workerUrl in config.js", live: (marketOpen() ? "Market open" : holidayToday() ? "Market closed · holiday: " + holidayToday().name : "Market closed") + " · quotes ≈15 min delayed · " + t, err: "Live feed unavailable · showing scan data"}[QSTATE];
   $("#live").innerHTML = '<span class="dot ' + (QSTATE === "live" ? "live" : QSTATE === "err" ? "err" : "") + '"></span>' + esc(txt);
 }
 function paintTicker() {
@@ -1507,6 +1512,14 @@ function segBreadth(R) {
       '<div style="height:6px;border-radius:3px;background:var(--line);overflow:hidden"><div style="width:' + w(v.pct50) + '%;height:100%;background:var(--sec)"></div></div></div>';
   }).join("");
 }
+function holidayCard() {
+  if (!HOL || !(HOL.holidays || []).length) return "";
+  const today = istDay(), up = HOL.holidays.filter((h) => h.date >= today), wk = up.filter((h) => !h.weekend), nx = wk[0];
+  const dd = (d) => Math.round((new Date(d + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5), fmt = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
+  return '<div class="card"><div class="k">NSE market holidays · ' + HOL.year + "</div>" + (nx ? '<div style="margin:4px 0"><b>Next closure: ' + esc(nx.name) + "</b> · " + fmt(nx.date) + ' · <span class="warn">' + (dd(nx.date) === 0 ? "today" : "in " + dd(nx.date) + " day" + (dd(nx.date) === 1 ? "" : "s")) + "</span></div>" : '<div class="note">No more weekday holidays listed.</div>') +
+    '<table><tr><th>Date</th><th>Holiday</th><th>In</th></tr>' + up.map((h) => '<tr' + (h.weekend ? ' class="mut"' : "") + "><td>" + fmt(h.date) + "</td><td>" + esc(h.name) + (h.weekend ? " <span class=\"note\" style=\"margin:0\">(weekend, no extra closure)</span>" : "") + "</td><td>" + dd(h.date) + "d</td></tr>").join("") + "</table>" +
+    '<div class="note">' + esc(HOL.note || "") + " Source: " + esc(HOL.source || "NSE") + ". Equity and F&amp;O are closed on the weekday holidays. Check NSE for any late change.</div></div>";
+}
 function marketView() {
   const R = rgNow(), lv = LEVEL[R.level] || ["Unknown", "#667085"], b = R.breadth || null;
   let h = banner() + verdictCard() + '<div class="card"><div class="row">' + (R.level ? '<span class="pill" style="background:' + lv[1] + '">' + lv[0] + '</span><span class="k">setups: ' + esc(R.state || "?") + "</span>" : '<span class="k">Market condition appears after the next scan</span>') + "</div>" +
@@ -1536,7 +1549,7 @@ function marketView() {
   h += '<div class="card"><div class="row"><div class="k">Sector heatmap</div><div class="chips" style="margin:0">' + tabs.map(([k, l]) => '<button class="sm' + (secSort === k ? " on" : "") + '" data-sort="' + k + '">' + l + "</button>").join("") + "</div></div>" + body + "</div>";
   const idx = Object.entries(IDX()).map(([sym, name]) => { const q = Q[sym]; if (!q) return ""; const c = chgOf(q);
     return '<div><div class="k">' + esc(name) + '</div><div class="v">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(sym === "^INDIAVIX" ? -c : c) + '">' + pct(c) + "</span></div></div>"; }).join("");
-  return h + moveCard() + breadthCard() + marketIntelView();
+  return h + moveCard() + breadthCard() + marketIntelView() + holidayCard();
 }
 let REC = {style: "ALL", res: "ALL"};
 function tradeCalc(c) {                                  // money result of one closed trade in the autopilot account

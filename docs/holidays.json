@@ -1,0 +1,103 @@
+{
+ "year": 2027,
+ "source": "NSE circulars 173/2026 (equity) and 179/2026 (F&O), 22 Dec 2026",
+ "muhurat": "2027-10-29",
+ "note": "Muhurat trading timings are announced later by NSE.",
+ "holidays": [
+  {
+   "date": "2027-01-26",
+   "name": "Republic Day",
+   "weekend": false
+  },
+  {
+   "date": "2027-03-06",
+   "name": "Mahashivratri",
+   "weekend": true
+  },
+  {
+   "date": "2027-03-10",
+   "name": "Id-Ul-Fitr (Ramzan Eid)",
+   "weekend": false
+  },
+  {
+   "date": "2027-03-22",
+   "name": "Holi",
+   "weekend": false
+  },
+  {
+   "date": "2027-03-26",
+   "name": "Good Friday",
+   "weekend": false
+  },
+  {
+   "date": "2027-04-14",
+   "name": "Dr. Baba Saheb Ambedkar Jayanti",
+   "weekend": false
+  },
+  {
+   "date": "2027-04-15",
+   "name": "Shri Ram Navami",
+   "weekend": false
+  },
+  {
+   "date": "2027-04-19",
+   "name": "Shri Mahavir Jayanti",
+   "weekend": false
+  },
+  {
+   "date": "2027-05-01",
+   "name": "Maharashtra Day",
+   "weekend": true
+  },
+  {
+   "date": "2027-05-17",
+   "name": "Bakri Id",
+   "weekend": false
+  },
+  {
+   "date": "2027-06-16",
+   "name": "Muharram",
+   "weekend": false
+  },
+  {
+   "date": "2027-08-15",
+   "name": "Independence Day",
+   "weekend": true
+  },
+  {
+   "date": "2027-09-04",
+   "name": "Ganesh Chaturthi",
+   "weekend": true
+  },
+  {
+   "date": "2027-10-02",
+   "name": "Mahatma Gandhi Jayanti",
+   "weekend": true
+  },
+  {
+   "date": "2027-10-09",
+   "name": "Dussehra",
+   "weekend": true
+  },
+  {
+   "date": "2027-10-29",
+   "name": "Diwali Laxmi Pujan (Muhurat trading)",
+   "weekend": false
+  },
+  {
+   "date": "2027-10-30",
+   "name": "Diwali-Balipratipada",
+   "weekend": true
+  },
+  {
+   "date": "2027-11-14",
+   "name": "Prakash Gurpurb Sri Guru Nanak Dev",
+   "weekend": true
+  },
+  {
+   "date": "2027-12-25",
+   "name": "Christmas",
+   "weekend": true
+  }
+ ]
+}
