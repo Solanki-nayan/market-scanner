@@ -1003,6 +1003,7 @@ function emaSeries(vals, n) {                           // standard EMA seeded w
   for (let i = n; i < vals.length; i++) { e = vals[i] * k + e * (1 - k); out[i] = e; }
   return out;
 }
+const fmtVol = (v) => v >= 1e7 ? num(v / 1e7, 2) + " Cr" : v >= 1e5 ? num(v / 1e5, 2) + " L" : v >= 1e3 ? num(v / 1e3, 1) + " K" : num(v, 0);
 function drawCandles(cv, candles, lines, live, cur, nBars) {
   const dpr = window.devicePixelRatio || 1, Wd = cv.clientWidth, H = cv.clientHeight;
   cv.width = Wd * dpr; cv.height = H * dpr;
@@ -1014,8 +1015,13 @@ function drawCandles(cv, candles, lines, live, cur, nBars) {
   if (!c.length) { g.fillStyle = mut; g.font = "12px system-ui"; g.fillText(W() ? "loading candles…" : "no candles yet (needs workerUrl)", 12, 22); return null; }
   const vals = c.flatMap((x) => [x[2], x[3]]).concat(lines.map((l) => l.y)).concat(live ? [live] : []).concat([20, 50, 200].flatMap((n) => EM[n].filter((v) => v != null)));
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
-  const left = 4, right = 76, top = 8, bot = 8, cw = (Wd - left - right) / c.length;
+  const hasVol = c.some((x) => x[5] > 0), volH = hasVol ? Math.round(H * 0.15) : 0, legendH = 22;
+  const left = 4, right = 76, top = 8, bot = 8 + (hasVol ? volH + 6 : 0) + legendH, cw = (Wd - left - right) / c.length;
   const y = (p) => top + (hi - p) / (hi - lo) * (H - top - bot);
+  if (hasVol) {                                                             // volume bars under the price, as on Screener
+    const vmax = Math.max(...c.map((x) => x[5] || 0)), vb = H - legendH;
+    g.globalAlpha = 0.35; c.forEach((k, i) => { const h = (k[5] || 0) / vmax * volH; g.fillStyle = k[4] >= k[1] ? up : dn; g.fillRect(left + i * cw + cw * 0.15, vb - h, Math.max(1, cw * 0.7), h); }); g.globalAlpha = 1;
+  }
   c.forEach((k, i) => {
     const x = left + i * cw + cw / 2, cc = k[4] >= k[1] ? up : dn;
     g.strokeStyle = cc; g.fillStyle = cc; g.lineWidth = 1;
@@ -1039,9 +1045,17 @@ function drawCandles(cv, candles, lines, live, cur, nBars) {
     [20, 50, 200].forEach((n) => { const v = EM[n][EM[n].length - 1], t = "EMA" + n + " " + (v == null ? "needs " + n + "+ days" : num(v, 1)); g.fillStyle = EMAC[n]; g.fillRect(lx, H - 16, 10, 3); g.fillStyle = mut; g.fillText(t, lx + 14, H - 14); lx += g.measureText(t).width + 30; }); }
   if (cur != null) {                               // touch crosshair
     const i = Math.max(0, Math.min(c.length - 1, Math.floor((cur - left) / cw))), k = c[i], x = left + i * cw + cw / 2;
-    g.strokeStyle = mut; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.setLineDash([]);
-    const t = k[0] + "  O " + num(k[1], 1) + "  H " + num(k[2], 1) + "  L " + num(k[3], 1) + "  C " + num(k[4], 1);
-    g.fillStyle = col("--card"); g.fillRect(4, 4, g.measureText(t).width + 12, 20); g.fillStyle = ink; g.fillText(t, 10, 14);
+    g.strokeStyle = mut; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H - legendH); g.stroke(); g.setLineDash([]);
+    [20, 50, 200].forEach((n) => { const v = EM[n][i]; if (v != null) { g.fillStyle = EMAC[n]; g.beginPath(); g.arc(x, y(v), 3.5, 0, 6.3); g.fill(); } });
+    g.fillStyle = ink; g.beginPath(); g.arc(x, y(k[4]), 4, 0, 6.3); g.fill();
+    const last = (live != null ? live : c[c.length - 1][4]), fh = (last / k[4] - 1) * 100;   // "from here": move from that day's close to now
+    const rows = [["Close", "₹" + num(k[4], 2), ink], ["From here", (fh >= 0 ? "+" : "−") + num(Math.abs(fh), 1) + "%", fh >= 0 ? up : dn],
+      ...[20, 50, 200].map((n) => ["EMA " + n, EM[n][i] == null ? "–" : num(EM[n][i], 1), EMAC[n]]), ["Volume", k[5] > 0 ? fmtVol(k[5]) : "–", ink]];
+    g.font = "11px system-ui"; g.textBaseline = "middle";
+    const bw = 138, bh = 22 + rows.length * 16, bx = x > Wd / 2 ? x - bw - 10 : x + 10, by = 6;
+    g.fillStyle = col("--card"); g.strokeStyle = col("--line") || mut; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 8) : g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+    g.fillStyle = mut; g.fillText(k[0], bx + 8, by + 12);
+    rows.forEach((r, j) => { const ry = by + 28 + j * 16; g.fillStyle = mut; g.textAlign = "left"; g.fillText(r[0], bx + 8, ry); g.fillStyle = r[2]; g.textAlign = "right"; g.fillText(r[1], bx + bw - 8, ry); g.textAlign = "left"; });
   }
   return {n: c.length, left, cw, c};
 }
@@ -1700,7 +1714,7 @@ function paintSheet() {
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? IDX()[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
     '<div class="chips" style="margin:8px 0">' + [["1w", "1W"], ["2w", "2W"], ["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
-    (S.mode === "tv" ? tvEmbed(sym) : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
+    (S.mode === "tv" ? tvEmbed(sym) : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Hover (or touch and drag) to see date, price, change from that day to now, EMAs and volume.</div>');
   if (o && o.entry != null) {
     const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
     h += '<div class="lv"><div><div class="k">Entry</div><div class="v">' + num(o.entry) + '</div></div><div><div class="k">Stop</div><div class="v dn">' + num(o.stop) + '</div></div><div><div class="k">Target</div><div class="v up">' + num(o.target) + '</div></div><div><div class="k">R:R</div><div class="v">' + num(rr, 1) + "</div></div></div>" +
@@ -1876,9 +1890,10 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "q") lookup(e.target.value); if (e.key === "Escape" && SHEET) closeSheet(); });
 document.addEventListener("input", (e) => { if (e.target.id === "q") { SEARCH = e.target.value; ensureUniverse(); showSug(); } });
 ["touchstart", "touchmove", "mousedown", "mousemove"].forEach((ev) => document.addEventListener(ev, (e) => {
-  if (e.target.id === "sheetcv" && (ev.startsWith("touch") || e.buttons)) sheetPointer(e);
+  if (e.target.id === "sheetcv") sheetPointer(e);                     // desktop: hover is enough; touch: drag
   if (e.target.id === "eq" && (ev.startsWith("touch") || e.buttons)) { drawEquity(ptrX(e, e.target)); }
 }, {passive: true}));
+document.addEventListener("mouseout", (e) => { if (e.target.id === "sheetcv" && SHEET) { SHEET.cur = null; drawSheetChart(); } });
 window.addEventListener("resize", () => { if (tab === "record") drawEquity(); if (SHEET && SHEET.sym) drawSheetChart(); });
 
 // pull to refresh (only when the page is scrolled to the top and the sheet is closed)
