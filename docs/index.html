@@ -974,7 +974,7 @@ async function ensureLong(sym) {
   try { const r = await fetch(W() + "/?history=" + encodeURIComponent(yk(sym)) + "&range=2y"); if (r.ok) { const c = (await r.json()).candles || []; if (c.length > 150) LONG[sym] = c; } } catch (e) {}
 }
 const chartCandles = (sym) => (LONG[sym] && LONG[sym].length > candlesOf(sym).length ? LONG[sym] : candlesOf(sym));
-const RNG = {"1m": 21, "3m": 63, "6m": 126, "12m": 252};
+const RNG = {"1w": 5, "2w": 10, "1m": 21, "3m": 63, "6m": 126, "12m": 252};
 async function ensureHistory(sym) {
   if (candlesOf(sym).length || !W()) return;
   try {
@@ -1686,7 +1686,7 @@ function paintSheet() {
   let h = '<div class="grab"></div><div class="row"><div><span class="sym" style="font-size:21px">' + esc(sym) + "</span> " + (o ? '<span class="badge ' + esc(o.style) + '">' + esc(sl(o.style)) + "</span>" : "") + '</div><div>' + (isIdx(sym) ? "" : '<button class="sm" data-act="watch">' + (watched ? "Watching" : "Watch") + "</button> ") + '<button class="sm" data-act="close">✕</button></div></div>' +
     '<div class="mut" style="font-size:12.5px">' + esc((o && o.name) || (isIdx(sym) ? IDX()[sym] || "Index" : (EXTRA[sym] || {}).name) || "NSE") + (o && o.setup ? " · " + esc(o.setup) : "") + "</div>" +
     '<div class="v" style="font-size:24px;margin:8px 0 2px" id="sheetprice">' + (livePrice(sym) || '<span class="mut" style="font-size:14px">no live price</span>') + "</div>" +
-    '<div class="chips" style="margin:8px 0">' + [["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
+    '<div class="chips" style="margin:8px 0">' + [["1w", "1W"], ["2w", "2W"], ["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["12m", "12M"]].map(([k, l]) => '<button class="sm' + (S.mode === "daily" && S.rng === k ? " on" : "") + '" data-mode="daily" data-rng="' + k + '">' + l + "</button>").join("") + '<button class="sm' + (S.mode === "intra" ? " on" : "") + '" data-mode="intra">Today</button><button class="sm' + (S.mode === "tv" ? " on" : "") + '" data-mode="tv">TradingView</button></div>' +
     (S.mode === "tv" ? tvEmbed(sym) : '<div id="sheetret" style="margin:2px 0 6px"></div><canvas id="sheetcv" style="height:300px"></canvas><div class="note" id="sheettip">Daily candles with EMA 20 / 50 / 200. Touch and drag to inspect candles.</div>');
   if (o && o.entry != null) {
     const risk = o.entry - o.stop, rr = risk > 0 ? (o.target - o.entry) / risk : null, qy = null;
@@ -1730,7 +1730,7 @@ function periodReturn(S) {                              // return over the selec
   if (c.length < 3) { el.innerHTML = ""; return; }
   const last = c[c.length - 1][4], i0 = c.length - 1 - n, full = i0 >= 0, base = c[Math.max(0, i0)][4], from = c[Math.max(0, i0)][0];
   const win = c.slice(Math.max(0, i0 + 1)), hi = Math.max(...win.map((x) => x[2])), lo = Math.min(...win.map((x) => x[3]));
-  el.innerHTML = retHtml({"1m": "1 month", "3m": "3 months", "6m": "6 months", "12m": "12 months"}[S.rng] || "Period", (last / base - 1) * 100,
+  el.innerHTML = retHtml({"1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months", "6m": "6 months", "12m": "12 months"}[S.rng] || "Period", (last / base - 1) * 100,
     "since " + from + (full ? "" : " (all the history loaded so far)"), "range " + num(lo) + " – " + num(hi) + " · " + num((last / hi - 1) * 100, 1) + "% from high");
 }
 function sheetPointer(e) {
