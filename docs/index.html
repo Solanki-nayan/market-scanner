@@ -1844,7 +1844,7 @@ function render(soft) {
   if (soft && tab === "explore" && document.activeElement && document.activeElement.id === "q") return;   // never steal focus while typing
   const y = window.scrollY;
   $("#app").innerHTML = subBar() + {signals: signalsView, positions: positionsView, mine: mineView, explore: exploreView, today: todayView, screens: screensView, market: marketView, movers: moversView, fii: fiiView, record: recordView}[tab]();
-  { const a = $("#app"); a.dataset.tab = tab; const n = a.querySelectorAll(":scope>.card").length; a.style.setProperty("--n", Math.max(1, Math.min(n, 3))); a.style.setProperty("--n2", Math.max(1, Math.min(n, 2))); }   // desktop: columns follow the card count, so a lone card is full width
+  { store.set("tab", tab); const a = $("#app"); a.dataset.tab = tab; const n = a.querySelectorAll(":scope>.card").length; a.style.setProperty("--n", Math.max(1, Math.min(n, 3))); a.style.setProperty("--n2", Math.max(1, Math.min(n, 2))); }   // desktop: columns follow the card count, so a lone card is full width
   if (tab === "record") drawEquity();
   if (tab === "positions") drawPF();
   if (SHEET && SHEET.sym && soft) { const p = $("#sheetprice"); if (p) p.innerHTML = livePrice(SHEET.sym) || p.innerHTML; if (SHEET.mode === "daily") drawSheetChart(); }
@@ -1920,7 +1920,10 @@ let EXIT_ARMED = false;
 
 (async function init() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  await loadData(); render(); paintLive(); await loadQuotes();
+  { const t0 = store.get("tab", "signals"); if (Object.values(GROUPS).some((g) => g.includes(t0))) tab = t0; }   // reopen on the tab you were on
+  await loadData(); syncNav(); render(); paintLive();
+  if (tab === "market" || tab === "movers") loadMarketIntel(); if (tab === "fii") fiiOpen(); if (tab === "screens") { dealsOpen(); loadMarketIntel(); } if (tab === "explore") ensureUniverse();
+  await loadQuotes();
   setInterval(() => { if (!document.hidden && marketOpen()) loadQuotes(); }, 60000);
   setInterval(() => { if (!document.hidden && (tab === "market" || tab === "movers" || tab === "screens") && marketOpen()) loadMarketIntel(true); }, 5 * 60000);
   setInterval(() => { if (!document.hidden) loadData().then(() => render(true)); }, 10 * 60000);
