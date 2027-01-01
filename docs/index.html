@@ -470,6 +470,7 @@ function liveSymbols() {
   if (SHEET && SHEET.ns) s.add(SHEET.ns);
   Object.keys(EXTRA).forEach((k) => s.add(k + ".NS"));
   MYH.forEach((h) => s.add(h.sym + ".NS"));
+  { const SC0 = (D && D.screens) || {}; ["near_high", "near_low", "vol_spikes"].forEach((k) => (SC0[k] || []).forEach((r) => r.symbol && s.add(r.symbol + ".NS"))); }   // so the screens can show today's price next to the last close
   const H = (D && D.high_conviction) || {};
   (H.blocked || []).concat((H.catalyst || {}).blocked || [], H.ideas || []).forEach((b) => b && b.symbol && s.add(b.symbol + ".NS"));
   return [...s].filter((k) => !NEWIX.includes(k));
@@ -737,12 +738,16 @@ async function dealsOpen() {
   catch (e) { DEALS = {available: false, error: "Could not load deals.json"}; }
   if (tab === "screens") render(true);
 }
-function screenTable(rows, mode) {
+function screenTable(rows, mode, stale) {             // stale = rows come from the last scan: add a live Now column (price + today's %)
   if (!rows.length) return '<div class="note">Nothing matches today.</div>';
-  return '<div style="overflow-x:auto"><table><tr><th>Stock</th><th>Day</th><th>' + (mode === "low" ? "From low" : "From high") + '</th><th>Vol×</th><th>Deliv</th></tr>' + rows.map((r) =>
-    '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b>' + (r.breakout && mode !== "low" ? ' <span class="badge">breakout</span>' : "") + '<div class="note" style="margin:0">₹' + num(r.close) + (r.sector ? " · " + esc(r.sector) : "") + '</div></td>' +
+  return '<div style="overflow-x:auto"><table><tr><th>Stock</th>' + (stale ? "<th>Now (live)</th>" : "") + '<th>' + (stale ? "Last day" : "Day") + '</th><th>' + (mode === "low" ? "From low" : "From high") + '</th><th>Vol×</th><th>Deliv</th></tr>' + rows.map((r) =>
+    '<tr data-open="' + esc(r.symbol) + '" style="cursor:pointer"><td><b>' + esc(r.symbol) + '</b>' + (r.breakout && mode !== "low" ? ' <span class="badge">breakout</span>' : "") + '<div class="note" style="margin:0">₹' + num(r.close) + (r.sector ? " · " + esc(r.sector) : "") + '</div></td>' + (stale ? nowCell(r.symbol) : "") +
     '<td class="' + cls(r.chg_pct) + '">' + pct(r.chg_pct) + '</td><td>' + (mode === "low" ? "+" + num(r.from_low_pct, 1) : num(r.from_high_pct, 1)) + '%</td>' +
     '<td class="' + (r.vol_ratio >= 2 ? "up" : "") + '">' + num(r.vol_ratio, 1) + '×</td><td>' + (r.deliv_pct == null ? "–" : num(r.deliv_pct, 0) + "%") + '</td></tr>').join("") + '</table></div>';
+}
+function nowCell(sym) {                                    // live price and today's move for a stock, if the live feed has it
+  const q = quote(sym), c = chgOf(q);
+  return q && q.price > 0 ? '<td><b class="num">₹' + num(q.price) + '</b><div class="' + cls(c) + '" style="font-size:12px">' + (c == null ? "" : pct(c)) + "</div></td>" : '<td class="mut">–</td>';
 }
 function moveCard() {                                      // today's moves: red stocks grow to the left, green stocks to the right
   const head = '<div class="card"><div class="row"><div class="k">Today\'s movement of stocks</div><button class="sm pri" data-market-refresh="1">Refresh</button></div>';
@@ -902,9 +907,9 @@ function screensView() {
   const meta = {high: ["Near 52-week high (within 2%)", src.near_high, "high", "A stock at its highs with big volume and high delivery is a stronger breakout than one on thin volume."],
     vol: ["Volume spike (2× or more the 20-day average)", src.vol_spikes, "high", "A spike alone is not a signal: check the direction of the day and whether delivery is high."],
     low: ["Near 52-week low (within 2%)", src.near_low, "low", "Stocks at lows are weak. This list is for avoiding or for short-side awareness, not a buy list."]}[SC];
-  const asof = volFallback ? "Last scan close (" + esc(S.asof || "") + ") · " + (L.hasVol ? "no stock is at 2× the time-adjusted average yet today" : "the live feed has volume for only " + L.nVol + " of " + L.n + " stocks") + ", so the last session's spikes are shown" : L ? "Live" + (L.hasVol ? "" : " · volume not in this feed, spike list needs the NSE feed") : "As of " + esc(S.asof || "") + " close";
+  const asof = volFallback ? "Last scan close (" + esc(S.asof || "") + ") · " + (L.hasVol ? "no stock is at 2× the time-adjusted average yet today" : "the live feed has volume for only " + L.nVol + " of " + L.n + " stocks") + ", so the last session's spikes are shown (Now = today's live price)" : L ? "Live" + (L.hasVol ? "" : " · volume not in this feed, spike list needs the NSE feed") : "As of " + esc(S.asof || "") + " close";
   const delivNote = L ? " · delivery % is from the last session" : (S.has_delivery ? "" : " · delivery % not available");
-  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">' + asof + " · " + meta[1].length + " shown of " + (L && !volFallback ? L.n : S.universe) + " liquid stocks" + delivNote + '</div>' + screenTable(meta[1], meta[2]) +
+  return h + '<div class="card"><div class="k">' + meta[0] + '</div><div class="note">' + asof + " · " + meta[1].length + " shown of " + (L && !volFallback ? L.n : S.universe) + " liquid stocks" + delivNote + '</div>' + screenTable(meta[1], meta[2], volFallback || !L) +
     '<div class="note">' + meta[3] + ' Liquid stocks only (₹5 Cr+ average daily value). Volume is compared with the time-adjusted 20-day average. Tap a row for the chart.</div></div>';
 }
 async function loadQuotes() {
