@@ -42,6 +42,44 @@ function parseChart(json) {
   };
 }
 
+// GIFT Nifty is not on Yahoo. Read the public quote pages of brokers instead (no API key). The pages are plain HTML text like
+// "GIFT NIFTY 26,087.00 +87.00 (0.33%)": price = first number in the index range after the heading, previous close = price - change.
+// Several sources are tried in order; if none parses, the dashboard simply hides the tile.
+const GIFT_SOURCES = ["https://groww.in/indices/global-indices/sgx-nifty", "https://www.angelone.in/indices/gift-nifty", "https://upstox.com/gift-nifty/"];
+function parseGiftText(html) {
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&minus;|\u2212/g, "-").replace(/\s+/g, " ");
+  const re = /GIFT\s*NIFTY/gi; let m;
+  while ((m = re.exec(text))) {
+    const w = text.slice(m.index, m.index + 500);
+    const pm = /(\d{2},\d{3}(?:\.\d+)?|\d{5}(?:\.\d+)?)\s*([+-])\s*(\d[\d,]*(?:\.\d+)?)\s*\(\s*([+-]?\d+(?:\.\d+)?)\s*%/.exec(w);
+    if (!pm) continue;
+    const price = parseFloat(pm[1].replace(/,/g, "")), chg = (pm[2] === "-" ? -1 : 1) * parseFloat(pm[3].replace(/,/g, ""));
+    if (!(price > 10000 && price < 80000)) continue;
+    const prev = price - chg, pctGiven = Math.abs(parseFloat(pm[4]));
+    if (!(prev > 0) || Math.abs(Math.abs(chg / prev * 100) - pctGiven) > 0.15) continue;   // the change and the % must agree, otherwise this is not the quote block
+    return { price, prev: Math.round(prev * 100) / 100 };
+  }
+  return null;
+}
+async function giftNifty(ctx) {
+  const cache = typeof caches !== "undefined" ? caches.default : null, key = new Request("https://gift.cache/v1");
+  if (cache) { const hit = await cache.match(key); if (hit) return new Response(hit.body, { status: 200, headers: CORS }); }
+  for (const src of GIFT_SOURCES) {
+    try {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+      const r = await fetch(src, { signal: ac.signal, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", Accept: "text/html" } });
+      clearTimeout(tm); if (!r.ok) continue;
+      const q = parseGiftText(await r.text());
+      if (q) {
+        const resp = new Response(JSON.stringify({ quote: { ...q, t: Math.floor(Date.now() / 1000), state: "GIFT", source: new URL(src).hostname } }), { status: 200, headers: { ...CORS, "Cache-Control": "public, max-age=60" } });
+        if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, resp.clone()));
+        return resp;
+      }
+    } catch (e) { /* try the next source */ }
+  }
+  return new Response(JSON.stringify({ error: "GIFT Nifty not available from any source" }), { status: 502, headers: CORS });
+}
+
 async function fetchOne(sym) {
   const url = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=1d&range=5d";
   const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; scanner-dashboard)", Accept: "application/json" } });
@@ -387,6 +425,7 @@ async function handle(request, ctx) {
   const url = new URL(request.url);
   if (url.searchParams.has("fii")) return fiiProxy(ctx);
   if (url.searchParams.has("market")) return marketIntelligence(request, ctx);
+  if (url.searchParams.get("gift")) return giftNifty(ctx);
   if (url.searchParams.get("intraday")) return intraday(url.searchParams.get("intraday").trim().toUpperCase(), ctx);
   if (url.searchParams.get("news")) return stockNews(url.searchParams.get("news").trim().toUpperCase(), url.searchParams.get("name") || "", ctx);
   if (url.searchParams.get("history")) return history(url.searchParams.get("history").trim().toUpperCase(), ctx, url.searchParams.get("range"));

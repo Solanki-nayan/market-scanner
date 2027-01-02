@@ -370,7 +370,7 @@ const cls = (x) => x > 0 ? "up" : x < 0 ? "dn" : "mut";
 const LEVEL = {STRONG_BULL: ["Strong bullish", "#0B6B63"], BULL: ["Bullish", "#16907F"], SIDEWAYS: ["Sideways", "#B7791F"], BEAR: ["Bearish", "#C0452F"], STRONG_BEAR: ["Strong bearish", "#8F2F20"]};
 const CFG = window.SCANNER_CONFIG || {};
 const W = () => (CFG.workerUrl || "").replace(/\/$/, "");
-let D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, OTHERS = false, tab = "signals", style = "ALL", secSort = "today";
+let GQ = null, D = null, Q = {}, PREV = {}, QSTATE = "off", QTIME = null, OTHERS = false, tab = "signals", style = "ALL", secSort = "today";
 let EXTRA = {};           // candles / quotes for symbols searched on the Explore tab
 let MI = {universe: null, quotes: [], status: "idle", error: "", asof: null, requested: 0};
 let FII = null, MI_BUSY = false;
@@ -929,6 +929,7 @@ async function loadQuotes() {
   await Promise.all(NEWIX.map(async (k) => {       // one symbol per request: an older Worker or a symbol Yahoo lacks only hides that one tile
     try { const r = await fetch(W() + "/?symbols=" + encodeURIComponent(k)); if (r.ok) { const j = (await r.json()).quotes || {}; if (j[k] && j[k].price > 0) Q[k] = j[k]; } } catch (e) {}
   }));
+  try { const r = await fetch(W() + "/?gift=1"); if (r.ok) { const j = (await r.json()).quote; if (j && j.price > 0) GQ = j; } } catch (e) {}   // GIFT Nifty: scraped by the Worker, tile hides if unavailable
   try {              // separate request: an older Worker that rejects these symbols must not break the stock quotes
     const r = await fetch(W() + "/?symbols=" + encodeURIComponent(COMMOD.join(",")));
     if (r.ok) CQ = (await r.json()).quotes || {};
@@ -941,11 +942,14 @@ function paintLive() {
   $("#live").innerHTML = '<span class="dot ' + (QSTATE === "live" ? "live" : QSTATE === "err" ? "err" : "") + '"></span>' + esc(txt);
 }
 function paintTicker() {
-  $("#ticker").innerHTML = Object.entries(IDX()).map(([sym, name]) => {
+  const tiles = Object.entries(IDX()).map(([sym, name]) => {
     const q = Q[sym]; if (!q) return "";
     const chg = q.prev ? (q.price / q.prev - 1) * 100 : null, c = sym === "^INDIAVIX" ? -chg : chg;
     return '<div class="tk" data-open="' + esc(sym) + '" style="cursor:pointer"><b>' + esc(name) + '</b><span class="num">' + num(q.price, sym === "^INDIAVIX" ? 2 : 0) + ' <span class="' + cls(c) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>";
-  }).join("") + metalTiles();
+  });
+  if (GQ) { const chg = GQ.prev ? (GQ.price / GQ.prev - 1) * 100 : null;      // GIFT Nifty futures (not on Yahoo), shown right after Nifty 50; no chart behind it
+    tiles.splice(1, 0, '<div class="tk" title="GIFT Nifty futures' + (GQ.source ? " · via " + esc(GQ.source) : "") + '"><b>GIFT Nifty</b><span class="num">' + num(GQ.price, 0) + ' <span class="' + cls(chg) + '" style="font-size:11.5px">' + pct(chg) + "</span></span></div>"); }
+  $("#ticker").innerHTML = tiles.join("") + metalTiles();
 }
 function metalTiles() {
   const g = CQ["GC=F"], s = CQ["SI=F"], fx = CQ["USDINR=X"], ch = (a, b) => (a && b ? (a / b - 1) * 100 : null);
